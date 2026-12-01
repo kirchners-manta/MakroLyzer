@@ -2,6 +2,11 @@
 
 The builder imports connectors here; linker-specific hooks live beside
 their connector. Shared atom and geometry utilities remain in ligninHelpers.
+
+Atom IDs use origin_name, such as chain_C5, monomer_Ca or monomerA_Cb.
+Coordinate vectors add a _position suffix and are measured in angstroms.
+Helpers used on either participant use role origins (beta, phenol or unit).
+Template labels such as 'C_a' retain their existing spelling in the graphs.
 """
 
 from .beta_O_4 import (

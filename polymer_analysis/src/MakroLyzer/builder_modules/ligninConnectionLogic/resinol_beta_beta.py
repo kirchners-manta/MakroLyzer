@@ -39,26 +39,26 @@ def connect_resinol_beta_beta(chain, monomer, chain_monomer_id, *, max_iteration
     # imcomming monomer : C_b, C_a, O_g
     # chain monomer : C_b, C_a, O_g
     # These variables hold node IDs, not atom data.
-    monomer_C_a = _find_attachment_atom(monomer, 'C_a', incoming_id)
-    monomer_C_b = _find_attachment_atom(monomer, 'C_b', incoming_id)
-    monomer_O_g = _find_attachment_atom(monomer, 'O_g', incoming_id)
-    chain_C_a = _find_attachment_atom(chain, 'C_a', chain_monomer_id)
-    chain_C_b = _find_attachment_atom(chain, 'C_b', chain_monomer_id)
-    chain_O_g = _find_attachment_atom(chain, 'O_g', chain_monomer_id)
+    monomer_Ca = _find_attachment_atom(monomer, 'C_a', incoming_id)
+    monomer_Cb = _find_attachment_atom(monomer, 'C_b', incoming_id)
+    monomer_Og = _find_attachment_atom(monomer, 'O_g', incoming_id)
+    chain_Ca = _find_attachment_atom(chain, 'C_a', chain_monomer_id)
+    chain_Cb = _find_attachment_atom(chain, 'C_b', chain_monomer_id)
+    chain_Og = _find_attachment_atom(chain, 'O_g', chain_monomer_id)
 
     # Place new monomer at the correct position near the existing chain
-    place_resinol_beta_beta(chain, monomer, chain_C_a, chain_C_b, chain_O_g, monomer_C_a, monomer_C_b, monomer_O_g,
+    place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monomer_Ca, monomer_Cb, monomer_Og,
                     max_iterations=max_iterations)
-    edit_resinol_beta_beta_topology(chain, monomer, chain_C_a, chain_C_b, monomer_C_a, monomer_C_b)
+    edit_resinol_beta_beta_topology(chain, monomer, chain_Ca, chain_Cb, monomer_Ca, monomer_Cb)
 
     # Add nodes and edges from the incomming monomer to the chain
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))
     # Add the three new bonds connecting chain and new monomer
-    result.add_edge(monomer_C_b, chain_C_b, bond_order=1, linkage='resinol-beta-beta')
-    result.add_edge(monomer_C_a, chain_O_g, bond_order=1, linkage='resinol-beta-beta')
-    result.add_edge(chain_C_a, monomer_O_g, bond_order=1, linkage='resinol-beta-beta')
+    result.add_edge(monomer_Cb, chain_Cb, bond_order=1, linkage='resinol-beta-beta')
+    result.add_edge(monomer_Ca, chain_Og, bond_order=1, linkage='resinol-beta-beta')
+    result.add_edge(chain_Ca, monomer_Og, bond_order=1, linkage='resinol-beta-beta')
 
     # update degree
     for node, degree in result.degree():
@@ -67,7 +67,7 @@ def connect_resinol_beta_beta(chain, monomer, chain_monomer_id, *, max_iteration
     return result
 
 
-def place_resinol_beta_beta(chain, monomer, chain_C_a, chain_C_b, chain_O_g, monomer_C_a, monomer_C_b, monomer_O_g,
+def place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monomer_Ca, monomer_Cb, monomer_Og,
                     *, max_iterations=1500):
     """
     Place incoming monomer in the same layer as the chain monomer, similar to phenylcoumaran-beta-5.
@@ -80,43 +80,43 @@ def place_resinol_beta_beta(chain, monomer, chain_C_a, chain_C_b, chain_O_g, mon
     do not change the requested initial alignment.
     """
     # Select the two monomers and use the existing ring normal as reference.
-    chain_id = chain.nodes[chain_C_a]['monomer_id']
-    monomer_id = monomer.nodes[monomer_C_a]['monomer_id']
+    chain_id = chain.nodes[chain_Ca]['monomer_id']
+    monomer_id = monomer.nodes[monomer_Ca]['monomer_id']
     normal = ring_normal(chain, chain_id)
 
     def ring_direction(graph, identity, ring_axis):
-        c1 = _coordinates(graph, _find_attachment_atom(graph, 'C_1', identity))
-        c3 = _coordinates(graph, _find_attachment_atom(graph, 'C_3', identity))
+        unit_C1_position = _coordinates(graph, _find_attachment_atom(graph, 'C_1', identity))
+        unit_C3_position = _coordinates(graph, _find_attachment_atom(graph, 'C_3', identity))
         # Project C_1->C_3 onto the fitted ring plane: real templates can
         # deviate slightly from a perfectly flat ring. Keep only its direction.
-        direction = c3 - c1
+        direction = unit_C3_position - unit_C1_position
         return unit_vector(direction - np.dot(direction, ring_axis) * ring_axis)
 
-    def straighten(graph, identity, alpha, beta, direction):
+    def straighten(graph, identity, unit_Ca, unit_Cb, direction):
         # Bend the complete downstream groups, retaining their bond lengths.
         # Moving only C_b or C_g would leave their hydrogens behind.
-        gamma = _find_attachment_atom(graph, 'C_g', identity)
-        origin = _coordinates(graph, alpha)
+        unit_Cg = _find_attachment_atom(graph, 'C_g', identity)
+        origin = _coordinates(graph, unit_Ca)
         # Parallel includes opposite directions: point away from this ring.
         if np.dot(direction, origin - ring_center(graph, identity)) < 0:
             direction = -direction
         # Pivot at C_a and rotate the complete beta-side group onto the axis.
-        rotate_nodes(graph, branch_nodes(graph, alpha, beta),
-                     alignment_rotation(_coordinates(graph, beta) - origin, direction), origin)
+        rotate_nodes(graph, branch_nodes(graph, unit_Ca, unit_Cb),
+                     alignment_rotation(_coordinates(graph, unit_Cb) - origin, direction), origin)
         # Pivot at the new C_b position and align the gamma-side group too.
         # C_a->C_b and C_b->C_g now point along the same line.
-        origin = _coordinates(graph, beta)
-        rotate_nodes(graph, branch_nodes(graph, beta, gamma),
-                     alignment_rotation(_coordinates(graph, gamma) - origin, direction), origin)
+        origin = _coordinates(graph, unit_Cb)
+        rotate_nodes(graph, branch_nodes(graph, unit_Cb, unit_Cg),
+                     alignment_rotation(_coordinates(graph, unit_Cg) - origin, direction), origin)
 
     # 3: make C_a--C_b--C_g linear and parallel to C_1--C_3
     # for both monomers. Do this locally before aligning the two rings.
     # Straighten each side chain along its own ring's projected C_1->C_3 axis.
     along = ring_direction(chain, chain_id, normal)
-    straighten(chain, chain_id, chain_C_a, chain_C_b, along)
+    straighten(chain, chain_id, chain_Ca, chain_Cb, along)
     incoming_normal = ring_normal(monomer, monomer_id)
     incoming_along = ring_direction(monomer, monomer_id, incoming_normal)
-    straighten(monomer, monomer_id, monomer_C_a, monomer_C_b, incoming_along)
+    straighten(monomer, monomer_id, monomer_Ca, monomer_Cb, incoming_along)
 
     # Preparation of steps 1 and 2: each frame contains an in-plane axis,
     # its perpendicular in-plane axis, and the ring normal. Matching frames
@@ -125,9 +125,9 @@ def place_resinol_beta_beta(chain, monomer, chain_C_a, chain_C_b, chain_O_g, mon
                                     np.cross(incoming_normal, incoming_along), incoming_normal))
     nodes = list(monomer)
     # Put incoming C_b at the origin so trial rotations leave it fixed.
-    beta_origin = _coordinates(monomer, monomer_C_b)
-    original = np.array([_coordinates(monomer, node) for node in nodes]) - beta_origin
-    chain_beta = _coordinates(chain, chain_C_b)
+    monomer_Cb_position = _coordinates(monomer, monomer_Cb)
+    original = np.array([_coordinates(monomer, node) for node in nodes]) - monomer_Cb_position
+    chain_Cb_position = _coordinates(chain, chain_Cb)
     # 4 direction: within the ring plane, perpendicular to C_1--C_3.
     across = unit_vector(np.cross(normal, along))
     distances = dictionaries.dictBondDistances()
@@ -137,10 +137,10 @@ def place_resinol_beta_beta(chain, monomer, chain_C_a, chain_C_b, chain_O_g, mon
     # Remove both H_Og atoms and reduce the double bonds on temporary copies.
     scoring_chain, scoring_monomer = chain.copy(), monomer.copy()
     edit_resinol_beta_beta_topology(scoring_chain, scoring_monomer,
-                            chain_C_a, chain_C_b, monomer_C_a, monomer_C_b)
+                            chain_Ca, chain_Cb, monomer_Ca, monomer_Cb)
     joined = nx.compose(scoring_chain, scoring_monomer)
-    for left, right in ((chain_C_b, monomer_C_b), (chain_O_g, monomer_C_a),
-                        (chain_C_a, monomer_O_g)):
+    for left, right in ((chain_Cb, monomer_Cb), (chain_Og, monomer_Ca),
+                        (chain_Ca, monomer_Og)):
         joined.add_edge(left, right, bond_order=1)
     # Pairs separated by up to three bonds are intentionally close; skip
     # them in the nonbonded clash score, including paths through ether bonds.
@@ -167,7 +167,7 @@ def place_resinol_beta_beta(chain, monomer, chain_C_a, chain_C_b, chain_O_g, mon
                 # from chain C_b along the perpendicular in-plane direction.
                 # This brings the ring layers together; small template heights
                 # above their fitted planes can leave a slight plane offset.
-                positions = rotated + chain_beta + side * cc_length * across
+                positions = rotated + chain_Cb_position + side * cc_length * across
                 candidate = scoring_monomer.copy()
                 for node, position in zip(nodes, positions):
                     if node not in candidate:  # H_Og is absent from the product.
@@ -185,8 +185,8 @@ def place_resinol_beta_beta(chain, monomer, chain_C_a, chain_C_b, chain_O_g, mon
     # A short ether closure can otherwise trap UFF in a distorted local minimum.
     for _, positions, candidate in sorted(trials, key=lambda trial: trial[0]):
         product = nx.compose(scoring_chain, candidate)
-        for left, right in ((chain_C_b, monomer_C_b), (chain_O_g, monomer_C_a),
-                            (chain_C_a, monomer_O_g)):
+        for left, right in ((chain_Cb, monomer_Cb), (chain_Og, monomer_Ca),
+                            (chain_Ca, monomer_Og)):
             product.add_edge(left, right, bond_order=1)
         relaxed = globalHelpers.optimize_structure(product, max_iterations=max_iterations)
         # A second relaxation can escape a stalled first pass. Compare the
@@ -203,38 +203,38 @@ def place_resinol_beta_beta(chain, monomer, chain_C_a, chain_C_b, chain_O_g, mon
         monomer.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
 
 
-def edit_resinol_beta_beta_topology(chain, monomer, chain_C_a, chain_C_b, monomer_C_a, monomer_C_b):
+def edit_resinol_beta_beta_topology(chain, monomer, chain_Ca, chain_Cb, monomer_Ca, monomer_Cb):
     """
     incoming monomer: reduce C_a - C_b bond order, remove H_Og
     chain monomer: : reduce C_a - C_b bond order, remove H_Og
     """
     # get monomer IDs
-    monomer_id = monomer.nodes[monomer_C_a]['monomer_id']
-    chain_monomer_id = chain.nodes[chain_C_a]['monomer_id']
+    monomer_id = monomer.nodes[monomer_Ca]['monomer_id']
+    chain_monomer_id = chain.nodes[chain_Ca]['monomer_id']
 
     ### incoming monomer ###
     # C_a-C_b bond order
     if (
-        not monomer.has_edge(monomer_C_a, monomer_C_b)
-        or monomer.edges[monomer_C_a, monomer_C_b].get('bond_order') != 2
+        not monomer.has_edge(monomer_Ca, monomer_Cb)
+        or monomer.edges[monomer_Ca, monomer_Cb].get('bond_order') != 2
     ):
         raise ValueError("Expected a C_a--C_b double bond before beta-ether edits.")
-    monomer.edges[monomer_C_a, monomer_C_b]['bond_order'] = 1
+    monomer.edges[monomer_Ca, monomer_Cb]['bond_order'] = 1
     # remove H_Og
-    H_Og = _find_attachment_atom(monomer, 'H_Og', monomer_id)
-    monomer.remove_node(H_Og)
+    monomer_HOg = _find_attachment_atom(monomer, 'H_Og', monomer_id)
+    monomer.remove_node(monomer_HOg)
 
     ### chain monomer ###
     # C_a-C_b bond order
     if (
-        not chain.has_edge(chain_C_a, chain_C_b)
-        or chain.edges[chain_C_a, chain_C_b].get('bond_order') != 2
+        not chain.has_edge(chain_Ca, chain_Cb)
+        or chain.edges[chain_Ca, chain_Cb].get('bond_order') != 2
     ):
         raise ValueError("Expected a C_a--C_b double bond before beta-ether edits.")
-    chain.edges[chain_C_a, chain_C_b]['bond_order'] = 1
+    chain.edges[chain_Ca, chain_Cb]['bond_order'] = 1
     # remove H_Og
-    H_Og = _find_attachment_atom(chain, 'H_Og', chain_monomer_id)
-    chain.remove_node(H_Og)
+    chain_HOg = _find_attachment_atom(chain, 'H_Og', chain_monomer_id)
+    chain.remove_node(chain_HOg)
 
     for node, degree in chain.degree():
         chain.nodes[node]['degree'] = degree

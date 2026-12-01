@@ -38,22 +38,22 @@ def connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id):
     # imcomming monomer : C_a, C_5
     # chain monomer : C_5, O_C4
     # These variables hold node IDs, not atom data.
-    alpha_atom = _find_attachment_atom(monomer, 'C_a', incoming_id)
-    beta_atom = _find_attachment_atom(monomer, 'C_b', incoming_id)
-    C_5 = _find_attachment_atom(chain, 'C_5', chain_monomer_id)
-    O_4 = _find_attachment_atom(chain, 'O_4', chain_monomer_id)
+    monomer_Ca = _find_attachment_atom(monomer, 'C_a', incoming_id)
+    monomer_Cb = _find_attachment_atom(monomer, 'C_b', incoming_id)
+    chain_C5 = _find_attachment_atom(chain, 'C_5', chain_monomer_id)
+    chain_O4 = _find_attachment_atom(chain, 'O_4', chain_monomer_id)
 
     # Place new monomer at the correct position near the existing chain
-    place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom)
-    edit_phenylcoumaran_beta_5_topology(chain, monomer, C_5, alpha_atom, beta_atom)
+    place_phenylcoumaran_beta_5(chain, monomer, chain_C5, chain_O4, monomer_Ca, monomer_Cb)
+    edit_phenylcoumaran_beta_5_topology(chain, monomer, chain_C5, monomer_Ca, monomer_Cb)
 
     # Add nodes and edges from the incomming monomer to the chain
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))
     # Add the two new bonds connecting chain and new monomer
-    result.add_edge(beta_atom, C_5, bond_order=1, linkage='phenylcoumaran-beta-5')
-    result.add_edge(alpha_atom, O_4, bond_order=1, linkage='phenylcoumaran-beta-5')
+    result.add_edge(monomer_Cb, chain_C5, bond_order=1, linkage='phenylcoumaran-beta-5')
+    result.add_edge(monomer_Ca, chain_O4, bond_order=1, linkage='phenylcoumaran-beta-5')
 
     # update degree
     for node, degree in result.degree():
@@ -62,7 +62,7 @@ def connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id):
     return result
 
 
-def place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom):
+def place_phenylcoumaran_beta_5(chain, monomer, chain_C5, chain_O4, monomer_Ca, monomer_Cb):
     """
     Place incomming monomer in the same layer as the chain monomer.
     This is done by adjusting the ring normal of the incomming monomer such, that is is parallel
@@ -74,11 +74,11 @@ def place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom)
     Compare both ring-normal signs and retain the less-clashing orientation.
     """
     # get monomer IDs
-    monomer_id = monomer.nodes[beta_atom]['monomer_id']
-    chain_id = chain.nodes[C_5]['monomer_id']
+    monomer_id = monomer.nodes[monomer_Cb]['monomer_id']
+    chain_id = chain.nodes[chain_C5]['monomer_id']
     # get chain - C_4 and monomer C_g
-    carbon_4 = _find_attachment_atom(chain, 'C_4', chain_id)
-    gamma_atom = _find_attachment_atom(monomer, 'C_g', monomer_id)
+    chain_C4 = _find_attachment_atom(chain, 'C_4', chain_id)
+    monomer_Cg = _find_attachment_atom(monomer, 'C_g', monomer_id)
 
     # 1. Rotate the incoming ring normal onto the chain ring normal.
     normal = ring_normal(chain, chain_id)
@@ -91,32 +91,32 @@ def place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom)
 
     # Keep the attachment bond in that plane. Templates can have a small
     # out-of-plane component; bend only the beta-side group to remove it.
-    alpha = _coordinates(monomer, alpha_atom)
-    direction = _coordinates(monomer, beta_atom) - alpha
+    monomer_Ca_position = _coordinates(monomer, monomer_Ca)
+    direction = _coordinates(monomer, monomer_Cb) - monomer_Ca_position
     in_plane = direction - np.dot(direction, normal) * normal
     rotate_nodes(
-        monomer, branch_nodes(monomer, alpha_atom, beta_atom),
-        alignment_rotation(direction, in_plane), alpha,
+        monomer, branch_nodes(monomer, monomer_Ca, monomer_Cb),
+        alignment_rotation(direction, in_plane), monomer_Ca_position,
     )
 
     # 2. Point C_b->C_g along C_a->C_b, keeping the gamma group rigid.
     # This deliberately changes the C_a--C_b--C_g angle to 180 degrees.
-    beta = _coordinates(monomer, beta_atom)
-    direction = beta - alpha
+    monomer_Cb_position = _coordinates(monomer, monomer_Cb)
+    direction = monomer_Cb_position - monomer_Ca_position
     rotate_nodes(
-        monomer, branch_nodes(monomer, beta_atom, gamma_atom),
-        alignment_rotation(_coordinates(monomer, gamma_atom) - beta, direction), beta,
+        monomer, branch_nodes(monomer, monomer_Cb, monomer_Cg),
+        alignment_rotation(_coordinates(monomer, monomer_Cg) - monomer_Cb_position, direction), monomer_Cb_position,
     )
 
     # 3. Rotate within the common ring plane to align C_a->C_b with C_4->C_5.
-    c4 = _coordinates(chain, carbon_4)
-    c5 = _coordinates(chain, C_5)
-    edge = c5 - c4
+    chain_C4_position = _coordinates(chain, chain_C4)
+    chain_C5_position = _coordinates(chain, chain_C5)
+    edge = chain_C5_position - chain_C4_position
     edge_in_plane = unit_vector(edge - np.dot(edge, normal) * normal)
     direction = unit_vector(direction)
     angle = np.arctan2(np.dot(normal, np.cross(direction, edge_in_plane)),
                        np.dot(direction, edge_in_plane))
-    rotate_nodes(monomer, list(monomer), Rotation.from_rotvec(angle * normal), alpha)
+    rotate_nodes(monomer, list(monomer), Rotation.from_rotvec(angle * normal), monomer_Ca_position)
 
     # Translate outside the C_4--C_5 edge at 1.3 times its C--C length.
     # The ring normals are already aligned, so both planes share this normal.
@@ -125,7 +125,7 @@ def place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom)
     chain_center = ring_center(chain, chain_id)
 
     # Start halfway between the incoming attachment atoms C_a and C_b.
-    midpoint = (_coordinates(monomer, alpha_atom) + _coordinates(monomer, beta_atom)) / 2
+    midpoint = (_coordinates(monomer, monomer_Ca) + _coordinates(monomer, monomer_Cb)) / 2
     # dot(midpoint - center, normal) is the signed height above the ring plane.
     # Subtract that height along the unit normal to project onto the plane.
     # This projected midpoint is the incoming reference point we will move.
@@ -134,7 +134,7 @@ def place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom)
     # Likewise, project the chain's C_4--C_5 midpoint onto its ring plane.
     # Both reference points now lie in their respective ring planes, so moving
     # anchor onto a point in the chain plane makes the parallel planes coincide.
-    target = (c4 + c5) / 2
+    target = (chain_C4_position + chain_C5_position) / 2
     target -= np.dot(target - chain_center, normal) * normal
 
     # Crossing the plane normal with the edge direction gives a direction
@@ -159,11 +159,11 @@ def place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom)
     # Score the product atoms using copies; remove hydrogens only on these copies.
     scoring_chain = chain.copy()
     scoring_monomer = monomer.copy()
-    edit_phenylcoumaran_beta_5_topology(scoring_chain, scoring_monomer, C_5, alpha_atom, beta_atom)
+    edit_phenylcoumaran_beta_5_topology(scoring_chain, scoring_monomer, chain_C5, monomer_Ca, monomer_Cb)
     # Include both new bonds when calculating graph distances.
     joined = nx.compose(scoring_chain, scoring_monomer)
-    joined.add_edge(beta_atom, C_5, bond_order=1)
-    joined.add_edge(alpha_atom, O_4, bond_order=1)
+    joined.add_edge(monomer_Cb, chain_C5, bond_order=1)
+    joined.add_edge(monomer_Ca, chain_O4, bond_order=1)
     # Skip cross-monomer pairs within three bonds: their proximity is expected.
     excluded_pairs = {
         (fixed, moving)
@@ -175,8 +175,8 @@ def place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom)
     nodes = list(monomer)
     original = np.array([_coordinates(monomer, node) for node in nodes])
     # Flip the incoming ring to the other side of the C_a--C_b axis.
-    pivot = _coordinates(monomer, alpha_atom)
-    axis = unit_vector(_coordinates(monomer, beta_atom) - pivot)
+    pivot = _coordinates(monomer, monomer_Ca)
+    axis = unit_vector(_coordinates(monomer, monomer_Cb) - pivot)
     flipped = Rotation.from_rotvec(np.pi * axis).apply(original - pivot) + pivot
     # Small template deviations can put the axis slightly above the ring
     # plane. Restore the common plane height after flipping.
@@ -199,31 +199,31 @@ def place_phenylcoumaran_beta_5(chain, monomer, C_5, O_4, alpha_atom, beta_atom)
         monomer.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
 
 
-def edit_phenylcoumaran_beta_5_topology(chain, monomer, C_5, alpha_atom, beta_atom):
+def edit_phenylcoumaran_beta_5_topology(chain, monomer, chain_C5, monomer_Ca, monomer_Cb):
     """
     incoming monomer: reduce C_a - C_b bond order
     chain: remove H5 (H or G), remove H_O4
     """
     # get monomer IDs
-    monomer_id = monomer.nodes[beta_atom]['monomer_id']
-    chain_monomer_id = chain.nodes[C_5]['monomer_id']
+    monomer_id = monomer.nodes[monomer_Cb]['monomer_id']
+    chain_monomer_id = chain.nodes[chain_C5]['monomer_id']
 
     ### incoming monomer ###
     # C_a-C_b bond order
     if (
-        not monomer.has_edge(alpha_atom, beta_atom)
-        or monomer.edges[alpha_atom, beta_atom].get('bond_order') != 2
+        not monomer.has_edge(monomer_Ca, monomer_Cb)
+        or monomer.edges[monomer_Ca, monomer_Cb].get('bond_order') != 2
     ):
         raise ValueError("Expected a C_a--C_b double bond before beta-ether edits.")
-    monomer.edges[alpha_atom, beta_atom]['bond_order'] = 1
+    monomer.edges[monomer_Ca, monomer_Cb]['bond_order'] = 1
 
     ### chain monomer ###
     # remove H5
-    H_5 = _find_attachment_atom(chain, 'H_5', chain_monomer_id)
-    chain.remove_node(H_5)
+    chain_H5 = _find_attachment_atom(chain, 'H_5', chain_monomer_id)
+    chain.remove_node(chain_H5)
     # H_O4
-    H_O4 = _find_attachment_atom(chain, 'H_O4', chain_monomer_id)
-    chain.remove_node(H_O4)
+    chain_HO4 = _find_attachment_atom(chain, 'H_O4', chain_monomer_id)
+    chain.remove_node(chain_HO4)
 
     for node, degree in chain.degree():
         chain.nodes[node]['degree'] = degree

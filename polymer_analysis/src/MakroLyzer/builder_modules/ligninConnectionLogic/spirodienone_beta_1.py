@@ -43,27 +43,27 @@ def connect_spirodienone_beta_1(chain, monomer, chain_monomer_id, *, max_iterati
 
     # Incoming monomer: C_a, C_b; chain monomer: C_1.
     # These variables hold node IDs, not atom data.
-    monomer_C_a = _find_attachment_atom(monomer, 'C_a', incoming_id)
-    monomer_C_b = _find_attachment_atom(monomer, 'C_b', incoming_id)
-    chain_C_1 = _find_attachment_atom(chain, 'C_1', chain_monomer_id)
+    monomer_Ca = _find_attachment_atom(monomer, 'C_a', incoming_id)
+    monomer_Cb = _find_attachment_atom(monomer, 'C_b', incoming_id)
+    chain_C1 = _find_attachment_atom(chain, 'C_1', chain_monomer_id)
 
     # Check the precursor before geometry work can move its connected tail.
     _spirodienone_precursor_atoms(chain, chain_monomer_id)
-    if (not monomer.has_edge(monomer_C_a, monomer_C_b)
-            or monomer.edges[monomer_C_a, monomer_C_b].get('bond_order') != 2):
+    if (not monomer.has_edge(monomer_Ca, monomer_Cb)
+            or monomer.edges[monomer_Ca, monomer_Cb].get('bond_order') != 2):
         raise ValueError("Spirodienone requires an incoming C_a--C_b double bond.")
     place_spirodienone_beta_1(
-        chain, monomer, chain_C_1, monomer_C_b, max_iterations=max_iterations,
+        chain, monomer, chain_C1, monomer_Cb, max_iterations=max_iterations,
     )
-    ether_oxygen = edit_spirodienone_beta_1_topology(chain, monomer, chain_C_1, monomer_C_b)
+    chain_Oa = edit_spirodienone_beta_1_topology(chain, monomer, chain_C1, monomer_Cb)
 
     # Add nodes and edges from the incoming monomer to the chain
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))
     # Add the two new bonds connecting chain and new monomer
-    result.add_edge(monomer_C_b, chain_C_1, bond_order=1, linkage='spirodienone-beta-1')
-    result.add_edge(monomer_C_a, ether_oxygen, bond_order=1, linkage='spirodienone-beta-1')
+    result.add_edge(monomer_Cb, chain_C1, bond_order=1, linkage='spirodienone-beta-1')
+    result.add_edge(monomer_Ca, chain_Oa, bond_order=1, linkage='spirodienone-beta-1')
 
     # update degree
     for node, degree in result.degree():
@@ -72,7 +72,7 @@ def connect_spirodienone_beta_1(chain, monomer, chain_monomer_id, *, max_iterati
     return result
 
 
-def place_spirodienone_beta_1(chain, monomer, chain_C_1, monomer_C_b, *, max_iterations=1500):
+def place_spirodienone_beta_1(chain, monomer, chain_C1, monomer_Cb, *, max_iterations=1500):
     """
     Place the incoming monomer above the chain with parallel ring planes.
     Align the incoming ring normal with the chain ring normal.
@@ -93,8 +93,8 @@ def place_spirodienone_beta_1(chain, monomer, chain_C_1, monomer_C_b, *, max_ite
     and retain the winning initial placement for the builder's optimization.
     """
     # get monomer IDs
-    monomer_id = monomer.nodes[monomer_C_b]['monomer_id']
-    chain_id = chain.nodes[chain_C_1]['monomer_id']
+    monomer_id = monomer.nodes[monomer_Cb]['monomer_id']
+    chain_id = chain.nodes[chain_C1]['monomer_id']
 
     # 1. Rotate the incoming ring normal onto the chain ring normal.
     normal = ring_normal(chain, chain_id)
@@ -108,26 +108,26 @@ def place_spirodienone_beta_1(chain, monomer, chain_C_1, monomer_C_b, *, max_ite
     # 2. Reflect C_2..C_4 across the plane through C_1 spanned by
     # C_1->C_6 and the ring normal, and put C_a, C_b, C_g there.
     def mirror_tail(graph, identity):
-        c1 = _find_attachment_atom(graph, 'C_1', identity)
-        c6 = _find_attachment_atom(graph, 'C_6', identity)
-        origin = _coordinates(graph, c1)
+        unit_C1 = _find_attachment_atom(graph, 'C_1', identity)
+        unit_C6 = _find_attachment_atom(graph, 'C_6', identity)
+        origin = _coordinates(graph, unit_C1)
         mirror_normal = unit_vector(np.cross(
-            _coordinates(graph, c6) - origin, ring_normal(graph, identity),
+            _coordinates(graph, unit_C6) - origin, ring_normal(graph, identity),
         ))
         targets = []
         for i in range(2, 5):
             position = _coordinates(graph, _find_attachment_atom(graph, f'C_{i}', identity))
             targets.append(position - 2 * np.dot(position - origin, mirror_normal) * mirror_normal)
 
-        backbone = [c1] + [_find_attachment_atom(graph, label, identity)
+        backbone = [unit_C1] + [_find_attachment_atom(graph, label, identity)
                            for label in ('C_a', 'C_b', 'C_g', 'O_g')]
         downstream = [branch_nodes(graph, left, right)
                       for left, right in zip(backbone, backbone[1:])]
-        original = {node: _coordinates(graph, node) for node in downstream[0] | {c1}}
-        gamma, oxygen = backbone[-2:]
-        co_length = np.linalg.norm(original[oxygen] - original[gamma])
-        c2 = _find_attachment_atom(graph, 'C_2', identity)
-        targets.append(targets[-1] + co_length * unit_vector(origin - _coordinates(graph, c2)))
+        original = {node: _coordinates(graph, node) for node in downstream[0] | {unit_C1}}
+        unit_Cg, unit_Og = backbone[-2:]
+        co_length = np.linalg.norm(original[unit_Og] - original[unit_Cg])
+        unit_C2 = _find_attachment_atom(graph, 'C_2', identity)
+        targets.append(targets[-1] + co_length * unit_vector(origin - _coordinates(graph, unit_C2)))
         positions = [origin] + targets
         for i, right in enumerate(backbone[1:], 1):
             # Move each atom with its own substituents. Fit the two local
@@ -154,25 +154,25 @@ def place_spirodienone_beta_1(chain, monomer, chain_C_1, monomer_C_b, *, max_ite
     # 3. Rotate about the common ring normal to align incoming C_a->C_b
     # with chain C_a->C_1. Use projections because XYZ rings have small
     # departures from planarity; keep the exact mirrored tail positions.
-    chain_C_a = _find_attachment_atom(chain, 'C_a', chain_id)
-    monomer_C_a = _find_attachment_atom(monomer, 'C_a', monomer_id)
-    chain_alpha = _coordinates(chain, chain_C_a)
-    incoming_alpha = _coordinates(monomer, monomer_C_a)
-    direction = _coordinates(monomer, monomer_C_b) - incoming_alpha
-    edge = _coordinates(chain, chain_C_1) - chain_alpha
+    chain_Ca = _find_attachment_atom(chain, 'C_a', chain_id)
+    monomer_Ca = _find_attachment_atom(monomer, 'C_a', monomer_id)
+    chain_Ca_position = _coordinates(chain, chain_Ca)
+    monomer_Ca_position = _coordinates(monomer, monomer_Ca)
+    direction = _coordinates(monomer, monomer_Cb) - monomer_Ca_position
+    edge = _coordinates(chain, chain_C1) - chain_Ca_position
     along = unit_vector(edge - np.dot(edge, normal) * normal)
     incoming_along = unit_vector(direction - np.dot(direction, normal) * normal)
     angle = np.arctan2(np.dot(normal, np.cross(incoming_along, along)),
                        np.dot(incoming_along, along))
-    rotate_nodes(monomer, list(monomer), Rotation.from_rotvec(angle * normal), incoming_alpha)
+    rotate_nodes(monomer, list(monomer), Rotation.from_rotvec(angle * normal), monomer_Ca_position)
 
     # 4. Stack the incoming monomer above the chain along the ring normal.
     # Center the attachment edges in projection rather than displacing them
     # sideways. Unequal template edge lengths leave small endpoint residuals;
     # the attachment midpoints are separated by exactly distance * normal.
     distance = 1.3 * dictionaries.dictBondDistances()[('C-C', 'single')]
-    chain_midpoint = (chain_alpha + _coordinates(chain, chain_C_1)) / 2
-    incoming_midpoint = (incoming_alpha + _coordinates(monomer, monomer_C_b)) / 2
+    chain_midpoint = (chain_Ca_position + _coordinates(chain, chain_C1)) / 2
+    incoming_midpoint = (monomer_Ca_position + _coordinates(monomer, monomer_Cb)) / 2
     shift = chain_midpoint + distance * normal - incoming_midpoint
     for node in monomer:
         position = _coordinates(monomer, node) + shift
@@ -181,9 +181,9 @@ def place_spirodienone_beta_1(chain, monomer, chain_C_1, monomer_C_b, *, max_ite
     # This is the precursor's oxygen, not a newly created ether oxygen.
     # The midpoint is only an initial ring-closure geometry (angstroms);
     # UFF relaxes both C--O distances and the five-membered ring afterward.
-    oxygen = _find_attachment_atom(chain, 'O_a', chain_id)
-    position = (chain_alpha + _coordinates(monomer, monomer_C_a)) / 2
-    chain.nodes[oxygen].update(zip(('x', 'y', 'z'), map(float, position)))
+    chain_Oa = _find_attachment_atom(chain, 'O_a', chain_id)
+    position = (chain_Ca_position + _coordinates(monomer, monomer_Ca)) / 2
+    chain.nodes[chain_Oa].update(zip(('x', 'y', 'z'), map(float, position)))
 
     # The attached beta-ether partner can overlap the incoming unit on one
     # face. A local minimum may then retain severely strained bonds despite
@@ -192,22 +192,22 @@ def place_spirodienone_beta_1(chain, monomer, chain_C_1, monomer_C_b, *, max_ite
     # for every H/G/S combination. Actual connectivity is committed later.
     nodes = list(monomer)
     original = np.array([_coordinates(monomer, node) for node in nodes])
-    reflected = original - 2 * ((original - chain_alpha) @ normal)[:, None] * normal
+    reflected = original - 2 * ((original - chain_Ca_position) @ normal)[:, None] * normal
     best_energy, best_positions = float('inf'), None
     for positions in (original, reflected):
         candidate_chain, candidate_monomer = chain.copy(), monomer.copy()
         for node, candidate_position in zip(nodes, positions):
             candidate_monomer.nodes[node].update(zip(('x', 'y', 'z'), map(float, candidate_position)))
-        bridge_position = (
-            chain_alpha + _coordinates(candidate_monomer, monomer_C_a)
+        chain_Oa_position = (
+            chain_Ca_position + _coordinates(candidate_monomer, monomer_Ca)
         ) / 2
-        candidate_chain.nodes[oxygen].update(zip(('x', 'y', 'z'), map(float, bridge_position)))
+        candidate_chain.nodes[chain_Oa].update(zip(('x', 'y', 'z'), map(float, chain_Oa_position)))
         edit_spirodienone_beta_1_topology(
-            candidate_chain, candidate_monomer, chain_C_1, monomer_C_b,
+            candidate_chain, candidate_monomer, chain_C1, monomer_Cb,
         )
         product = nx.compose(candidate_chain, candidate_monomer)
-        product.add_edge(chain_C_1, monomer_C_b, bond_order=1)
-        product.add_edge(oxygen, monomer_C_a, bond_order=1)
+        product.add_edge(chain_C1, monomer_Cb, bond_order=1)
+        product.add_edge(chain_Oa, monomer_Ca, bond_order=1)
         relaxed = globalHelpers.optimize_structure(product, max_iterations=max_iterations)
         energy = relaxed.graph['uff_optimization']['final_energy']
         if energy < best_energy:
@@ -215,8 +215,8 @@ def place_spirodienone_beta_1(chain, monomer, chain_C_1, monomer_C_b, *, max_ite
 
     for node, position in zip(nodes, best_positions):
         monomer.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
-    position = (chain_alpha + _coordinates(monomer, monomer_C_a)) / 2
-    chain.nodes[oxygen].update(zip(('x', 'y', 'z'), map(float, position)))
+    position = (chain_Ca_position + _coordinates(monomer, monomer_Ca)) / 2
+    chain.nodes[chain_Oa].update(zip(('x', 'y', 'z'), map(float, position)))
 
 
 def _spirodienone_precursor_atoms(chain, monomer_id):
@@ -236,7 +236,7 @@ def _spirodienone_precursor_atoms(chain, monomer_id):
         "and alpha OH on the selected unit."
     )
     try:
-        atoms = {label: _find_attachment_atom(chain, label, monomer_id) for label in labels}
+        chain_atoms = {label: _find_attachment_atom(chain, label, monomer_id) for label in labels}
     except ValueError as exc:
         raise ValueError(message) from exc
 
@@ -249,38 +249,38 @@ def _spirodienone_precursor_atoms(chain, monomer_id):
         ('O_a', 'H_Oa', 1), ('C_4', 'O_4', 1), ('O_4', 'H_O4', 1),
     )
     if any(
-        not chain.has_edge(atoms[left], atoms[right])
-        or chain.edges[atoms[left], atoms[right]].get('bond_order') != order
+        not chain.has_edge(chain_atoms[left], chain_atoms[right])
+        or chain.edges[chain_atoms[left], chain_atoms[right]].get('bond_order') != order
         for left, right, order in required_bonds
     ):
         raise ValueError(message)
-    if (set(chain[atoms['O_a']]) != {atoms['C_a'], atoms['H_Oa']}
-            or set(chain[atoms['O_4']]) != {atoms['C_4'], atoms['H_O4']}):
+    if (set(chain[chain_atoms['O_a']]) != {chain_atoms['C_a'], chain_atoms['H_Oa']}
+            or set(chain[chain_atoms['O_4']]) != {chain_atoms['C_4'], chain_atoms['H_O4']}):
         raise ValueError(message)
 
     # A beta OH cap is not the native beta-O-4 context. Require an actual
     # ether to another unit's ring C_4, retaining either recipe direction.
     partners = []
-    for oxygen in chain[atoms['C_b']]:
-        data = chain.nodes[oxygen]
+    for partner_O4 in chain[chain_atoms['C_b']]:
+        data = chain.nodes[partner_O4]
         if (data.get('template_label') != 'O_4'
                 or data.get('monomer_id') == monomer_id
-                or chain.edges[atoms['C_b'], oxygen].get('bond_order') != 1):
+                or chain.edges[chain_atoms['C_b'], partner_O4].get('bond_order') != 1):
             continue
-        others = set(chain[oxygen]) - {atoms['C_b']}
+        others = set(chain[partner_O4]) - {chain_atoms['C_b']}
         if len(others) != 1:
             continue
-        carbon = others.pop()
-        if (chain.nodes[carbon].get('template_label') == 'C_4'
-                and chain.nodes[carbon].get('monomer_id') == data['monomer_id']
-                and chain.edges[oxygen, carbon].get('bond_order') == 1):
-            partners.append(oxygen)
+        partner_C4 = others.pop()
+        if (chain.nodes[partner_C4].get('template_label') == 'C_4'
+                and chain.nodes[partner_C4].get('monomer_id') == data['monomer_id']
+                and chain.edges[partner_O4, partner_C4].get('bond_order') == 1):
+            partners.append(partner_O4)
     if len(partners) != 1:
         raise ValueError(message)
-    return atoms
+    return chain_atoms
 
 
-def edit_spirodienone_beta_1_topology(chain, monomer, chain_C_1, monomer_C_b):
+def edit_spirodienone_beta_1_topology(chain, monomer, chain_C1, monomer_Cb):
     """Edit precursor graphs in place and return the existing alpha oxygen ID.
 
     Reuse the selected beta-O-4 unit's O_a, removing H_Oa and its phenolic
@@ -289,28 +289,28 @@ def edit_spirodienone_beta_1_topology(chain, monomer, chain_C_1, monomer_C_b):
     intact. The connector adds beta--C_1 and alpha--O_a after merging the
     graphs. Validation precedes edits; this helper does not need coordinates.
     """
-    chain_id = chain.nodes[chain_C_1]['monomer_id']
-    incoming_id = monomer.nodes[monomer_C_b]['monomer_id']
-    atoms = _spirodienone_precursor_atoms(chain, chain_id)
-    incoming_alpha = _find_attachment_atom(monomer, 'C_a', incoming_id)
-    if (not monomer.has_edge(incoming_alpha, monomer_C_b)
-            or monomer.edges[incoming_alpha, monomer_C_b].get('bond_order') != 2):
+    chain_id = chain.nodes[chain_C1]['monomer_id']
+    incoming_id = monomer.nodes[monomer_Cb]['monomer_id']
+    chain_atoms = _spirodienone_precursor_atoms(chain, chain_id)
+    monomer_Ca = _find_attachment_atom(monomer, 'C_a', incoming_id)
+    if (not monomer.has_edge(monomer_Ca, monomer_Cb)
+            or monomer.edges[monomer_Ca, monomer_Cb].get('bond_order') != 2):
         raise ValueError("Spirodienone requires an incoming C_a--C_b double bond.")
 
     # Oxidative coupling loses two hydrogens; the pre-existing alpha oxygen
     # becomes the cyclic ether. The precursor alpha--beta bond is already
     # single and its beta--O_4 bond is preserved without adding a beta OH.
-    chain.remove_nodes_from([atoms['H_Oa'], atoms['H_O4']])
-    monomer.edges[incoming_alpha, monomer_C_b]['bond_order'] = 1
+    chain.remove_nodes_from([chain_atoms['H_Oa'], chain_atoms['H_O4']])
+    monomer.edges[monomer_Ca, monomer_Cb]['bond_order'] = 1
     for left, right, order in (
         ('C_1', 'C_2', 1), ('C_2', 'C_3', 2), ('C_3', 'C_4', 1),
         ('C_4', 'C_5', 1), ('C_5', 'C_6', 2), ('C_6', 'C_1', 1),
         ('C_4', 'O_4', 2),
     ):
-        chain.edges[atoms[left], atoms[right]]['bond_order'] = order
-    chain.edges[atoms['C_a'], atoms['O_a']]['linkage'] = 'spirodienone-beta-1'
+        chain.edges[chain_atoms[left], chain_atoms[right]]['bond_order'] = order
+    chain.edges[chain_atoms['C_a'], chain_atoms['O_a']]['linkage'] = 'spirodienone-beta-1'
 
     for graph in (chain, monomer):
         for node, degree in graph.degree():
             graph.nodes[node]['degree'] = degree
-    return atoms['O_a']
+    return chain_atoms['O_a']

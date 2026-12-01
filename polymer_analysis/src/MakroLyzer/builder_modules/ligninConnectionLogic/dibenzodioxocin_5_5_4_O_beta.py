@@ -49,24 +49,24 @@ def connect_dibenzodioxocin_5_5_4_O_beta(
         raise ValueError("Incoming monomer ID must not already occur in the chain.")
 
     # chain: C5 and O4
-    chain_C_5 = _find_attachment_atom(chain, 'C_5', chain_monomer_id)
-    chain_O_4 = _find_attachment_atom(chain, 'O_4', chain_monomer_id)
+    chain_C5 = _find_attachment_atom(chain, 'C_5', chain_monomer_id)
+    chain_O4 = _find_attachment_atom(chain, 'O_4', chain_monomer_id)
     # monomerA: C5 and O4
-    monomerA_C_5 = _find_attachment_atom(monomerA, 'C_5', incoming_idA)
-    monomerA_O_4 = _find_attachment_atom(monomerA, 'O_4', incoming_idA)
+    monomerA_C5 = _find_attachment_atom(monomerA, 'C_5', incoming_idA)
+    monomerA_O4 = _find_attachment_atom(monomerA, 'O_4', incoming_idA)
     # monomerB: Ca and Cb
-    monomerB_C_a = _find_attachment_atom(monomerB, 'C_a', incoming_idB)
-    monomerB_C_b = _find_attachment_atom(monomerB, 'C_b', incoming_idB)
+    monomerB_Ca = _find_attachment_atom(monomerB, 'C_a', incoming_idB)
+    monomerB_Cb = _find_attachment_atom(monomerB, 'C_b', incoming_idB)
 
     # Place monomers at the right positions near the chain monomer
     place_dibenzodioxocin_5_5_4_O_beta(
-        chain, monomerA, monomerB, chain_C_5, chain_O_4,
-        monomerA_C_5, monomerA_O_4, monomerB_C_a, monomerB_C_b,
+        chain, monomerA, monomerB, chain_C5, chain_O4,
+        monomerA_C5, monomerA_O4, monomerB_Ca, monomerB_Cb,
         max_iterations=max_iterations,
     )
     edit_dibenzodioxocin_5_5_4_O_beta_topology(
-        chain, monomerA, monomerB, chain_C_5, chain_O_4,
-        monomerA_C_5, monomerA_O_4, monomerB_C_a, monomerB_C_b,
+        chain, monomerA, monomerB, chain_C5, chain_O4,
+        monomerA_C5, monomerA_O4, monomerB_Ca, monomerB_Cb,
     )
 
     # Add nodes and new edges
@@ -76,9 +76,9 @@ def connect_dibenzodioxocin_5_5_4_O_beta(
     result.add_nodes_from(monomerB.nodes(data=True))
     result.add_edges_from(monomerB.edges(data=True))
 
-    result.add_edge(chain_C_5, monomerA_C_5, bond_order=1, linkage='dibenzodioxocin-5-5/4-O-beta')
-    result.add_edge(chain_O_4, monomerB_C_a, bond_order=1, linkage='dibenzodioxocin-5-5/4-O-beta')
-    result.add_edge(monomerA_O_4, monomerB_C_b, bond_order=1, linkage='dibenzodioxocin-5-5/4-O-beta')
+    result.add_edge(chain_C5, monomerA_C5, bond_order=1, linkage='dibenzodioxocin-5-5/4-O-beta')
+    result.add_edge(chain_O4, monomerB_Ca, bond_order=1, linkage='dibenzodioxocin-5-5/4-O-beta')
+    result.add_edge(monomerA_O4, monomerB_Cb, bond_order=1, linkage='dibenzodioxocin-5-5/4-O-beta')
 
     for node, degree in result.degree():
         result.nodes[node]['degree'] = degree
@@ -86,8 +86,8 @@ def connect_dibenzodioxocin_5_5_4_O_beta(
 
 
 def place_dibenzodioxocin_5_5_4_O_beta(
-        chain, monomerA, monomerB, chain_C_5, chain_O_4, monomerA_C_5,
-        monomerA_O_4, monomerB_C_a, monomerB_C_b, *, max_iterations=1500):
+        chain, monomerA, monomerB, chain_C5, chain_O4, monomerA_C5,
+        monomerA_O4, monomerB_Ca, monomerB_Cb, *, max_iterations=1500):
     """Seed the two added monomers in the chain ring's plane, in place.
 
     Align A's ring normal with the chain normal and put A.C5 at chain H5.
@@ -105,20 +105,20 @@ def place_dibenzodioxocin_5_5_4_O_beta(
     # Validate the chemistry first and score only the atoms in the product.
     scoring_chain, scoring_A, scoring_B = chain.copy(), monomerA.copy(), monomerB.copy()
     edit_dibenzodioxocin_5_5_4_O_beta_topology(
-        scoring_chain, scoring_A, scoring_B, chain_C_5, chain_O_4,
-        monomerA_C_5, monomerA_O_4, monomerB_C_a, monomerB_C_b,
+        scoring_chain, scoring_A, scoring_B, chain_C5, chain_O4,
+        monomerA_C5, monomerA_O4, monomerB_Ca, monomerB_Cb,
     )
-    chain_id = chain.nodes[chain_C_5]['monomer_id']
-    first_id = monomerA.nodes[monomerA_C_5]['monomer_id']
-    second_id = monomerB.nodes[monomerB_C_a]['monomer_id']
-    hydrogen = _find_attachment_atom(chain, 'H_5', chain_id)
-    target = _coordinates(chain, hydrogen)
-    across = unit_vector(target - _coordinates(chain, chain_C_5))
+    chain_id = chain.nodes[chain_C5]['monomer_id']
+    first_id = monomerA.nodes[monomerA_C5]['monomer_id']
+    second_id = monomerB.nodes[monomerB_Ca]['monomer_id']
+    chain_H5 = _find_attachment_atom(chain, 'H_5', chain_id)
+    target = _coordinates(chain, chain_H5)
+    across = unit_vector(target - _coordinates(chain, chain_C5))
     normal = ring_normal(chain, chain_id)
 
     joined = nx.compose_all((scoring_chain, scoring_A, scoring_B))
-    for left, right in ((chain_C_5, monomerA_C_5), (chain_O_4, monomerB_C_a),
-                        (monomerA_O_4, monomerB_C_b)):
+    for left, right in ((chain_C5, monomerA_C5), (chain_O4, monomerB_Ca),
+                        (monomerA_O4, monomerB_Cb)):
         joined.add_edge(left, right, bond_order=1)
     # Exempt bonded neighbors through all three new connections, including
     # the ring closure; ordinary cross-monomer nonbonded contacts still count.
@@ -132,13 +132,13 @@ def place_dibenzodioxocin_5_5_4_O_beta(
     # Bend only the gamma branch, keeping its internal geometry intact.
     # Its Cb--Cg vector should point alongside the Ca--C1 vector, as requested.
     prepared_B = monomerB.copy()
-    gamma = _find_attachment_atom(prepared_B, 'C_g', second_id)
-    carbon1 = _find_attachment_atom(prepared_B, 'C_1', second_id)
+    monomerB_Cg = _find_attachment_atom(prepared_B, 'C_g', second_id)
+    monomerB_C1 = _find_attachment_atom(prepared_B, 'C_1', second_id)
     rotate_nodes(
-        prepared_B, branch_nodes(prepared_B, monomerB_C_b, gamma),
-        alignment_rotation(_coordinates(prepared_B, gamma) - _coordinates(prepared_B, monomerB_C_b),
-                           _coordinates(prepared_B, carbon1) - _coordinates(prepared_B, monomerB_C_a)),
-        _coordinates(prepared_B, monomerB_C_b),
+        prepared_B, branch_nodes(prepared_B, monomerB_Cb, monomerB_Cg),
+        alignment_rotation(_coordinates(prepared_B, monomerB_Cg) - _coordinates(prepared_B, monomerB_Cb),
+                           _coordinates(prepared_B, monomerB_C1) - _coordinates(prepared_B, monomerB_Ca)),
+        _coordinates(prepared_B, monomerB_Cb),
     )
 
     def frame(axis, ring_axis):
@@ -147,14 +147,14 @@ def place_dibenzodioxocin_5_5_4_O_beta(
         perpendicular = unit_vector(ring_axis - np.dot(ring_axis, along) * along)
         return np.column_stack((along, np.cross(perpendicular, along), perpendicular))
 
-    first_hydrogen = _find_attachment_atom(monomerA, 'H_5', first_id)
-    source_A = frame(_coordinates(monomerA, first_hydrogen) - _coordinates(monomerA, monomerA_C_5),
+    monomerA_H5 = _find_attachment_atom(monomerA, 'H_5', first_id)
+    source_A = frame(_coordinates(monomerA, monomerA_H5) - _coordinates(monomerA, monomerA_C5),
                      ring_normal(monomerA, first_id))
     nodes_A, nodes_B = list(monomerA), list(monomerB)
-    original_A = np.array([_coordinates(monomerA, node) for node in nodes_A]) - _coordinates(monomerA, monomerA_C_5)
-    midpoint_B = (_coordinates(prepared_B, monomerB_C_a) + _coordinates(prepared_B, monomerB_C_b)) / 2
+    original_A = np.array([_coordinates(monomerA, node) for node in nodes_A]) - _coordinates(monomerA, monomerA_C5)
+    midpoint_B = (_coordinates(prepared_B, monomerB_Ca) + _coordinates(prepared_B, monomerB_Cb)) / 2
     original_B = np.array([_coordinates(prepared_B, node) for node in nodes_B]) - midpoint_B
-    source_B = frame(_coordinates(prepared_B, monomerB_C_b) - _coordinates(prepared_B, monomerB_C_a),
+    source_B = frame(_coordinates(prepared_B, monomerB_Cb) - _coordinates(prepared_B, monomerB_Ca),
                      ring_normal(prepared_B, second_id))
     trials = []
     # In-plane turns leave the ring normals aligned while allowing an
@@ -166,19 +166,19 @@ def place_dibenzodioxocin_5_5_4_O_beta(
         for node, position in zip(nodes_A, positions_A):
             if node in candidate_A:
                 candidate_A.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
-        oxygen_A = _coordinates(candidate_A, monomerA_O_4)
-        oxygen_chain = _coordinates(chain, chain_O_4)
-        gap = oxygen_A - oxygen_chain
-        midpoint = (oxygen_A + oxygen_chain) / 2
+        monomerA_O4_position = _coordinates(candidate_A, monomerA_O4)
+        chain_O4_position = _coordinates(chain, chain_O4)
+        gap = monomerA_O4_position - chain_O4_position
+        midpoint = (monomerA_O4_position + chain_O4_position) / 2
         # Place the carbon pair beyond the oxygens, away from the biphenyl
         # rings. The perpendicular offset completes the two ether bonds;
         # their along-axis components come from the unequal O--O/Ca--Cb spans.
         along_gap = unit_vector(gap)
-        outward = midpoint - (target + _coordinates(chain, chain_C_5)) / 2
+        outward = midpoint - (target + _coordinates(chain, chain_C5)) / 2
         outward = unit_vector(outward - np.dot(outward, along_gap) * along_gap)
         ether_length = dictionaries.dictBondDistances()[('C-O', 'ether')]
-        carbon_span = np.linalg.norm(_coordinates(prepared_B, monomerB_C_b)
-                                     - _coordinates(prepared_B, monomerB_C_a))
+        carbon_span = np.linalg.norm(_coordinates(prepared_B, monomerB_Cb)
+                                     - _coordinates(prepared_B, monomerB_Ca))
         axial_offset = (np.linalg.norm(gap) - carbon_span) / 2
         if abs(axial_offset) >= ether_length:
             # This orientation separates the oxygens too far to bridge with
@@ -216,8 +216,8 @@ def place_dibenzodioxocin_5_5_4_O_beta(
 
 
 def edit_dibenzodioxocin_5_5_4_O_beta_topology(
-        chain, monomerA, monomerB, chain_C_5, chain_O_4, monomerA_C_5,
-        monomerA_O_4, monomerB_C_a, monomerB_C_b):
+        chain, monomerA, monomerB, chain_C5, chain_O4, monomerA_C5,
+        monomerA_O4, monomerB_Ca, monomerB_Cb):
     """Prepare dibenzodioxocin participants in place, without coordinates.
 
     Chain and A each lose H5 and phenolic H_O4; retain both O4 atoms for
@@ -226,32 +226,32 @@ def edit_dibenzodioxocin_5_5_4_O_beta_topology(
     the connector supplies the C5--C5, O4--Ca and O4--Cb single bonds.
     """
     removals = []
-    for graph, carbon5, oxygen in ((chain, chain_C_5, chain_O_4),
-                                  (monomerA, monomerA_C_5, monomerA_O_4)):
-        identity = graph.nodes[carbon5]['monomer_id']
-        if graph.nodes[carbon5]['monomer_type'] not in {'H', 'G'}:
+    for graph, unit_C5, unit_O4 in ((chain, chain_C5, chain_O4),
+                                  (monomerA, monomerA_C5, monomerA_O4)):
+        identity = graph.nodes[unit_C5]['monomer_id']
+        if graph.nodes[unit_C5]['monomer_type'] not in {'H', 'G'}:
             raise ValueError("Dibenzodioxocin requires H/G at both C5 sites; S has no free C5-H.")
         try:
-            hydrogen5 = _find_attachment_atom(graph, 'H_5', identity)
-            phenolic_hydrogen = _find_attachment_atom(graph, 'H_O4', identity)
-            carbon4 = _find_attachment_atom(graph, 'C_4', identity)
+            unit_H5 = _find_attachment_atom(graph, 'H_5', identity)
+            unit_HO4 = _find_attachment_atom(graph, 'H_O4', identity)
+            unit_C4 = _find_attachment_atom(graph, 'C_4', identity)
         except ValueError as exc:
             raise ValueError("Dibenzodioxocin requires free C5-H and phenolic O4-H sites.") from exc
-        if (not graph.has_edge(carbon5, hydrogen5) or graph.degree(carbon5) != 3
-                or graph.edges[carbon5, hydrogen5].get('bond_order') != 1
-                or sum(graph.edges[carbon5, other].get('bond_order', 0) for other in graph[carbon5]) != 4):
+        if (not graph.has_edge(unit_C5, unit_H5) or graph.degree(unit_C5) != 3
+                or graph.edges[unit_C5, unit_H5].get('bond_order') != 1
+                or sum(graph.edges[unit_C5, other].get('bond_order', 0) for other in graph[unit_C5]) != 4):
             raise ValueError("Dibenzodioxocin requires a free aromatic C5-H site.")
-        if (set(graph[oxygen]) != {carbon4, phenolic_hydrogen}
-                or graph.edges[oxygen, carbon4].get('bond_order') != 1
-                or graph.edges[oxygen, phenolic_hydrogen].get('bond_order') != 1):
+        if (set(graph[unit_O4]) != {unit_C4, unit_HO4}
+                or graph.edges[unit_O4, unit_C4].get('bond_order') != 1
+                or graph.edges[unit_O4, unit_HO4].get('bond_order') != 1):
             raise ValueError("Dibenzodioxocin requires a free phenolic O4-H site.")
-        removals.append((graph, (hydrogen5, phenolic_hydrogen)))
-    if (not monomerB.has_edge(monomerB_C_a, monomerB_C_b)
-            or monomerB.edges[monomerB_C_a, monomerB_C_b].get('bond_order') != 2):
+        removals.append((graph, (unit_H5, unit_HO4)))
+    if (not monomerB.has_edge(monomerB_Ca, monomerB_Cb)
+            or monomerB.edges[monomerB_Ca, monomerB_Cb].get('bond_order') != 2):
         raise ValueError("Dibenzodioxocin requires an incoming C_a--C_b double bond.")
     for graph, hydrogens in removals:
         graph.remove_nodes_from(hydrogens)
-    monomerB.edges[monomerB_C_a, monomerB_C_b]['bond_order'] = 1
+    monomerB.edges[monomerB_Ca, monomerB_Cb]['bond_order'] = 1
     for graph in (chain, monomerA, monomerB):
         for node, degree in graph.degree():
             graph.nodes[node]['degree'] = degree

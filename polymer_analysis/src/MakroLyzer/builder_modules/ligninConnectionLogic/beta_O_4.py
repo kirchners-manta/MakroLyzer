@@ -34,19 +34,19 @@ def connect_4_O_beta(chain, monomer, chain_monomer_id):
     # beta belongs to the preceding recipe monomer.
     # O_4 belongs to the incoming monomer.
     # These variables hold node IDs, not atom data.
-    beta_atom = _find_attachment_atom(chain, 'C_b', chain_monomer_id)
-    oxygen_atom = _find_attachment_atom(monomer, 'O_4', incoming_id)
+    chain_Cb = _find_attachment_atom(chain, 'C_b', chain_monomer_id)
+    monomer_O4 = _find_attachment_atom(monomer, 'O_4', incoming_id)
 
     # Place new monomer at the correct position near the existing chain
-    place_4_O_beta(chain, monomer, beta_atom, oxygen_atom)
-    edit_4_O_beta_topology(chain, monomer, beta_atom, oxygen_atom)
+    place_4_O_beta(chain, monomer, chain_Cb, monomer_O4)
+    edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4)
 
     # Add nodes and edges from the incomming monomer to the chain
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))
     # Add the new 4-O-beta bond connecting chain and new monomer
-    result.add_edge(beta_atom, oxygen_atom, bond_order=1, linkage='4-O-beta')
+    result.add_edge(chain_Cb, monomer_O4, bond_order=1, linkage='4-O-beta')
 
     # update degree
     for node, degree in result.degree():
@@ -55,7 +55,7 @@ def connect_4_O_beta(chain, monomer, chain_monomer_id):
     return result
 
 
-def place_4_O_beta(chain, monomer, beta_atom, oxygen_atom):
+def place_4_O_beta(chain, monomer, chain_Cb, monomer_O4):
     """
     Place incoming monomer with its O_4 above C_b along the six-ring
     normal of the "C_b" monomer.
@@ -66,15 +66,15 @@ def place_4_O_beta(chain, monomer, beta_atom, oxygen_atom):
     Choose the least-overlapping candidate, including the new alpha hydroxyl.
     This is an initial placement search, not a guarantee of clash-free geometry.
     """
-    chain_id = chain.nodes[beta_atom]['monomer_id']
-    incoming_id = monomer.nodes[oxygen_atom]['monomer_id']
+    chain_id = chain.nodes[chain_Cb]['monomer_id']
+    incoming_id = monomer.nodes[monomer_O4]['monomer_id']
 
     normal = ring_normal(chain, chain_id)
 
     # get C-O bond vector of incomming monomer
-    carbon = _find_attachment_atom(monomer, 'C_4', incoming_id)
-    origin = _coordinates(monomer, oxygen_atom)
-    direction = _coordinates(monomer, carbon) - origin
+    monomer_C4 = _find_attachment_atom(monomer, 'C_4', incoming_id)
+    origin = _coordinates(monomer, monomer_O4)
+    direction = _coordinates(monomer, monomer_C4) - origin
     length = np.linalg.norm(direction)
 
     direction /= length
@@ -95,7 +95,7 @@ def place_4_O_beta(chain, monomer, beta_atom, oxygen_atom):
         rotation = alignment_rotation(direction, outward)
         aligned = rotation.apply(original)
         # Translation puts O_4 one dictionary bond length away from C_b.
-        target = _coordinates(chain, beta_atom) + bond_length * outward
+        target = _coordinates(chain, chain_Cb) + bond_length * outward
 
         # Inner loop: twist the aligned monomer about the new C_b--O_4 axis. (Like a spindle)
         # This changes its orientation without changing the attachment distance.
@@ -109,11 +109,11 @@ def place_4_O_beta(chain, monomer, beta_atom, oxygen_atom):
                 candidate.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
             # Score the actual edited atoms: omit H_O4 and include O_a/H_Oa.
             candidate_chain = chain.copy()
-            edit_4_O_beta_topology(candidate_chain, candidate, beta_atom, oxygen_atom)
+            edit_4_O_beta_topology(candidate_chain, candidate, chain_Cb, monomer_O4)
             # Linker-specific exemptions: graph distances across the new bond
             # of at most three bonds (1-2, 1-3, and 1-4 pairs).
-            chain_depth = nx.single_source_shortest_path_length(candidate_chain, beta_atom, cutoff=2)
-            monomer_depth = nx.single_source_shortest_path_length(candidate, oxygen_atom, cutoff=2)
+            chain_depth = nx.single_source_shortest_path_length(candidate_chain, chain_Cb, cutoff=2)
+            monomer_depth = nx.single_source_shortest_path_length(candidate, monomer_O4, cutoff=2)
             # Each pair is (chain atom ID, incoming atom ID).
             # A depth is the number of existing bonds from the attachment atom.
             # Add 1 for the proposed C_b--O_4 bond between the two graphs.
@@ -147,7 +147,7 @@ def place_4_O_beta(chain, monomer, beta_atom, oxygen_atom):
         )
 
 
-def edit_beta_ether_topology(beta_graph, oxygen_graph, beta_atom, oxygen_atom):
+def edit_beta_ether_topology(beta_graph, phenol_graph, beta_Cb, phenol_O4):
     """Apply the beta-side and O_4-side edits in place.
 
     Reduce C_a - C_b to order 1 and add O_a - H_Oa while retaining H_a.
@@ -155,28 +155,28 @@ def edit_beta_ether_topology(beta_graph, oxygen_graph, beta_atom, oxygen_atom):
     The first graph contains C_b; the second contains O_4. Template bonds are trusted.
     """
     # Restrict alpha-side edits to the same monomer as the selected beta carbon.
-    monomer_id = beta_graph.nodes[beta_atom]['monomer_id']
-    alpha_atom = _find_attachment_atom(beta_graph, 'C_a', monomer_id)
+    monomer_id = beta_graph.nodes[beta_Cb]['monomer_id']
+    beta_Ca = _find_attachment_atom(beta_graph, 'C_a', monomer_id)
 
     # Resolve the phenolic hydrogen within the selected O_4-side monomer.
-    oxygen_monomer_id = oxygen_graph.nodes[oxygen_atom]['monomer_id']
-    phenolic_hydrogen = _find_attachment_atom(oxygen_graph, 'H_O4', oxygen_monomer_id)
+    oxygen_monomer_id = phenol_graph.nodes[phenol_O4]['monomer_id']
+    phenol_HO4 = _find_attachment_atom(phenol_graph, 'H_O4', oxygen_monomer_id)
 
     # Require the expected starting bond before changing the topology.
     if (
-        not beta_graph.has_edge(alpha_atom, beta_atom)
-        or beta_graph.edges[alpha_atom, beta_atom].get('bond_order') != 2
+        not beta_graph.has_edge(beta_Ca, beta_Cb)
+        or beta_graph.edges[beta_Ca, beta_Cb].get('bond_order') != 2
     ):
         raise ValueError("Expected a C_a--C_b double bond before beta-ether edits.")
 
     # Get coordinates for OH, which will be added to alpha carbon of the beta-side monomer
-    oxygen_id = max(max(beta_graph.nodes), max(oxygen_graph.nodes)) + 1
-    hydrogen_id = oxygen_id + 1
-    monomer_type = beta_graph.nodes[alpha_atom]['monomer_type']
-    alpha_position = _coordinates(beta_graph, alpha_atom)
+    beta_Oa = max(max(beta_graph.nodes), max(phenol_graph.nodes)) + 1
+    beta_HOa = beta_Oa + 1
+    monomer_type = beta_graph.nodes[beta_Ca]['monomer_type']
+    beta_Ca_position = _coordinates(beta_graph, beta_Ca)
     # Keep H_a in place and point OH away from the O_4 side.
     hydroxyl_direction = (
-        _coordinates(beta_graph, beta_atom) - _coordinates(oxygen_graph, oxygen_atom)
+        _coordinates(beta_graph, beta_Cb) - _coordinates(phenol_graph, phenol_O4)
     )
     direction_length = np.linalg.norm(hydroxyl_direction)
     if direction_length < 1e-10:
@@ -185,19 +185,19 @@ def edit_beta_ether_topology(beta_graph, oxygen_graph, beta_atom, oxygen_atom):
     bond_distances = dictionaries.dictBondDistances()
     carbon_oxygen_distance = bond_distances[('C-O', 'alcohol')]
     oxygen_hydrogen_distance = bond_distances[('O-H', 'alcohol')]
-    oxygen_position = alpha_position + carbon_oxygen_distance * hydroxyl_direction
-    hydrogen_position = oxygen_position + oxygen_hydrogen_distance * hydroxyl_direction
+    beta_Oa_position = beta_Ca_position + carbon_oxygen_distance * hydroxyl_direction
+    beta_HOa_position = beta_Oa_position + oxygen_hydrogen_distance * hydroxyl_direction
 
     # Adjust bond order between alpha and beta carbons of the beta-side monomer
-    beta_graph.edges[alpha_atom, beta_atom]['bond_order'] = 1
+    beta_graph.edges[beta_Ca, beta_Cb]['bond_order'] = 1
 
     # Remove H_O4 from the O_4-side monomer
-    oxygen_graph.remove_node(phenolic_hydrogen)
+    phenol_graph.remove_node(phenol_HO4)
 
     # Add OH nodes and edges to the beta-side monomer
     for node, label, element, position in (
-        (oxygen_id, 'O_a', 'O', oxygen_position),
-        (hydrogen_id, 'H_Oa', 'H', hydrogen_position),
+        (beta_Oa, 'O_a', 'O', beta_Oa_position),
+        (beta_HOa, 'H_Oa', 'H', beta_HOa_position),
     ):
         beta_graph.add_node(
             node, index=node, element=element, atom_label=label,
@@ -206,19 +206,19 @@ def edit_beta_ether_topology(beta_graph, oxygen_graph, beta_atom, oxygen_atom):
             x=float(position[0]), y=float(position[1]), z=float(position[2]),
         )
     # Form the alpha hydroxyl group: C_a - O_a - H_Oa.
-    beta_graph.add_edge(alpha_atom, oxygen_id, bond_order=1)
-    beta_graph.add_edge(oxygen_id, hydrogen_id, bond_order=1)
+    beta_graph.add_edge(beta_Ca, beta_Oa, bond_order=1)
+    beta_graph.add_edge(beta_Oa, beta_HOa, bond_order=1)
     for node, degree in beta_graph.degree():
         beta_graph.nodes[node]['degree'] = degree
-    for node, degree in oxygen_graph.degree():
-        oxygen_graph.nodes[node]['degree'] = degree
+    for node, degree in phenol_graph.degree():
+        phenol_graph.nodes[node]['degree'] = degree
 
 
-def edit_4_O_beta_topology(chain, monomer, beta_atom, oxygen_atom):
+def edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4):
     """Add alpha OH on the chain and remove H_O4 from the incoming monomer."""
     edit_beta_ether_topology(
-        beta_graph=chain, oxygen_graph=monomer,
-        beta_atom=beta_atom, oxygen_atom=oxygen_atom,
+        beta_graph=chain, phenol_graph=monomer,
+        beta_Cb=chain_Cb, phenol_O4=monomer_O4,
     )
 
 
@@ -243,19 +243,19 @@ def connect_beta_O_4(chain, monomer, chain_monomer_id):
     # beta belongs to the preceding imcomming monomer.
     # O_4 belongs to the recipe monomer.
     # These variables hold node IDs, not atom data.
-    oxygen_atom = _find_attachment_atom(chain, 'O_4', chain_monomer_id)
-    beta_atom = _find_attachment_atom(monomer, 'C_b', incoming_id)
+    chain_O4 = _find_attachment_atom(chain, 'O_4', chain_monomer_id)
+    monomer_Cb = _find_attachment_atom(monomer, 'C_b', incoming_id)
 
     # Place new monomer at the correct position near the existing chain
-    place_beta_O_4(chain, monomer, beta_atom, oxygen_atom)
-    edit_beta_O_4_topology(chain, monomer, beta_atom, oxygen_atom)
+    place_beta_O_4(chain, monomer, monomer_Cb, chain_O4)
+    edit_beta_O_4_topology(chain, monomer, monomer_Cb, chain_O4)
 
     # Add nodes and edges from the incomming monomer to the chain
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))
     # Add the new beta-O-4 bond connecting chain and new monomer
-    result.add_edge(beta_atom, oxygen_atom, bond_order=1, linkage='beta-O-4')
+    result.add_edge(monomer_Cb, chain_O4, bond_order=1, linkage='beta-O-4')
 
     # update degree
     for node, degree in result.degree():
@@ -264,7 +264,7 @@ def connect_beta_O_4(chain, monomer, chain_monomer_id):
     return result
 
 
-def place_beta_O_4(chain, monomer, beta_atom, oxygen_atom):
+def place_beta_O_4(chain, monomer, monomer_Cb, chain_O4):
     """
     Place the incoming monomer's C_b above the chain's O_4.
 
@@ -277,15 +277,15 @@ def place_beta_O_4(chain, monomer, beta_atom, oxygen_atom):
     new bond. Choose the least-overlapping candidate, including
     the incoming monomer's new alpha hydroxyl.
     """
-    chain_id = chain.nodes[oxygen_atom]['monomer_id']
-    incoming_id = monomer.nodes[beta_atom]['monomer_id']
+    chain_id = chain.nodes[chain_O4]['monomer_id']
+    incoming_id = monomer.nodes[monomer_Cb]['monomer_id']
 
     normal = ring_normal(monomer, incoming_id)
 
     # Get the C4-O bond of the "old" monomer
-    carbon = _find_attachment_atom(chain, 'C_4', chain_id)
-    origin = _coordinates(chain, oxygen_atom)
-    direction = _coordinates(chain, carbon) - origin
+    chain_C4 = _find_attachment_atom(chain, 'C_4', chain_id)
+    origin = _coordinates(chain, chain_O4)
+    direction = _coordinates(chain, chain_C4) - origin
     length = np.linalg.norm(direction)
 
     direction /= length
@@ -294,8 +294,8 @@ def place_beta_O_4(chain, monomer, beta_atom, oxygen_atom):
     target = origin - bond_length * direction # target position of C_b
 
     nodes = list(monomer)
-    beta_origin = _coordinates(monomer, beta_atom)
-    original = np.array([_coordinates(monomer, node) for node in nodes]) - beta_origin
+    monomer_Cb_position = _coordinates(monomer, monomer_Cb)
+    original = np.array([_coordinates(monomer, node) for node in nodes]) - monomer_Cb_position
 
     best_score = float('inf')
     best_positions = None
@@ -318,12 +318,12 @@ def place_beta_O_4(chain, monomer, beta_atom, oxygen_atom):
 
             candidate_chain = chain.copy()
             edit_beta_O_4_topology(
-                candidate_chain, candidate, beta_atom, oxygen_atom
+                candidate_chain, candidate, monomer_Cb, chain_O4
             )
 
             # The chain attachment is O_4; the incoming attachment is C_b.
-            chain_depth = nx.single_source_shortest_path_length(candidate_chain, oxygen_atom, cutoff=2)
-            monomer_depth = nx.single_source_shortest_path_length(candidate, beta_atom, cutoff=2)
+            chain_depth = nx.single_source_shortest_path_length(candidate_chain, chain_O4, cutoff=2)
+            monomer_depth = nx.single_source_shortest_path_length(candidate, monomer_Cb, cutoff=2)
             excluded_pairs = {
                 (chain_node, incoming_node)
                 for chain_node, chain_distance in chain_depth.items()
@@ -357,9 +357,9 @@ def place_beta_O_4(chain, monomer, beta_atom, oxygen_atom):
         )
 
 
-def edit_beta_O_4_topology(chain, monomer, beta_atom, oxygen_atom):
+def edit_beta_O_4_topology(chain, monomer, monomer_Cb, chain_O4):
     """Add alpha OH on the incoming monomer and remove H_O4 from the chain."""
     edit_beta_ether_topology(
-        beta_graph=monomer, oxygen_graph=chain,
-        beta_atom=beta_atom, oxygen_atom=oxygen_atom,
+        beta_graph=monomer, phenol_graph=chain,
+        beta_Cb=monomer_Cb, phenol_O4=chain_O4,
     )
