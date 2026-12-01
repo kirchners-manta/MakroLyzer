@@ -1,4 +1,6 @@
-"""Phenylcoumaran beta-5 connector, topology edits and placement."""
+"""
+Phenylcoumaran beta-5 connector, topology edits and placement.
+"""
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -17,9 +19,10 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 
 
 def connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id):
-    """Scaffold: chain C5 connects to incoming monomer beta carbon.
-                 chains C4 and incoming monomer C_a form an ether.
-                 -> We keep the chain monomers O4 for the ether.
+    """
+    scaffold:
+    - chain_C5 -- monomer_Cb.
+    - chain_O4 -- monomer_Ca.
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
@@ -64,14 +67,11 @@ def connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id):
 
 def place_phenylcoumaran_beta_5(chain, monomer, chain_C5, chain_O4, monomer_Ca, monomer_Cb):
     """
-    Place incomming monomer in the same layer as the chain monomer.
-    This is done by adjusting the ring normal of the incomming monomer such, that is is parallel
-    to the one of the chain monomer.
-
-    Make C_b-C_g bond of the incomming monomer parallel to its C_a-Cb bond to avoid clashes.
-    Align the C_a-C_b bond of the incomming monomer parallel to C_4-C_5 bond of the chain monomer
-    with a distance of 1.3*C-C bond lenth.
-    Compare both ring-normal signs and retain the less-clashing orientation.
+    - Align ring planes; project monomer_Ca--monomer_Cb into the common plane.
+    - Straighten monomer_Ca--monomer_Cb--monomer_Cg, carrying the gamma group.
+    - Align monomer_Ca->monomer_Cb with chain_C4->chain_C5.
+    - Separate their projected midpoints outward by 1.3 times the chain C4--C5 length.
+    - Compare both incoming ring faces and keep the least-clashing seed.
     """
     # get monomer IDs
     monomer_id = monomer.nodes[monomer_Cb]['monomer_id']
@@ -201,8 +201,8 @@ def place_phenylcoumaran_beta_5(chain, monomer, chain_C5, chain_O4, monomer_Ca, 
 
 def edit_phenylcoumaran_beta_5_topology(chain, monomer, chain_C5, monomer_Ca, monomer_Cb):
     """
-    incoming monomer: reduce C_a - C_b bond order
-    chain: remove H5 (H or G), remove H_O4
+    chain: remove chain_H5 and chain_HO4; retain chain_O4.
+    monomer: reduce monomer_Ca--monomer_Cb to single.
     """
     # get monomer IDs
     monomer_id = monomer.nodes[monomer_Cb]['monomer_id']

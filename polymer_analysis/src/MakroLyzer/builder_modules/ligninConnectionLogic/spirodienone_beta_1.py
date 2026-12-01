@@ -1,4 +1,6 @@
-"""Spirodienone beta-1 connector, precursor checks, topology edits and placement."""
+"""
+Spirodienone beta-1 connector, precursor checks, topology edits and placement.
+"""
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -18,15 +20,13 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 
 
 def connect_spirodienone_beta_1(chain, monomer, chain_monomer_id, *, max_iterations=1500):
-    """Complete spirodienone on an existing beta-O-4 unit, adding one monolignol.
+    """
+    scaffold:
+    - chain_C1 -- monomer_Cb.
+    - chain_Oa -- monomer_Ca.
 
-    ``chain_monomer_id`` selects the middle unit of the resulting trimer.
-    Its beta ether to another chain unit is retained. Reuse its alpha OH
-    oxygen to close the alpha-O-alpha ring with the incoming unit, whose
-    beta carbon bonds to the selected C_1. Return a new graph; inputs stay
-    unchanged. This is the connectivity in Elder et al. (2017), Figure 1,
-    DOI: 10.1021/acssuschemeng.7b01373, with full H/G/S unit templates.
-    ``max_iterations`` limits each UFF placement trial.
+    Find corresponding atoms, place new monomer at the right position of the chain and
+    add/remove edges.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -74,23 +74,15 @@ def connect_spirodienone_beta_1(chain, monomer, chain_monomer_id, *, max_iterati
 
 def place_spirodienone_beta_1(chain, monomer, chain_C1, monomer_Cb, *, max_iterations=1500):
     """
-    Place the incoming monomer above the chain with parallel ring planes.
-    Align the incoming ring normal with the chain ring normal.
-
-    For the incoming and the chain monomer, we need to rearrange the carbon tails at C1.
-    For this we mirror the positions of the carbon atoms of the rings at the mirror plane spanned
-    by the C1-C6 vector and the ring normal vector.
-    Ca comes on C2', Cb on C3', Cg on C4'. Preserve the Cg-Og bond length
-    and point Cg->Og parallel to C2->C1 in each monomer.
-    Then we arrange the incoming monomer such that its Ca-Cb vector is parallel to the chain's Ca-C1 vector,
-    align the projected midpoints of these vectors, and separate the midpoints
-    by 1.3*C-C "single" along the chain ring normal. Both atom pairs
-    are vertically aligned for matching planar attachment edges. Preserve tiny
-    endpoint mismatches from unequal edge lengths or nonplanar XYZ templates.
-    Carry the existing beta-O-4 partner with the chain tail, and seed the
-    existing alpha oxygen between the alpha carbons before UFF relaxation.
-    Compare both faces by relaxed product energy, respecting max_iterations,
-    and retain the winning initial placement for the builder's optimization.
+    - Align the incoming and chain ring normals.
+    - Reflect each unit's C2/C3/C4 across its C1--C6/ring-normal plane;
+      place Ca/Cb/Cg at those reflected positions, carrying attached groups.
+    - Preserve each Cg--Og length and align Cg->Og with C2->C1.
+    - Align monomer_Ca->monomer_Cb with the projected chain_Ca->chain_C1 axis.
+    - Align their projected midpoints; separate them along the chain ring normal
+      by 1.3 single-C--C bond lengths.
+    - Seed chain_Oa midway between chain_Ca and monomer_Ca.
+    - Compare both faces by relaxed UFF energy; retain the winning initial seed.
     """
     # get monomer IDs
     monomer_id = monomer.nodes[monomer_Cb]['monomer_id']
@@ -220,7 +212,8 @@ def place_spirodienone_beta_1(chain, monomer, chain_C1, monomer_Cb, *, max_itera
 
 
 def _spirodienone_precursor_atoms(chain, monomer_id):
-    """Return labeled atom IDs after checking an eligible beta-O-4 precursor.
+    """
+    Return labeled atom IDs after checking an eligible beta-O-4 precursor.
 
     The target unit needs an aromatic, free phenolic ring, an unetherified
     alpha OH, and a saturated alpha--beta bond with beta linked to another
@@ -281,13 +274,11 @@ def _spirodienone_precursor_atoms(chain, monomer_id):
 
 
 def edit_spirodienone_beta_1_topology(chain, monomer, chain_C1, monomer_Cb):
-    """Edit precursor graphs in place and return the existing alpha oxygen ID.
-
-    Reuse the selected beta-O-4 unit's O_a, removing H_Oa and its phenolic
-    H_O4. Convert that ring to a dienone and reduce only the incoming
-    alpha--beta double bond. No oxygen is added and the beta ether remains
-    intact. The connector adds beta--C_1 and alpha--O_a after merging the
-    graphs. Validation precedes edits; this helper does not need coordinates.
+    """
+    chain: remove chain_HOa and chain_HO4; form a C4=O4 dienone;
+        reuse chain_Oa and retain the existing beta-O-4 connection.
+    monomer: reduce monomer_Ca--monomer_Cb to single.
+    Return chain_Oa.
     """
     chain_id = chain.nodes[chain_C1]['monomer_id']
     incoming_id = monomer.nodes[monomer_Cb]['monomer_id']

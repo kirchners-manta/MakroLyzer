@@ -1,4 +1,6 @@
-"""Biphenyl ether 5-O-4 connector, topology edits and placement."""
+"""
+Biphenyl ether 5-O-4 connector, topology edits and placement.
+"""
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -17,12 +19,12 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 
 
 def connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id):
-    """Return a 5-O-4 diaryl ether without changing either input graph.
+    """
+    scaffold:
+    - chain_O4 -- monomer_C5.
 
-    Incoming C5 bonds to the selected chain unit's existing phenolic O4.
-    Remove incoming C5-H and chain O4-H; retain aromatic bond orders and
-    both side chains. This is direct product construction using the current
-    directional recipe convention, not a simulation of native oligomer coupling.
+    Find corresponding atoms, place new monomer at the right position of the chain and
+    add/remove edges.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -51,14 +53,12 @@ def connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id):
 
 
 def place_biphenyl_ether_5_O_4(chain, monomer, monomer_C5, chain_C4, chain_O4):
-    """Place incoming C5 along chain C4->O4, modifying incoming coordinates.
-
-    Initially align ring normals and point the incoming C5 substituent
-    direction toward O4. Put C5 one C--O ether bond length (angstroms)
-    beyond O4. Search 20-degree twists about O4--C5 for minimal clashes.
-    Twisting may move the rings out of their initial parallel planes.
-    Keep chain coordinates, incoming internal distances and topology intact;
-    the builder later relaxes the deliberately linear C4--O4--C5 seed by UFF.
+    """
+    - Align ring normals; point incoming C5's outward direction toward chain_O4.
+    - Place monomer_C5 beyond chain_O4 along chain_C4->chain_O4,
+      at one ether-bond length.
+    - Try 20-degree twists about the new bond; keep the least-clashing seed.
+    - Keep chain coordinates and incoming internal distances unchanged.
     """
     chain_id = chain.nodes[chain_O4]['monomer_id']
     incoming_id = monomer.nodes[monomer_C5]['monomer_id']
@@ -118,11 +118,9 @@ def place_biphenyl_ether_5_O_4(chain, monomer, monomer_C5, chain_C4, chain_O4):
 
 
 def edit_biphenyl_ether_5_O_4_topology(chain, monomer, monomer_C5, chain_C4, chain_O4):
-    """Remove incoming C5-H and chain phenolic O4-H in place, adding no atoms.
-
-    Require free C5-H (H/G incoming units) and a free phenolic chain OH.
-    Validate both sites before deleting either hydrogen. The connector later
-    supplies the single C5--O4 bond; existing aromatic bonds remain unchanged.
+    """
+    chain: remove chain_HO4; retain chain_O4.
+    monomer: remove monomer_H5; retain aromatic bonds and the side chain.
     """
     incoming_id = monomer.nodes[monomer_C5]['monomer_id']
     chain_id = chain.nodes[chain_O4]['monomer_id']

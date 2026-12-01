@@ -1,4 +1,6 @@
-"""Acyclic diarylpropane diol beta-1 connector, topology edits and placement."""
+"""
+Acyclic diarylpropane diol beta-1 connector, topology edits and placement.
+"""
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -16,12 +18,12 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 
 
 def connect_diarylpropane_diol_beta_1(chain, monomer, chain_monomer_id):
-    """Return a direct acyclic beta-1 product without modifying the inputs.
+    """
+    scaffold:
+    - chain_C1 -- monomer_Cb.
 
-    Replace the selected unit's isolated C3 tail with the incoming beta
-    carbon, and hydrate the incoming alpha--beta bond. This constructs the
-    retained diol only; it does not simulate acidolysis or export coproducts.
-    Reject tails attached to other units instead of deleting existing lignin.
+    Find corresponding atoms, place new monomer at the right position of the chain and
+    add/remove edges.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -55,14 +57,12 @@ def connect_diarylpropane_diol_beta_1(chain, monomer, chain_monomer_id):
 
 
 def place_diarylpropane_diol_beta_1(chain, monomer, chain_C1, monomer_Cb):
-    """Place the incoming unit in the selected chain ring's layer, in place.
-
-    Align ring normals, make incoming C_b->C_g parallel and codirectional
-    with its C_1->C_a, then put incoming C_b at the old chain C_a position.
-    Orient the incoming ring away from the chain ring within their common
-    plane. Move the gamma branch with its hydrogens/OH, preserving lengths.
-    This seeds the geometry in angstroms; the builder subsequently runs UFF.
-    The chain coordinates and both graphs' connectivity remain unchanged.
+    """
+    - Align ring normals and orient the incoming ring away from the chain ring.
+    - Make monomer_Cb->monomer_Cg parallel and codirectional with monomer_C1->monomer_Ca,
+      carrying the gamma group and preserving its bond lengths.
+    - Place monomer_Cb at the old chain_Ca position.
+    - Keep chain coordinates and both graphs' topology unchanged.
     """
     chain_id = chain.nodes[chain_C1]['monomer_id']
     incoming_id = monomer.nodes[monomer_Cb]['monomer_id']
@@ -100,7 +100,9 @@ def place_diarylpropane_diol_beta_1(chain, monomer, chain_C1, monomer_Cb):
 
 
 def _diarylpropane_diol_tail(chain, chain_C1):
-    """Return an isolated removable tail; reject loss of other lignin units."""
+    """
+    Return an isolated removable tail; reject loss of other lignin units.
+    """
     identity = chain.nodes[chain_C1]['monomer_id']
     chain_Ca = _find_attachment_atom(chain, 'C_a', identity)
     # A saturated spiro carbon is not an aromatic substitution site. This
@@ -117,12 +119,10 @@ def _diarylpropane_diol_tail(chain, chain_C1):
 
 
 def edit_diarylpropane_diol_beta_1_topology(chain, monomer, chain_C1, monomer_Cb):
-    """Remove an isolated chain tail and add incoming alpha OH, in place.
-
-    Reduce incoming C_a--C_b to single, retaining H_a and H_b. Add explicit
-    O_a/H_Oa at alcohol bond lengths in angstroms, initially along the ring
-    normal. The connector supplies the replacement C_1--C_b bond afterward.
-    Coproduct atoms are outside this direct retained-product model.
+    """
+    chain: remove the isolated tail attached to chain_C1.
+    monomer: reduce monomer_Ca--monomer_Cb to single; add monomer_Ca--monomer_Oa--monomer_HOa
+        along the ring normal at alcohol bond lengths. Coproducts are omitted.
     """
     identity = monomer.nodes[monomer_Cb]['monomer_id']
     monomer_Ca = _find_attachment_atom(monomer, 'C_a', identity)

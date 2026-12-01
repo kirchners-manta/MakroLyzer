@@ -1,4 +1,6 @@
-"""Beta-O-4 and reverse 4-O-beta connectors, topology edits and placement."""
+"""
+Beta-O-4 and reverse 4-O-beta connectors, topology edits and placement.
+"""
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -14,9 +16,11 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 
 
 def connect_4_O_beta(chain, monomer, chain_monomer_id):
-    """Scaffold: chain beta carbon connects to incoming monomer O-4.
+    """
+    scaffold:
+    - chain_Cb -- monomer_O4.
 
-    Find corresponding two atoms, place new monomer at the right position of the chain and
+    Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
     """
 
@@ -57,14 +61,11 @@ def connect_4_O_beta(chain, monomer, chain_monomer_id):
 
 def place_4_O_beta(chain, monomer, chain_Cb, monomer_O4):
     """
-    Place incoming monomer with its O_4 above C_b along the six-ring
-    normal of the "C_b" monomer.
-
-    Rigidly rotate O_4 - C_4 onto that normal, giving C_b - O_4 - C_4
-    an initial angle of 180 degrees.
-    Try both ring-normal signs and 20-degree rotations about the new bond.
-    Choose the least-overlapping candidate, including the new alpha hydroxyl.
-    This is an initial placement search, not a guarantee of clash-free geometry.
+    - Place monomer_O4 above chain_Cb along the chain ring normal.
+    - Align monomer_O4->monomer_C4 with that normal; seed a linear Cb--O4--C4 angle.
+    - Set chain_Cb--monomer_O4 to one ether-bond length.
+    - Try both normal signs and 20-degree twists about the new bond.
+    - Keep the least-clashing seed, scoring the product including chain alpha OH.
     """
     chain_id = chain.nodes[chain_Cb]['monomer_id']
     incoming_id = monomer.nodes[monomer_O4]['monomer_id']
@@ -148,11 +149,10 @@ def place_4_O_beta(chain, monomer, chain_Cb, monomer_O4):
 
 
 def edit_beta_ether_topology(beta_graph, phenol_graph, beta_Cb, phenol_O4):
-    """Apply the beta-side and O_4-side edits in place.
-
-    Reduce C_a - C_b to order 1 and add O_a - H_Oa while retaining H_a.
-    Seed the hydroxyl opposite the new C_b -> O_4 attachment direction.
-    The first graph contains C_b; the second contains O_4. Template bonds are trusted.
+    """
+    beta_graph: reduce beta_Ca--beta_Cb to single; add beta_Ca--beta_Oa--beta_HOa.
+    phenol_graph: remove phenol_HO4.
+    Seed the new OH along phenol_O4->beta_Cb; retain the original carbon hydrogens.
     """
     # Restrict alpha-side edits to the same monomer as the selected beta carbon.
     monomer_id = beta_graph.nodes[beta_Cb]['monomer_id']
@@ -215,7 +215,10 @@ def edit_beta_ether_topology(beta_graph, phenol_graph, beta_Cb, phenol_O4):
 
 
 def edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4):
-    """Add alpha OH on the chain and remove H_O4 from the incoming monomer."""
+    """
+    chain: reduce chain_Ca--chain_Cb to single; add chain_Ca--chain_Oa--chain_HOa.
+    monomer: remove monomer_HO4.
+    """
     edit_beta_ether_topology(
         beta_graph=chain, phenol_graph=monomer,
         beta_Cb=chain_Cb, phenol_O4=monomer_O4,
@@ -223,9 +226,11 @@ def edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4):
 
 
 def connect_beta_O_4(chain, monomer, chain_monomer_id):
-    """Scaffold: chain O-4 connects to incoming monomer beta carbon.
+    """
+    scaffold:
+    - chain_O4 -- monomer_Cb.
 
-    Find corresponding two atoms, place new monomer at the right position of the chain and
+    Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
     """
 
@@ -266,16 +271,10 @@ def connect_beta_O_4(chain, monomer, chain_monomer_id):
 
 def place_beta_O_4(chain, monomer, monomer_Cb, chain_O4):
     """
-    Place the incoming monomer's C_b above the chain's O_4.
-
-    Position C_b one ether bond length from O_4, opposite C_4,
-    giving C_b--O_4--C_4 an initial angle of 180 degrees.
-    Rigidly rotate the incoming monomer so its ring normal is
-    parallel to the existing O_4--C_4 bond.
-
-    Try both ring-normal signs and 20-degree rotations about the
-    new bond. Choose the least-overlapping candidate, including
-    the incoming monomer's new alpha hydroxyl.
+    - Place monomer_Cb beyond chain_O4, opposite chain_C4, at one ether-bond length.
+    - Align the incoming ring normal with chain_O4->chain_C4.
+    - Try both normal signs and 20-degree twists about the new bond.
+    - Keep the least-clashing seed, scoring the product including monomer alpha OH.
     """
     chain_id = chain.nodes[chain_O4]['monomer_id']
     incoming_id = monomer.nodes[monomer_Cb]['monomer_id']
@@ -358,7 +357,10 @@ def place_beta_O_4(chain, monomer, monomer_Cb, chain_O4):
 
 
 def edit_beta_O_4_topology(chain, monomer, monomer_Cb, chain_O4):
-    """Add alpha OH on the incoming monomer and remove H_O4 from the chain."""
+    """
+    chain: remove chain_HO4.
+    monomer: reduce monomer_Ca--monomer_Cb to single; add monomer_Ca--monomer_Oa--monomer_HOa.
+    """
     edit_beta_ether_topology(
         beta_graph=monomer, phenol_graph=chain,
         beta_Cb=monomer_Cb, phenol_O4=chain_O4,

@@ -1,4 +1,6 @@
-"""Dibenzodioxocin 5-5/4-O-beta connector, topology edits and placement."""
+"""
+Dibenzodioxocin 5-5/4-O-beta connector, topology edits and placement.
+"""
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -19,14 +21,14 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 
 def connect_dibenzodioxocin_5_5_4_O_beta(
         chain, monomerA, monomerB, chain_monomer_id, *, max_iterations=1500):
-    """Return an unrelaxed dibenzodioxocin product without changing inputs.
+    """
+    scaffold:
+    - chain_C5 -- monomerA_C5.
+    - chain_O4 -- monomerB_Ca.
+    - monomerA_O4 -- monomerB_Cb.
 
-    ``chain_monomer_id`` selects the existing H/G unit. Its C5 bonds to
-    monomerA.C5 (H/G); its O4 bonds to monomerB.Ca (H/G/S). MonomerA.O4
-    bonds to monomerB.Cb, closing the eight-membered ring. MonomerB retains
-    its phenolic OH and is the default target for subsequent recipe growth.
-    Both added graphs must contain one unit with distinct, fresh atom and
-    monomer IDs. Reject unavailable sites before placing the monomers.
+    Find corresponding atoms, place new monomer at the right position of the chain and
+    add/remove edges.
     """
     if set(chain).intersection(monomerA):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -88,19 +90,16 @@ def connect_dibenzodioxocin_5_5_4_O_beta(
 def place_dibenzodioxocin_5_5_4_O_beta(
         chain, monomerA, monomerB, chain_C5, chain_O4, monomerA_C5,
         monomerA_O4, monomerB_Ca, monomerB_Cb, *, max_iterations=1500):
-    """Seed the two added monomers in the chain ring's plane, in place.
-
-    Align A's ring normal with the chain normal and put A.C5 at chain H5.
-    Rank ring orientations by product-aware clashes, then compare their
-    relaxed complete-product UFF energies using ``max_iterations`` per trial.
-    For B, make Cb--Cg parallel to Ca--C1, align its ring plane, and put
-    Ca--Cb parallel to the O4--O4 gap and approximately to C5--C5.
-    Offset B outward in the plane by one ether-bond distance: placing its
-    carbons directly on the O4 segment would nearly superimpose C and O.
-    Coordinates are in angstroms. This is a planar starting geometry; UFF
-    must subsequently relax the strained C5 distance and cyclic ether bonds.
-    The chain and all topology are unchanged, including chain H5, which is
-    omitted only from temporary scoring copies.
+    """
+    - Align monomerA's ring with the chain ring; place monomerA_C5 at chain_H5.
+    - Try both ring-normal signs and in-plane turns from -40 to +40 degrees,
+      in 20-degree steps.
+    - Make monomerB_Cb->monomerB_Cg parallel to monomerB_Ca->monomerB_C1.
+    - Align monomerB's ring normal with the chain normal, testing both signs.
+    - Place monomerB_Ca--monomerB_Cb parallel to chain_O4--monomerA_O4,
+      offset outward in the plane to seed both ether bonds.
+    - Rank seeds by clashes; select by relaxed full-product UFF energy.
+    - Keep the winning initial coordinates; leave the chain and topology unchanged.
     """
     # Validate the chemistry first and score only the atoms in the product.
     scoring_chain, scoring_A, scoring_B = chain.copy(), monomerA.copy(), monomerB.copy()
@@ -142,7 +141,9 @@ def place_dibenzodioxocin_5_5_4_O_beta(
     )
 
     def frame(axis, ring_axis):
-        """Return an orthonormal frame with an attachment axis and ring normal."""
+        """
+        Return an orthonormal frame with an attachment axis and ring normal.
+        """
         along = unit_vector(axis)
         perpendicular = unit_vector(ring_axis - np.dot(ring_axis, along) * along)
         return np.column_stack((along, np.cross(perpendicular, along), perpendicular))
@@ -218,12 +219,10 @@ def place_dibenzodioxocin_5_5_4_O_beta(
 def edit_dibenzodioxocin_5_5_4_O_beta_topology(
         chain, monomerA, monomerB, chain_C5, chain_O4, monomerA_C5,
         monomerA_O4, monomerB_Ca, monomerB_Cb):
-    """Prepare dibenzodioxocin participants in place, without coordinates.
-
-    Chain and A each lose H5 and phenolic H_O4; retain both O4 atoms for
-    the two ethers. B's Ca--Cb double bond becomes single; its original
-    hydrogens remain. Add no atoms. Validate every site before any mutation;
-    the connector supplies the C5--C5, O4--Ca and O4--Cb single bonds.
+    """
+    chain: remove chain_H5 and chain_HO4; retain chain_O4.
+    monomerA: remove monomerA_H5 and monomerA_HO4; retain monomerA_O4.
+    monomerB: reduce monomerB_Ca--monomerB_Cb to single; retain its hydrogens.
     """
     removals = []
     for graph, unit_C5, unit_O4 in ((chain, chain_C5, chain_O4),

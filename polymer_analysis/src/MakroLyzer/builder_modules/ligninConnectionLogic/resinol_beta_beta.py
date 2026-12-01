@@ -1,4 +1,6 @@
-"""Resinol beta-beta connector, topology edits and placement."""
+"""
+Resinol beta-beta connector, topology edits and placement.
+"""
 
 import numpy as np
 import networkx as nx
@@ -18,9 +20,11 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 
 
 def connect_resinol_beta_beta(chain, monomer, chain_monomer_id, *, max_iterations=1500):
-    """Scaffold: chain C_b connects to incoming monomer C_b.
-                 chains O_g connects to incoming monomer C_a.
-                 Incoming monomers O_g connects to chains C_a.
+    """
+    scaffold:
+    - chain_Cb -- monomer_Cb.
+    - chain_Og -- monomer_Ca.
+    - chain_Ca -- monomer_Og.
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
@@ -70,14 +74,12 @@ def connect_resinol_beta_beta(chain, monomer, chain_monomer_id, *, max_iteration
 def place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monomer_Ca, monomer_Cb, monomer_Og,
                     *, max_iterations=1500):
     """
-    Place incoming monomer in the same layer as the chain monomer, similar to phenylcoumaran-beta-5.
-    Make C_1-C_3 vactors of incoming and chain monomer parallel.
-    Make C_a-C_b-C_g linear and parallel to C_1-C_3, in the ring layer. -> For incoming monomer and
-    chain monomer individually.
-    Make C_b's lay on one line perpendicular to C1-C3 vectors with a distance of C-C "single" to each other.
-    Rank eight orientations by relaxed product energy (two UFF passes per trial).
-    Commit the starting coordinates of the winning trial; relaxation copies
-    do not change the requested initial alignment.
+    - Align ring planes and the projected C1->C3 directions of both units.
+    - Straighten each Ca--Cb--Cg tail along its ring's projected C1->C3 axis.
+    - Separate chain_Cb and monomer_Cb by one single-C--C bond length,
+      perpendicular to C1->C3 within the ring plane.
+    - Compare eight orientations by relaxed UFF energy, using two passes per trial.
+    - Retain the winning initial coordinates.
     """
     # Select the two monomers and use the existing ring normal as reference.
     chain_id = chain.nodes[chain_Ca]['monomer_id']
@@ -205,8 +207,8 @@ def place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monome
 
 def edit_resinol_beta_beta_topology(chain, monomer, chain_Ca, chain_Cb, monomer_Ca, monomer_Cb):
     """
-    incoming monomer: reduce C_a - C_b bond order, remove H_Og
-    chain monomer: : reduce C_a - C_b bond order, remove H_Og
+    chain: reduce chain_Ca--chain_Cb to single; remove chain_HOg.
+    monomer: reduce monomer_Ca--monomer_Cb to single; remove monomer_HOg.
     """
     # get monomer IDs
     monomer_id = monomer.nodes[monomer_Ca]['monomer_id']

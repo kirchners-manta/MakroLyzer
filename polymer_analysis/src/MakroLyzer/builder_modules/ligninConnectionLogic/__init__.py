@@ -1,4 +1,5 @@
-"""Lignin connectors, with topology and placement kept in each linker module.
+"""
+Lignin connectors, with topology and placement kept in each linker module.
 
 The builder imports connectors here; linker-specific hooks live beside
 their connector. Shared atom and geometry utilities remain in ligninHelpers.
