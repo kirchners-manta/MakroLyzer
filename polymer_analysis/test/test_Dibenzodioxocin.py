@@ -8,7 +8,7 @@ import pytest
 
 import networkx as nx
 
-from MakroLyzer.builder_modules import liginConnectionLogic as logic
+from MakroLyzer.builder_modules.ligninConnectionLogic import dibenzodioxocin_5_5_4_O_beta as logic
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
 
 

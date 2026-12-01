@@ -8,7 +8,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from MakroLyzer.builder_modules import liginConnectionLogic as logic
+from MakroLyzer.builder_modules.ligninConnectionLogic import biphenyl_ether_5_O_4 as logic
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
 
 

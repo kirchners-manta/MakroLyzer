@@ -6,7 +6,7 @@ import pytest
 from unittest.mock import patch
 
 from MakroLyzer import dictionaries
-from MakroLyzer.builder_modules import liginConnectionLogic as logic
+from MakroLyzer.builder_modules.ligninConnectionLogic import beta_O_4 as logic
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
 
 

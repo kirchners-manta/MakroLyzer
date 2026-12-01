@@ -7,7 +7,7 @@ from itertools import product
 import networkx as nx
 import pytest
 
-from MakroLyzer.builder_modules import liginConnectionLogic as logic
+from MakroLyzer.builder_modules.ligninConnectionLogic import spirodienone_beta_1 as logic
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
 
 

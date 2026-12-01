@@ -1,5 +1,5 @@
 from MakroLyzer.builder_modules.BuilderBase import Builder
-from MakroLyzer.builder_modules import globalHelpers, liginConnectionLogic
+from MakroLyzer.builder_modules import globalHelpers, ligninConnectionLogic
 from MakroLyzer.builder_modules.template_io import load_template_graph
 from pathlib import Path
 
@@ -42,28 +42,28 @@ class LigninBuilder(Builder):
         For dibenzodioxocin, ``monomer`` is the (C5 partner, bridge) pair.
         """
         if linker == 'dibenzodioxocin-5-5/4-O-beta':
-            return liginConnectionLogic.connect_dibenzodioxocin_5_5_4_O_beta(
+            return ligninConnectionLogic.connect_dibenzodioxocin_5_5_4_O_beta(
                 chain, monomer[0], monomer[1], chain_monomer_id,
                 max_iterations=self.max_iterations,
             )
         elif linker == '4-O-beta':
-            return liginConnectionLogic.connect_4_O_beta(chain, monomer, chain_monomer_id)
+            return ligninConnectionLogic.connect_4_O_beta(chain, monomer, chain_monomer_id)
         elif linker == 'biphenyl-ether-5-O-4':
-            return liginConnectionLogic.connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id)
+            return ligninConnectionLogic.connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id)
         elif linker == 'beta-O-4':
-            return liginConnectionLogic.connect_beta_O_4(chain, monomer, chain_monomer_id)
+            return ligninConnectionLogic.connect_beta_O_4(chain, monomer, chain_monomer_id)
         elif linker == 'phenylcoumaran-beta-5':
-            return liginConnectionLogic.connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id)
+            return ligninConnectionLogic.connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id)
         elif linker == 'resinol-beta-beta':
-            return liginConnectionLogic.connect_resinol_beta_beta(
+            return ligninConnectionLogic.connect_resinol_beta_beta(
                 chain, monomer, chain_monomer_id, max_iterations=self.max_iterations,
             )
         elif linker == '1,2-diarylpropane-1,3-diol-beta-1':
-            return liginConnectionLogic.connect_diarylpropane_diol_beta_1(
+            return ligninConnectionLogic.connect_diarylpropane_diol_beta_1(
                 chain, monomer, chain_monomer_id,
             )
         elif linker == 'spirodienone-beta-1':
-            return liginConnectionLogic.connect_spirodienone_beta_1(
+            return ligninConnectionLogic.connect_spirodienone_beta_1(
                 chain, monomer, chain_monomer_id, max_iterations=self.max_iterations,
             )
         else:

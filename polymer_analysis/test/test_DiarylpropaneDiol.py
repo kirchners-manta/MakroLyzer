@@ -8,8 +8,9 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from MakroLyzer.builder_modules import liginConnectionLogic as logic
+from MakroLyzer.builder_modules.ligninConnectionLogic import diarylpropane_diol_beta_1 as logic
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+from MakroLyzer.builder_modules.ligninHelpers import clash_score
 
 
 DIOL = '1,2-diarylpropane-1,3-diol-beta-1'
@@ -104,7 +105,7 @@ def test_diol_beta_ether_relaxes_close_initial_contacts(tmp_path):
         for right in nx.single_source_shortest_path_length(graph, left, cutoff=3)
         if right in incoming
     }
-    assert logic.clash_score(graph.subgraph(chain), graph.subgraph(incoming), excluded) == 0
+    assert clash_score(graph.subgraph(chain), graph.subgraph(incoming), excluded) == 0
 
 
 @pytest.mark.parametrize('linkers', [[DIOL, 'phenylcoumaran-beta-5'],

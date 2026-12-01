@@ -6,7 +6,7 @@ from itertools import product
 import numpy as np
 import pytest
 
-from MakroLyzer.builder_modules import liginConnectionLogic as logic
+from MakroLyzer.builder_modules.ligninConnectionLogic import spirodienone_beta_1 as logic
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
 
 

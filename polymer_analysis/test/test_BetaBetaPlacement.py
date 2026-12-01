@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from MakroLyzer.builder_modules import globalHelpers, liginConnectionLogic as logic
+from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.ligninConnectionLogic import resinol_beta_beta as logic
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
 
 

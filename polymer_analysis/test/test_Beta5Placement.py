@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from MakroLyzer.builder_modules import liginConnectionLogic as logic
+from MakroLyzer.builder_modules.ligninConnectionLogic import phenylcoumaran_beta_5 as logic
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
 
 

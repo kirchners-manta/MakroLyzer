@@ -1,26 +1,33 @@
 # Session summary
 
-Updated: 2026-12-01. Topic: dibenzodioxocin complete; commit/push requested on Builder.
+Updated: 2026-12-01. Topic: split lignin connection logic by linker.
 
-## Completed behavior
+## Current requested work — completed, uncommitted
 
-- Implemented user's dibenzodioxocin connector and empty place/edit hooks. Preserved orientation: chain.C5–A.C5, chain.O4–B.Calpha, A.O4–B.Cbeta. Fixed B lookup and duplicate identity checks; input graphs remain unchanged.
-- Coordinate-independent topology removes four hydrogens, retains both O4 ether oxygens and reduces B alpha–beta. G/G/G formula C30H32O9. Both C5 participants require H/G; B permits H/G/S.
-- Placement follows planar ring alignment and C5-at-chain-H5 seed, with B.Cbeta–Cgamma parallel to B.Calpha–C1. Necessary correction to the original collinear seed: offset the bridge outward to prevent overlapping carbons/oxygens. Compare ring-normal signs and in-plane turns (-40 to +40 degrees, 20-degree spacing), using clashes and relaxed complete-product UFF energies. No native stereoisomer assignment.
-- Integrated `dibenzodioxocin-5-5/4-O-beta` with recipe validation, dispatch and CLI. Incoming entry `[A, B]` means C5 partner then bridge. Example: `{"monomer":["G",["G","S"],"G"],"linker":["dibenzodioxocin-5-5/4-O-beta","beta-O-4"]}`. Actual IDs are independent of step index; B is next active target.
-- Added seventh gallery card from user's G/G/S XYZ (C31H34O10), highlighting all eight ring atoms/bonds. Pink labels identify chain, orange primed labels Incoming A, purple alpha/beta Incoming B. Panel has separate eligibility/free-site columns for all three and identifies B as next chain end.
-- User requested chain on the left across the gallery. Regenerated all seven SVGs: Chain / Incoming / Special conditions; dibenzodioxocin uses Chain / Incoming A / Incoming B / Special conditions. Updated drawing instructions, builder docs, structural references and inconsistent heading adornments.
-- Earlier diol warning regression expects the specific initial beta-O-4 placement warning and checks final connectivity, identities, UFF convergence and zero final interunit clash score. Runtime behavior unchanged.
+- User requested moving the oversized `liginConnectionLogic.py` into `ligninConnectionLogic/`, one module per linker, with beta-O-4 and reverse 4-O-beta together. This keeps connector, topology edits and placement together for each motif, with shared geometry remaining in `ligninHelpers.py`.
+- Replaced the old misspelled monolithic module with the correctly spelled package under `polymer_analysis/src/MakroLyzer/builder_modules/ligninConnectionLogic/`:
+  - `beta_O_4.py` (both ether directions and their common topology helper)
+  - `phenylcoumaran_beta_5.py`
+  - `resinol_beta_beta.py`
+  - `spirodienone_beta_1.py` (including precursor checks)
+  - `diarylpropane_diol_beta_1.py` (including removable-tail checks)
+  - `biphenyl_ether_5_O_4.py`
+  - `dibenzodioxocin_5_5_4_O_beta.py`
+- `__init__.py` exports the eight connectors for builder dispatch. Updated the builder and eight test-module imports; linker-specific tests import their own module, preserving the placement test's monkeypatch target. One diol test now imports the shared clash helper directly from `ligninHelpers`.
+- All 27 function bodies are unchanged, verified by comparing syntax trees against HEAD after normalizing docstring trailing whitespace. Removed inherited trailing whitespace from moved files. No chemistry, recipe syntax, placement or optimization changes. Old module import path was replaced; no compatibility shim added.
 
-## Final verification and Git scope
+## Verification
 
-- Fresh full suite: **546 passed in 40.60 s**, runtime warnings treated as errors. Dibenzodioxocin suite covers 41 cases, including all 12 allowed type assignments, formula/valence/ring geometry, continuation, preceding/repeated motifs, rotated placement, invalid recipes/sites, unchanged inputs, coordinate-independent edits and CLI.
-- All seven SVGs regenerate reproducibly with chain-first columns; revised cards visually inspected. Sphinx HTML build succeeds with only unavailable external-inventory warnings on the final incremental build. `git diff --check` passes.
-- User authorized commit/push to `origin/Builder`. Separate the prior diol warning regression from the dibenzodioxocin feature/gallery commit. Exclude unrelated untracked recipe JSONs and `test.py`.
-- Editable source environment: `/tmp/makrolyzer-warning-check`. Run pytest from `polymer_analysis/`. Lowercase conda `makro` imports older code.
+- Full suite from `polymer_analysis/`: **546 passed in 42.06 s**, runtime warnings treated as errors.
+- Built a wheel and verified the package and all seven modules are included, with the old module absent. Ran a real dibenzodioxocin-to-beta-O-4 recipe from the extracted wheel: four retained identities, correct connectivity and C41H46O14 formula.
+- First packaging attempt exposed stale ignored `polymer_analysis/build` output containing the deleted file. Preserved that old build directory at `/tmp/makrolyzer-pre-split-build-fhn30d29/build`, then rebuilt cleanly. No unrelated source files removed.
+- `git diff --check` passes; new files separately checked for trailing whitespace.
+- Source environment: `/tmp/makrolyzer-warning-check` (editable source). Lowercase conda `makro` imports older code. Always run pytest from `polymer_analysis/`.
 
-## Next task and references
+## Prior work and next task
 
-Select next builder work. Standalone 5–5, arbitrary-site growth, fragment coupling, provider-role refactor, project persistence and statistical generation remain future work.
+- Prior work committed and pushed on `origin/Builder`: `1be40c7` (diol warning regression), `e6d8720` (dibenzodioxocin implementation and seven-card chain-first gallery).
+- Current refactor is not committed/pushed. Leave unrelated untracked recipe JSONs and `test.py` untouched. Next: review/commit the module split when requested, then select further builder work.
+- Standalone 5–5, arbitrary-site growth, fragment coupling, provider-role refactor, project persistence and statistical generation remain future work.
 
 [Ralph et al., Figure 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9): dibenzodioxocin connectivity. [Linker references](docs/source/builders/linker-references.rst); [drawing instructions](docs/source/builders/linkerVisualization/README.rst); [historical proposal](.scratch/lignin-builder/spec.md); [beta-1 notes/sources](.scratch/lignin-builder/beta-1-nomenclature.md); [glossary](GLOSSARY.md).
