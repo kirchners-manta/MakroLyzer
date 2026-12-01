@@ -18,7 +18,7 @@ class LigninBuilder(Builder):
         
     SUPPORTED_MONOMERS = frozenset({'H', 'G', 'S'})
     SUPPORTED_LINKERS = frozenset({
-        'beta-O-4', 'phenylcoumaran-beta-5', 'resinol-beta-beta', '5-5', '4-O-beta',
+        'beta-O-4', 'phenylcoumaran-beta-5', 'resinol-beta-beta', '4-O-beta',
         'phenylcoumaran-5-beta',
         'dibenzodioxocin-5-5/4-O-beta',
         'biphenyl-ether-5-O-4', 'spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-beta-1',
