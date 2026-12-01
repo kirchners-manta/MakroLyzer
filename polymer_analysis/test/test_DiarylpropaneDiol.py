@@ -83,7 +83,31 @@ def test_placement_follows_requested_vectors_without_changing_chain(tmp_path):
                               - logic._coordinates(incoming, gamma)) == pytest.approx(length)
 
 
-@pytest.mark.parametrize('linkers', [[DIOL, 'beta-O-4'], [DIOL, 'phenylcoumaran-beta-5'],
+def test_diol_beta_ether_relaxes_close_initial_contacts(tmp_path):
+    """Check that UFF resolves the warned contacts when growing a G/G/G diol."""
+    builder = builder_for(tmp_path, ['G'] * 3, [DIOL, 'beta-O-4'])
+    # This recipe starts with a close H--H contact before UFF relaxation.
+    # Expect the specific placement warning, while keeping other warnings visible.
+    with pytest.warns(RuntimeWarning, match='^All beta-O-4 placements have close nonbonded contacts;'):
+        graph = builder.run()
+    assert nx.is_connected(graph)
+    assert {data['monomer_id'] for _, data in graph.nodes(data=True)} == {0, 1, 2}
+    assert graph.graph['uff_optimization']['converged']
+
+    # Check the final incoming-unit/chain contacts with the placement criterion.
+    # Exempt only atoms within three bonds (1-2, 1-3 and 1-4 pairs).
+    incoming = {node for node, data in graph.nodes(data=True) if data['monomer_id'] == 2}
+    chain = set(graph) - incoming
+    excluded = {
+        (left, right)
+        for left in chain
+        for right in nx.single_source_shortest_path_length(graph, left, cutoff=3)
+        if right in incoming
+    }
+    assert logic.clash_score(graph.subgraph(chain), graph.subgraph(incoming), excluded) == 0
+
+
+@pytest.mark.parametrize('linkers', [[DIOL, 'phenylcoumaran-beta-5'],
                                    ['4-O-beta', DIOL], ['4-O-beta', DIOL, 'beta-O-4']])
 def test_diol_preserves_previous_units_and_allows_ring_growth(tmp_path, linkers):
     graph = builder_for(tmp_path, ['G'] * (len(linkers) + 1), linkers).run()
