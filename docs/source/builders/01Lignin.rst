@@ -24,16 +24,12 @@ Linkers
 --------------
 
 * ``beta-O-4``
-* ``phenylcoumaran-beta-5``
-* ``resinol-beta-beta``
-* ``5-5`` / ``4-O-beta``
-* ``biphenyl-ether-5-O-4``
-* ``spirodienone-beta-1``
-* ``1,2-diarylpropane-1,3-diol-beta-1``
-
-.. note::
-
-   The ``5-5`` linker is not yet implemented in MakroLyzer.
+* phenylcoumaran-``beta-5``
+* resinol-``beta-beta``
+* dibenzodioxocin-``5-5/4-O-beta``
+* biphenyl-ether-``5-O-4``
+* spirodienone-``beta-1``
+* 1,2-diarylpropane-1,3-diol-``beta-1``
 
 Linker names use the following convention:
 
@@ -41,12 +37,15 @@ Linker names use the following convention:
 * **Second position** = existing lignin chain (usually O-4 or C5)
 
 In MakroLyzer, the user specifies a monolignol sequence and a corresponding linker sequence.
-The builder constructs the lignin strand by adding monolignols sequentially from left to right, connecting each new monolignol via the specified linker.
+The builder constructs the lignin strand from left to right. Each step adds one
+monolignol, except dibenzodioxocin, which adds two as described below.
 After each addition, the structure is optimized using the Universal Force Field (UFF) [1]_ implemented in RDKit [2]_.
 
 Use the arrows to browse the linker structures and their requirements.
 Purple labels identify the incoming unit, pink labels the chain unit, and
-orange labels the existing beta-O-4 partner in the spirodienone trimer.
+orange labels the third unit: the existing beta-O-4 partner in spirodienone
+or Incoming A (the added C5 partner) in dibenzodioxocin. Incoming B is
+the purple alpha/beta bridge.
 The drawings show specific H/G/S examples, while the tables describe the allowed
 unit types when the required sites are available.
 
@@ -101,6 +100,53 @@ unit types when the required sites are available.
       :alt: Biphenyl ether 5-O-4 with incoming G and chain S; incoming H/G and chain H/G/S are allowed, requiring free incoming C5-H and chain phenolic O4-H.
 
       ``biphenyl-ether-5-O-4``
+
+   .. figure:: linkerVisualization/pics/dibenzodioxocin-5-5_4-O-beta.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: Dibenzodioxocin G/G/S trimer with its complete eight-membered ring highlighted. Chain and Incoming A require H/G with free C5-H and phenolic OH; Incoming B allows H/G/S with an alpha-beta double bond and becomes the next chain end.
+
+      ``dibenzodioxocin-5-5/4-O-beta``
+
+Dibenzodioxocin construction
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use ``dibenzodioxocin-5-5/4-O-beta`` to add two monolignols in one step.
+Supply the incoming choices as ``[C5 partner, alpha/beta bridge]`` in the
+corresponding ``monomer`` entry. For example, this builds a G/G/S trimer
+and then extends it with a beta-O-4-linked G unit:
+
+.. code-block:: json
+
+   {
+     "monomer": ["G", ["G", "S"], "G"],
+     "linker": ["dibenzodioxocin-5-5/4-O-beta", "beta-O-4"]
+   }
+
+The existing chain unit and the first added unit must be H/G, with free
+C5-H and phenolic O4-H sites. Their C5 atoms become directly bonded.
+The second added unit may be H/G/S and needs its alpha--beta double bond.
+Its alpha carbon bonds to chain O4; its beta carbon bonds to the first
+added unit's O4. The alpha ether closure is part of the complete motif,
+although it is implicit in the short linker name. See
+:doc:`linker-references` for the reference structure.
+
+Construction removes two C5 hydrogens and two phenolic hydrogens, retains
+both ether oxygens, and reduces the bridge's alpha--beta bond to single.
+A G/G/G trimer therefore has formula C30H32O9. The bridge becomes the next
+recipe target because it retains its free phenolic OH; its beta position
+is occupied. Subsequent steps still require their usual free sites.
+Both added units receive their own monomer identities.
+
+Placement aligns the aromatic ring planes and seeds the first added C5
+at chain H5. It turns that ring within the plane in 20-degree increments
+from -40 to +40 degrees and compares both ring-normal orientations.
+The bridge's Cbeta--Cgamma direction is made parallel to Calpha--C1.
+Its alpha--beta pair follows the O4--O4 gap, offset outward in the plane
+so that the carbons do not overlap the oxygens. Candidates are ranked by
+nonbonded clashes and compared by relaxed complete-product UFF energy;
+the winning initial placement is then used for builder optimization.
+This produces a model geometry without selecting a native stereoisomer.
 
 Diaryl ether 5-O-4 construction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -160,7 +206,7 @@ Command Line Input
       *Default: 1500*
 
 Example
-^^^^^^^
+~~~~~~~
 
 Create a file named ``recipe.json`` with the following contents:
 
@@ -172,7 +218,8 @@ Create a file named ``recipe.json`` with the following contents:
    }
 
 The monolignols are specified as ``H``, ``G``, or ``S``.
-The linker sequence must contain exactly one fewer entry than the monolignol sequence.
+The linker sequence must contain exactly one fewer entry than the ``monomer``
+list. A dibenzodioxocin pair occupies one entry but counts as two lignin units.
 
 Build the strand with the default settings, or specify an output filename and optimization iteration limit:
 
@@ -182,7 +229,7 @@ Build the strand with the default settings, or specify an output filename and op
    MakroLyzer -buildLignin recipe.json --lignin-file myLignin.xyz --builder-max-iterations 3000
 
 Spirodienone beta-1
-^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~
 
 ``spirodienone-beta-1`` names the complete trimer in MakroLyzer: a two-unit
 beta-1/alpha-O-alpha core together with its beta-O-4-linked partner [3]_.

@@ -1,31 +1,26 @@
 # Session summary
 
-Updated: 2026-11-27. Topic: completed directional 5-O-4 diaryl ether implementation.
+Updated: 2026-12-01. Topic: dibenzodioxocin complete; commit/push requested on Builder.
 
-## Agreed scope and implemented changes
+## Completed behavior
 
-- Completed the user's `connect_biphenyl_ether_5_O_4`, placement and topology stubs in `polymer_analysis/src/MakroLyzer/builder_modules/liginConnectionLogic.py`, following their docstrings. Recipe name and new bond label are `biphenyl-ether-5-O-4`, renamed from the initial short identifier at the user’s request. Updated dispatch, validation, linker inventory, tests and documentation; chemical shorthand 5-O-4 remains in explanatory prose.
-- Incoming C5 connects to selected chain phenolic O4, retaining the existing chain oxygen. Corrected hydrogen removal to incoming `H_5` and chain `H_O4` (not a carbon-bound H4). Both side chains and aromatic bond orders remain unchanged; no atoms are added.
-- Placement initially aligns ring normals, points the incoming ring away from the chain, places C5 one C–O ether bond length beyond O4 along C4→O4, and searches 20-degree rotations around O4–C5 for minimal clashes. Scoring omits consumed hydrogens and exempts only bonded 1-2/1-3/1-4 pairs. Twists can leave the initial parallel planes; normal builder UFF optimization follows.
-- Connector copies inputs and validates free sites before moving atoms. Incoming H/G allowed, S rejected at recipe validation. Chain H/G/S allowed with free phenolic O4-H. Added dispatch and consecutive-site restrictions: `4-O-beta`→`biphenyl-ether-5-O-4` and `biphenyl-ether-5-O-4`→phenylcoumaran are rejected. Repeated 5-O-4 and other eligible growth work.
-- A following direct diol addition is allowed after 5-O-4 because the earlier connection is through the ring and leaves the tail isolated. Earlier units remain intact. Updated builder documentation and removed obsolete claims that 5-O-4 and the diol were unimplemented.
-- Added 5-O-4 to the lasting [linker literature table](docs/source/builders/linker-references.rst); keep this pointer when refreshing summaries. Added the user-supplied G-incoming/S-chain biphenyl ether XYZ as the sixth gallery slide. Generated its SVG with yellow C5–O–C4 path, purple incoming 5/pink chain 4 labels and eligibility panel. Extended incoming-type ticks to exclude S for this motif; previous five SVGs unchanged. Updated drawing README and reference-table description.
+- Implemented user's dibenzodioxocin connector and empty place/edit hooks. Preserved orientation: chain.C5–A.C5, chain.O4–B.Calpha, A.O4–B.Cbeta. Fixed B lookup and duplicate identity checks; input graphs remain unchanged.
+- Coordinate-independent topology removes four hydrogens, retains both O4 ether oxygens and reduces B alpha–beta. G/G/G formula C30H32O9. Both C5 participants require H/G; B permits H/G/S.
+- Placement follows planar ring alignment and C5-at-chain-H5 seed, with B.Cbeta–Cgamma parallel to B.Calpha–C1. Necessary correction to the original collinear seed: offset the bridge outward to prevent overlapping carbons/oxygens. Compare ring-normal signs and in-plane turns (-40 to +40 degrees, 20-degree spacing), using clashes and relaxed complete-product UFF energies. No native stereoisomer assignment.
+- Integrated `dibenzodioxocin-5-5/4-O-beta` with recipe validation, dispatch and CLI. Incoming entry `[A, B]` means C5 partner then bridge. Example: `{"monomer":["G",["G","S"],"G"],"linker":["dibenzodioxocin-5-5/4-O-beta","beta-O-4"]}`. Actual IDs are independent of step index; B is next active target.
+- Added seventh gallery card from user's G/G/S XYZ (C31H34O10), highlighting all eight ring atoms/bonds. Pink labels identify chain, orange primed labels Incoming A, purple alpha/beta Incoming B. Panel has separate eligibility/free-site columns for all three and identifies B as next chain end.
+- User requested chain on the left across the gallery. Regenerated all seven SVGs: Chain / Incoming / Special conditions; dibenzodioxocin uses Chain / Incoming A / Incoming B / Special conditions. Updated drawing instructions, builder docs, structural references and inconsistent heading adornments.
+- Earlier diol warning regression expects the specific initial beta-O-4 placement warning and checks final connectivity, identities, UFF convergence and zero final interunit clash score. Runtime behavior unchanged.
 
-## Verification and environment
+## Final verification and Git scope
 
-- Final commit-readiness checks after rename/gallery: full source-checkout suite **505 passed in 27.41 s** in `/tmp/makrolyzer-diol-check`; whitespace checks pass. Remote `Builder` is `e410a99`, matching HEAD. Standards/correctness and requirements reviews found no blockers. No commit or push performed.
-
-- Sixth-slide addition: visually inspected PNG; HTML/EPUB builds passed with existing warnings. Verified six slides, asset/full-size link and visible fallbacks. All six SVGs reproduce exactly and share 920x690 geometry. Preview `/tmp/makrolyzer-biphenyl-ether-gallery.png`; builds `/tmp/makrolyzer-six-linkers-html` and `/tmp/makrolyzer-six-linkers-epub`.
-
-- Identifier renamed at user request to `biphenyl-ether-5-O-4` in recipes, bond metadata, validation, inventory, tests and docs. Final focused source-checkout tests: **73 passed** (biphenyl ether, diol, builder options); HTML rebuild and whitespace checks passed. Lowercase `makro` again resolves to an installed copy with the old identifier, so reinstall the checkout there before testing the rename; verified source using `/tmp/makrolyzer-diol-check`.
-
-- **505 passed, 1 existing beta-O-4 placement warning**, full suite from `polymer_analysis/` in lowercase conda `makro` (Python 3.12/RDKit 2026.09.2). New file `test/test_BiphenylEther.py`: 23 tests covering six allowed type pairs, independent formulas/valences, relaxed bonds, rotated placement, rigid distances, input preservation, validation, continued growth and actual CLI/XYZ output.
-- HTML documentation build passed with existing inventory/duplicate-target warnings; `/tmp/makrolyzer-5o4-docs`. `git diff --check` passed.
-- Lowercase `makro` had reverted to an installed copy; restored editable `.[test,builder]` with `--no-build-isolation --no-deps`, and verified imports resolve to this checkout. Separate uppercase `Makro` remains distinct. Earlier missing RDKit caused 94 failures; dependencies are now installed.
-- User previously committed diol/gallery/reference work as `e410a99`. Current 5-O-4 changes remain uncommitted. Leave unrelated local recipe JSONs and `test.py` out of commits.
+- Fresh full suite: **546 passed in 40.60 s**, runtime warnings treated as errors. Dibenzodioxocin suite covers 41 cases, including all 12 allowed type assignments, formula/valence/ring geometry, continuation, preceding/repeated motifs, rotated placement, invalid recipes/sites, unchanged inputs, coordinate-independent edits and CLI.
+- All seven SVGs regenerate reproducibly with chain-first columns; revised cards visually inspected. Sphinx HTML build succeeds with only unavailable external-inventory warnings on the final incremental build. `git diff --check` passes.
+- User authorized commit/push to `origin/Builder`. Separate the prior diol warning regression from the dibenzodioxocin feature/gallery commit. Exclude unrelated untracked recipe JSONs and `test.py`.
+- Editable source environment: `/tmp/makrolyzer-warning-check`. Run pytest from `polymer_analysis/`. Lowercase conda `makro` imports older code.
 
 ## Next task and references
 
-User reviews 5-O-4, then implements 5-5 as usual. Agreed: finish remaining chemistry with current incoming/chain convention, then refactor provider roles across all linkers together before automatic generation. Explicit sites, arbitrary eligible targets/orientations and fragment coupling are future work; no provider refactor implemented. Preserve complete connectivity/identities beyond XYZ. [Longer plan](.scratch/lignin-builder/spec.md); [chemistry notes and retained references](.scratch/lignin-builder/beta-1-nomenclature.md); `GLOSSARY.md`.
+Select next builder work. Standalone 5–5, arbitrary-site growth, fragment coupling, provider-role refactor, project persistence and statistical generation remain future work.
 
-5-O-4 reference: [Abu-Omar et al. (2021), Figure 1 E](https://pubs.rsc.org/ee/article/14/1/262/685503/Guidelines-for-performing-lignin-first-biorefining), showing native diaryl ether context from oligomer coupling. Current recipe implementation directly constructs the product and does not simulate that formation mechanism.
+[Ralph et al., Figure 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9): dibenzodioxocin connectivity. [Linker references](docs/source/builders/linker-references.rst); [drawing instructions](docs/source/builders/linkerVisualization/README.rst); [historical proposal](.scratch/lignin-builder/spec.md); [beta-1 notes/sources](.scratch/lignin-builder/beta-1-nomenclature.md); [glossary](GLOSSARY.md).

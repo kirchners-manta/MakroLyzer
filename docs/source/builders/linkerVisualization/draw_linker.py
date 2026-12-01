@@ -74,6 +74,17 @@ MOTIFS = (
         {1: 'chain', 2: 'chain', 4: 'incoming', 5: 'incoming',
          12: 'chain', 14: 'partner'},
     ),
+    (
+        'dibenzodioxocin-5-5/4-O-beta',
+        '[c:5]1-[c:15][c:14]-[O:16]-[CH:2](-[CH2]-[OH])'
+        '-[CH:1](-c)-[O:6]-[c:4]1',
+        # Highlight the complete eight-membered ring, including both ethers.
+        # Alpha identifies the chain-side oxygen; beta identifies the added
+        # C5 partner, so the two biphenyl roles do not depend on XYZ atom order.
+        {5: '5', 15: "5'", 14: "4'", 16: None, 2: 'b', 1: 'a', 6: None, 4: '4'},
+        {5: 'chain', 15: 'partner', 14: 'partner', 2: 'incoming',
+         1: 'incoming', 4: 'chain'},
+    ),
 )
 
 LABEL_COLOURS = {'incoming': '#785EF0', 'chain': '#DC267F', 'partner': '#FE6100'}
@@ -121,6 +132,16 @@ PANEL_CONTENT = {
         'notes': ('Requires preceding β-O-4.', 
                   'Third partner: H / G / S (orange labels).'),
     },
+    'dibenzodioxocin-5-5/4-O-beta': {
+        # Both incoming units get their own eligibility and free-site column.
+        # A is the orange C5 partner; B is the purple alpha/beta bridge.
+        'participants': (
+            ('chain', 'Chain monomer', 'Chain free sites', 'HG', ('Free C5-H and 4-OH',)),
+            ('partner', 'Incoming A', 'A free sites', 'HG', ('Free C5-H and 4-OH',)),
+            ('incoming', 'Incoming B', 'B free sites', 'HGS', ('α–β double bond',)),
+        ),
+        'notes': ('Adds two units.', 'Incoming B is next chain end.'),
+    },
 }
 
 
@@ -128,7 +149,7 @@ def annotate_linkers(molecule):
     """Annotate supported motifs in place; return highlighted atom/bond indices.
 
     Highlight beta-O-4's three-atom C-beta--O--C4 path and complete cyclic
-    cores for phenylcoumaran, resinol, and spirodienone, and the acyclic diol
+    cores for phenylcoumaran, resinol, spirodienone and dibenzodioxocin, and the acyclic diol
     backbone with its chain C1. Primed labels separate
     participating units; symmetric matches are labelled only once per core.
     """
@@ -217,7 +238,7 @@ def read_xyz(path):
 
 
 def add_information_panel(svg, motif):
-    """Return SVG with a three-column eligibility panel below the structure.
+    """Return SVG with participant eligibility and special conditions below the structure.
 
     Every figure has the same canvas and panel position for stable gallery
     navigation. Structures retain their scale unless they exceed the shared
@@ -236,7 +257,7 @@ def add_information_panel(svg, motif):
     root.set('viewBox', f'0 0 {width:g} {height:g}')
 
     # Center each molecule inside the same area while keeping bond lengths and
-    # label sizes consistent across the four supplied structures.
+    # label sizes consistent across the supplied structures.
     drawing = ET.Element(f'{{{namespace}}}g', {
         'transform': (
             f'translate({(width - old_width * scale) / 2:g},'
@@ -303,35 +324,38 @@ def add_information_panel(svg, motif):
         })
 
     content = PANEL_CONTENT[motif]
-    # Align H/G/S with both tick columns without rules between those rows.
-    # Repeated role names below tie free-site requirements to their units.
-    monomer_edge, chain_edge, special_edge = 112, width * 0.38, width * 0.67
-    incoming_center = (monomer_edge + chain_edge) / 2
-    chain_center = (chain_edge + special_edge) / 2
+    # Put the chain first, followed by incoming participants. The
+    # dibenzodioxocin card has a separate column for each of its three units.
+    participants = content.get('participants')
+    if participants is None:
+        participants = (
+            ('chain', 'Chain monomer', 'Chain free sites', content['chain_types'], content['chain_sites']),
+            ('incoming', 'Incoming monomer', 'Incoming free sites',
+             content.get('incoming_types', 'HGS'), content['incoming_sites']),
+        )
+        edges = (112, width * 0.38, width * 0.67)
+    else:
+        edges = (72, 72 + 628 / 3, 72 + 2 * 628 / 3, 700)
+    special_edge = edges[-1]
     special_center = (special_edge + width - 12) / 2
     line(12, top, width - 12, top, stroke_width=2.4)
-    line(monomer_edge, top, monomer_edge, height - 12)
-    line(chain_edge, top, chain_edge, height - 12)
-    line(special_edge, top, special_edge, height - 12, stroke_width=2.4)
-    text(incoming_center, top + 30, 'Incoming monomer', LABEL_COLOURS['incoming'], True)
-    text(chain_center, top + 30, 'Chain monomer', LABEL_COLOURS['chain'], True)
+    for index, edge in enumerate(edges):
+        line(edge, top, edge, height - 12, stroke_width=2.4 if index == len(edges) - 1 else 1.2)
     text(special_center, top + 30, 'Special conditions', bold=True)
     line(12, top + 46, special_edge, top + 46)
     for index, unit in enumerate('HGS'):
-        y = top + 72 + index * 32
-        text(62, y, unit, bold=True, centered=True)
-        # Most motifs accept all incoming types; the C5 donor excludes S.
-        text(incoming_center, y + 2, '✓' if unit in content.get('incoming_types', 'HGS') else '✗',
-             centered=True, font_size=25)
-        text(chain_center, y + 2, '✓' if unit in content['chain_types'] else '✗',
-             centered=True, font_size=25)
+        text((12 + edges[0]) / 2, top + 72 + index * 32, unit, bold=True, centered=True)
     line(12, top + 150, special_edge, top + 150)
-    text(incoming_center, top + 182, 'Incoming free sites', LABEL_COLOURS['incoming'], True)
-    text(chain_center, top + 182, 'Chain free sites', LABEL_COLOURS['chain'], True)
-    line(monomer_edge, top + 194, special_edge, top + 194)
-    for x, field in ((incoming_center, 'incoming_sites'), (chain_center, 'chain_sites')):
-        items(x, top + 218, content[field], wrap_width=22)
-    items(special_center, top + 65, content['notes'], wrap_width=26)
+    line(edges[0], top + 194, special_edge, top + 194)
+    for index, (role, heading, free_heading, types, sites) in enumerate(participants):
+        center = (edges[index] + edges[index + 1]) / 2
+        text(center, top + 30, heading, LABEL_COLOURS[role], True)
+        for row, unit in enumerate('HGS'):
+            text(center, top + 74 + row * 32, '✓' if unit in types else '✗',
+                 centered=True, font_size=25)
+        text(center, top + 182, free_heading, LABEL_COLOURS[role], True)
+        items(center, top + 218, sites, wrap_width=20 if len(participants) == 3 else 22)
+    items(special_center, top + 65, content['notes'], wrap_width=20 if len(participants) == 3 else 26)
     return ET.tostring(root, encoding='unicode')
 
 

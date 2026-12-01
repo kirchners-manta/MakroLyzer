@@ -19,6 +19,7 @@ class LigninBuilder(Builder):
     SUPPORTED_MONOMERS = frozenset({'H', 'G', 'S'})
     SUPPORTED_LINKERS = frozenset({
         'beta-O-4', 'phenylcoumaran-beta-5', 'resinol-beta-beta', '5-5', '4-O-beta',
+        'dibenzodioxocin-5-5/4-O-beta',
         'biphenyl-ether-5-O-4', 'spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-beta-1',
     })
 
@@ -38,8 +39,14 @@ class LigninBuilder(Builder):
 
         ``chain_monomer_id`` identifies the preceding recipe monomer, rather
         than selecting an arbitrary matching atom anywhere in the chain.
+        For dibenzodioxocin, ``monomer`` is the (C5 partner, bridge) pair.
         """
-        if linker == '4-O-beta':
+        if linker == 'dibenzodioxocin-5-5/4-O-beta':
+            return liginConnectionLogic.connect_dibenzodioxocin_5_5_4_O_beta(
+                chain, monomer[0], monomer[1], chain_monomer_id,
+                max_iterations=self.max_iterations,
+            )
+        elif linker == '4-O-beta':
             return liginConnectionLogic.connect_4_O_beta(chain, monomer, chain_monomer_id)
         elif linker == 'biphenyl-ether-5-O-4':
             return liginConnectionLogic.connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id)
@@ -72,6 +79,10 @@ class LigninBuilder(Builder):
         chemical compatibility check.
         """
         return {
+            ('4-O-beta', 'dibenzodioxocin-5-5/4-O-beta'): 'O-4 position of the shared monomer is already occupied',
+            ('biphenyl-ether-5-O-4', 'dibenzodioxocin-5-5/4-O-beta'): '5 position of the shared monomer is already occupied',
+            ('dibenzodioxocin-5-5/4-O-beta', '4-O-beta'): 'beta position of the shared monomer is already occupied',
+            ('dibenzodioxocin-5-5/4-O-beta', 'resinol-beta-beta'): 'beta position of the shared monomer is already occupied',
             ('beta-O-4', '4-O-beta'): 'beta position of the shared monomer is already occupied',
             ('4-O-beta', 'biphenyl-ether-5-O-4'): 'O-4 position of the shared monomer is already occupied',
             ('biphenyl-ether-5-O-4', 'phenylcoumaran-beta-5'): '5 position of the shared monomer is already occupied',
@@ -119,16 +130,31 @@ class LigninBuilder(Builder):
                 f"(got {len(monomers)} monomers and {len(linkers)} linkers)."
             )
 
-        for key, values, supported in (
-            ('monomer', monomers, self.SUPPORTED_MONOMERS),
-            ('linker', linkers, self.SUPPORTED_LINKERS),
-        ):
-            for i, value in enumerate(values):
-                if not isinstance(value, str) or value not in supported:
+        for i, linker in enumerate(linkers):
+            if not isinstance(linker, str) or linker not in self.SUPPORTED_LINKERS:
+                raise ValueError(f"Unsupported linker at index {i}: {linker!r}.")
+
+        # One entry per growth step keeps existing recipes unchanged. Only a
+        # dibenzodioxocin step takes two choices: C5 partner, then ether bridge.
+        dibenzodioxocin = 'dibenzodioxocin-5-5/4-O-beta'
+        active_types = []
+        for i, value in enumerate(monomers):
+            composite = i > 0 and linkers[i - 1] == dibenzodioxocin
+            if composite:
+                if not isinstance(value, list) or len(value) != 2:
                     raise ValueError(
-                        f"Unsupported {key} at index {i}: {value!r}. "
-                        f"Supported values: {', '.join(sorted(supported))}."
+                        "Dibenzodioxocin requires two incoming monomers "
+                        "[C5 partner, alpha/beta bridge]."
                     )
+                choices = value
+            else:
+                choices = [value]
+            for choice in choices:
+                if not isinstance(choice, str) or choice not in self.SUPPORTED_MONOMERS:
+                    raise ValueError(f"Unsupported monomer at index {i}: {choice!r}.")
+            if composite and (active_types[-1] == 'S' or value[0] == 'S'):
+                raise ValueError("Dibenzodioxocin requires H/G at both C5 sites; S has no free C5-H.")
+            active_types.append(choices[-1])
 
         forbidden = self._forbidden_monomer_linkages()
         for i, linker in enumerate(linkers):
@@ -149,12 +175,12 @@ class LigninBuilder(Builder):
                     f"Diarylpropane diol at linker index {i}: tail removal "
                     "would delete other lignin units or break a cyclic motif."
                 )
-            if linker == 'biphenyl-ether-5-O-4' and monomers[i + 1] == 'S':
+            if linker == 'biphenyl-ether-5-O-4' and active_types[i + 1] == 'S':
                 raise ValueError(
                     f"biphenyl-ether-5-O-4 at linker index {i} requires incoming H or G; "
                     "S has no free 5 position."
                 )
-            combination = (monomers[i], linker)
+            combination = (active_types[i], linker)
             if combination in forbidden:
                 raise ValueError(
                     f"Forbidden monomer linkage at linker index {i}: "
@@ -173,17 +199,28 @@ class LigninBuilder(Builder):
     def build_structure(self):
         """
         1) Load first monomer and call it chain
-        2) For each -linker-monomer tuple:
-            - load monomer
-            - connect monober to chain via the linker
+        2) For each linker and incoming-monomer entry:
+            - load one monomer, or the dibenzodioxocin pair
+            - connect to the active monomer via the linker
             - energy optimization        
         """
         
         chain = self.load_monomer(self.recipe["monomer"][0])
+        active_id, next_id = 0, 1
         for i, linker in enumerate(self.recipe["linker"]):
-            
-            monomer = self.load_monomer(self.recipe["monomer"][i + 1], monomer_id=i + 1, start_index=max(chain.nodes) + 1)
-            chain = self._connect_monomers(chain, linker, monomer, chain_monomer_id=i)
+            choice = self.recipe["monomer"][i + 1]
+            if linker == 'dibenzodioxocin-5-5/4-O-beta':
+                first = self.load_monomer(choice[0], monomer_id=next_id, start_index=max(chain) + 1)
+                second = self.load_monomer(choice[1], monomer_id=next_id + 1, start_index=max(first) + 1)
+                incoming, added_count = (first, second), 2
+            else:
+                incoming = self.load_monomer(choice, monomer_id=next_id, start_index=max(chain) + 1)
+                added_count = 1
+            chain = self._connect_monomers(chain, linker, incoming, chain_monomer_id=active_id)
+            # The bridge is the last added unit and retains its free phenol.
+            # Identity counts actual units, independently of recipe-step index.
+            active_id = next_id + added_count - 1
+            next_id += added_count
             chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
 
         # If only one monomer is given, optimize it

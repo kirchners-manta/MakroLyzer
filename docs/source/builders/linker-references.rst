@@ -2,7 +2,7 @@ Linker structure references
 ================================
 
 These papers show the structures constructed by the
-:doc:`Lignin Builder <01Lignin>`, including the six illustrated gallery entries.
+:doc:`Lignin Builder <01Lignin>`, including the seven illustrated gallery entries.
 
 .. list-table:: Linker names and structural references
    :header-rows: 1
@@ -37,3 +37,9 @@ These papers show the structures constructed by the
        Pyrolysis of 1,2-Diarylpropane-1,3-diol-type Lignin Model Compounds
        <https://pubs.acs.org/jafcau/article/55/8/2770/3555743/Thermal-Behavior-of-1-Subunits-in-Lignin-Pyrolysis>`_
      - Diol model compounds 1 and 2; DOI: 10.1021/jf0628126.
+   * - ``dibenzodioxocin-5-5/4-O-beta``
+     - `Ralph et al. (2004), Lignins: Natural polymers from oxidative coupling
+       of 4-hydroxyphenylpropanoids
+       <https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9>`_
+     - Figure 5 (printed p. 37): 5-5 coupling followed by beta-O-4 coupling
+       and alpha-O-4 closure to form the eight-membered dibenzodioxocin ring.
