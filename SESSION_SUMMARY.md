@@ -1,28 +1,25 @@
 # Session summary
 
-Updated: 2026-12-01. Topic: standardized lignin connection docstrings and quote layout.
+Updated: 2026-12-01. Topic: direct reverse phenylcoumaran placement.
 
-## Current requested work — completed, uncommitted
+## Agreed goals and completed work
 
-- Latest formatting request: put the opening triple quotes on their own line, with text starting on the following line. Applied consistently to all 36 docstrings in the package (including module/helper docstrings); closing quotes also stand alone. Verified normalized docstring text and executable syntax are unchanged, and `git diff --check` passes.
+- User accepted adding `phenylcoumaran-5-beta`, sharing chemistry with beta-5. Subsequently explicitly requested direct placement following their supplied five-step docstring. Implemented this; the earlier whole-chain movement and frame-restoration approach has been replaced.
+- Completed the user's unfinished connector in `polymer_analysis/src/MakroLyzer/builder_modules/ligninConnectionLogic/phenylcoumaran_beta_5.py`. Existing unit supplies Ca/Cb; incoming H/G supplies C5/O4. Added connector export, builder dispatch, supported-name registration, linker inventory entry and Sphinx documentation/example.
+- Both orientations share `_validate_phenylcoumaran_sites` and coordinate-independent `edit_phenylcoumaran_topology(beta_graph, phenol_graph, ...)`. Validate the alpha--beta double bond and free ring C5-H/O4-H before edits. Reduce the beta participant's double bond and remove the ring participant's two hydrogens. Existing wrapper signatures remain available.
+- Both directions label the two new bonds `phenylcoumaran-beta-5`; `phenylcoumaran-5-beta` is the recipe's growth direction, not a separate motif category.
+- Direct reverse placement straightens only the selected unit's Ca--Cb--Cg group (projecting its beta direction into the ring plane and carrying complete attached groups). Rotates/translates the incoming monomer to align ring planes and C5->C4 with chain Cb->Ca. Separates projected edge midpoints outward by **1.3 times the chain C4--C5 length**, as specified in the user's unchanged docstring. Compares incoming faces by rotating about its C4--C5 edge; scores edited product copies with both new bonds in the close-contact exclusions. Never globally moves/restores the chain. Existing ring, alpha carbon and upstream coordinates stay exactly unchanged during placement; later UFF can move all atoms.
+- Recipe validation rejects incoming S and occupied-site combinations in both directions. Reverse phenylcoumaran leaves the new unit's beta side available but consumes its C5/O4. The diol can follow it because the removable tail is isolated.
 
-- User requested accurate, clearly arranged, minimal docstrings across `ligninConnectionLogic`: connectors start with `scaffold:` and list atom connections, followed by their exact common processing sentence; placement hooks use arrangement bullets; topology hooks list modifications by participant.
-- Standardized **25 docstrings** across all seven linker modules: 8 connectors, 8 placement hooks, 9 topology edits (including the shared beta-ether helper).
-- Connectors list new bonds using the current `origin_name` variables. Every connector ends with: “Find corresponding atoms, place new monomer at the right position of the chain and” / “add/remove edges.” Dibenzodioxocin includes the A–B bond as well as both chain connections.
-- Placement bullet lists describe the actual alignment, offsets, orientation searches and seed selection. Kept relevant details: resinol's eight orientations/two UFF passes; spirodienone's reflected tails, existing ether partner and alpha oxygen placement; dibenzodioxocin's H5 anchor and outward ether offset. Distinguish winning initial seeds from relaxed trial coordinates.
-- Topology summaries identify changes in chain/monomer or chain/A/B. Preserve the distinctions between hydrogen removal and oxygen retention, the diol's isolated-tail removal, and spirodienone's dienone formation and returned existing Oa. Shared beta-ether edits use beta_graph/phenol_graph roles.
-- **Only docstrings changed.** Compared executable syntax trees against HEAD for every package module, ignoring documentation strings; they match exactly. All files compile, format/count checks pass, and `git diff --check` passes. No pytest rerun for this documentation-only change.
+## Verification and workspace
 
-## Existing structure and verification context
+- Installed editable `.[test,builder]` using `/tmp/makrolyzer-warning-check/bin/python` from `polymer_analysis/`, with existing dependencies and no network.
+- `polymer_analysis/test/test_Phenylcoumaran.py` now has 37 workflow cases: both directions across six permitted type pairs, formulas/connectivity/valences/all relaxed bond lengths, rotated multiunit input preservation, continued growth, invalid recipes and CLI output. Strengthened checks for exact fixed-chain coordinates and the user's geometric protocol; added both face-selection cases with the actual chain as the scoring reference.
+- Latest focused verification: **43 passed in 4.86 s** (`test_Phenylcoumaran.py`, `test_Beta5Placement.py`), runtime warnings treated as errors. Previous full suite before this direct-placement change: **581 passed in 44.62 s**. `git diff --check` passes. Always run pytest from `polymer_analysis/`.
+- Changes are uncommitted. HEAD is `d3798d1` (docstrings). Preserved the user's divider edit in `beta_O_4.py` and completed their phenylcoumaran stub. Leave unrelated untracked recipe JSONs and `test.py` untouched. Lowercase conda `makro` imports older code.
 
-- Naming cleanup is committed as HEAD `67f751f` (user commit), following module split `b03fb4c`. Atom IDs use `chain_C5`, `chain_Cb`, `monomer_Ca`, `monomerA_O4`, etc.; atom positions use `_position`. Template labels remain `'C_a'`, `'H_O4'`, etc. Role-based origins are used in helpers shared by either participant. Atom keyword parameter spellings changed with the naming cleanup.
-- Package `polymer_analysis/src/MakroLyzer/builder_modules/ligninConnectionLogic/` contains beta_O_4 (both ether directions), phenylcoumaran_beta_5, resinol_beta_beta, spirodienone_beta_1, diarylpropane_diol_beta_1, biphenyl_ether_5_O_4 and dibenzodioxocin_5_5_4_O_beta modules. Shared utilities remain in `ligninHelpers.py`; old misspelled monolithic import path was removed.
-- Latest runtime verification (naming cleanup): **546 passed in 41.04 s**, runtime warnings treated as errors. Module-split wheel and real growth workflow also verified previously.
-- Source environment `/tmp/makrolyzer-warning-check` is editable. Always run pytest from `polymer_analysis/`. Lowercase conda `makro` imports older code.
-- Leave unrelated untracked recipe JSONs and `test.py` untouched. Current docstring changes are not committed/pushed.
+## Remaining work and references
 
-## Next task and references
+Next: review this implementation or select the next reversed asymmetric motif. Resinol needs no distinct reversed chemistry; precursor/fragment requirements still govern multiunit motifs. Automatic ensembles, arbitrary-site orchestration, fragment coupling and editable persistence remain future work. Branching definition, target feasibility and fitting priorities remain unresolved.
 
-Review/commit docstring cleanup when requested, then select further builder work. Standalone 5–5, arbitrary-site growth, fragment coupling, provider-role refactor, project persistence and statistical generation remain future work.
-
-[Ralph et al., Figure 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9): dibenzodioxocin connectivity. [Linker references](docs/source/builders/linker-references.rst); [drawing instructions](docs/source/builders/linkerVisualization/README.rst); [historical proposal](.scratch/lignin-builder/spec.md); [beta-1 notes/sources](.scratch/lignin-builder/beta-1-nomenclature.md); [glossary](GLOSSARY.md).
+[Historical proposal](.scratch/lignin-builder/spec.md) (implementation-status sections partly outdated); [glossary](GLOSSARY.md); [beta-1 notes/sources](.scratch/lignin-builder/beta-1-nomenclature.md) (precursor/diol qualifications); [linker references](docs/source/builders/linker-references.rst); [drawing instructions](docs/source/builders/linkerVisualization/README.rst). [Ralph et al., Figure 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9): dibenzodioxocin connectivity.

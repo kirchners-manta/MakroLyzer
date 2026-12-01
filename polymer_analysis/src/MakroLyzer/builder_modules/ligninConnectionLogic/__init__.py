@@ -15,6 +15,7 @@ from .beta_O_4 import (
     connect_beta_O_4,
 )
 from .phenylcoumaran_beta_5 import (
+    connect_phenylcoumaran_5_beta,
     connect_phenylcoumaran_beta_5,
 )
 from .resinol_beta_beta import (
@@ -36,6 +37,7 @@ from .dibenzodioxocin_5_5_4_O_beta import (
 __all__ = [
     'connect_4_O_beta',
     'connect_beta_O_4',
+    'connect_phenylcoumaran_5_beta',
     'connect_phenylcoumaran_beta_5',
     'connect_resinol_beta_beta',
     'connect_spirodienone_beta_1',

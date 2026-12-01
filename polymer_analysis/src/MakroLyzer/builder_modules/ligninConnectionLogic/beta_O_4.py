@@ -224,6 +224,7 @@ def edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4):
         beta_Cb=chain_Cb, phenol_O4=monomer_O4,
     )
 
+#-----------------------------------------------------------------------------------------
 
 def connect_beta_O_4(chain, monomer, chain_monomer_id):
     """

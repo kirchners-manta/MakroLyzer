@@ -19,6 +19,7 @@ class LigninBuilder(Builder):
     SUPPORTED_MONOMERS = frozenset({'H', 'G', 'S'})
     SUPPORTED_LINKERS = frozenset({
         'beta-O-4', 'phenylcoumaran-beta-5', 'resinol-beta-beta', '5-5', '4-O-beta',
+        'phenylcoumaran-5-beta',
         'dibenzodioxocin-5-5/4-O-beta',
         'biphenyl-ether-5-O-4', 'spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-beta-1',
     })
@@ -54,6 +55,8 @@ class LigninBuilder(Builder):
             return ligninConnectionLogic.connect_beta_O_4(chain, monomer, chain_monomer_id)
         elif linker == 'phenylcoumaran-beta-5':
             return ligninConnectionLogic.connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id)
+        elif linker == 'phenylcoumaran-5-beta':
+            return ligninConnectionLogic.connect_phenylcoumaran_5_beta(chain, monomer, chain_monomer_id)
         elif linker == 'resinol-beta-beta':
             return ligninConnectionLogic.connect_resinol_beta_beta(
                 chain, monomer, chain_monomer_id, max_iterations=self.max_iterations,
@@ -96,6 +99,18 @@ class LigninBuilder(Builder):
             ('spirodienone-beta-1', '4-O-beta'): 'beta position of the shared monomer is already occupied',
             ('1,2-diarylpropane-1,3-diol-beta-1', 'resinol-beta-beta'): 'beta position of the shared monomer is already occupied',
             ('1,2-diarylpropane-1,3-diol-beta-1', '4-O-beta'): 'beta position of the shared monomer is already occupied',
+            # Reverse phenylcoumaran uses the existing unit's beta side; its
+            # incoming unit consumes C5 and O4 while retaining its beta side.
+            ('beta-O-4', 'phenylcoumaran-5-beta'): 'beta position of the shared monomer is already occupied',
+            ('phenylcoumaran-beta-5', 'phenylcoumaran-5-beta'): 'beta position of the shared monomer is already occupied',
+            ('resinol-beta-beta', 'phenylcoumaran-5-beta'): 'beta position of the shared monomer is already occupied',
+            ('spirodienone-beta-1', 'phenylcoumaran-5-beta'): 'beta position of the shared monomer is already occupied',
+            ('1,2-diarylpropane-1,3-diol-beta-1', 'phenylcoumaran-5-beta'): 'beta position of the shared monomer is already occupied',
+            ('dibenzodioxocin-5-5/4-O-beta', 'phenylcoumaran-5-beta'): 'beta position of the shared monomer is already occupied',
+            ('phenylcoumaran-5-beta', 'beta-O-4'): 'O-4 position of the shared monomer is already occupied',
+            ('phenylcoumaran-5-beta', 'phenylcoumaran-beta-5'): '5 and O-4 positions of the shared monomer are already occupied',
+            ('phenylcoumaran-5-beta', 'biphenyl-ether-5-O-4'): 'O-4 position of the shared monomer is already occupied',
+            ('phenylcoumaran-5-beta', 'dibenzodioxocin-5-5/4-O-beta'): '5 and O-4 positions of the shared monomer are already occupied',
         }
 
     @staticmethod
@@ -167,17 +182,20 @@ class LigninBuilder(Builder):
                     "'beta-O-4' linkage and its free alpha OH."
                 )
             diol = '1,2-diarylpropane-1,3-diol-beta-1'
-            # Both 4-O-beta and 5-O-4 attach through the selected ring,
-            # leaving its tail isolated. Other implemented predecessors
-            # attach through that tail (or a cycle) and cannot be discarded.
-            if linker == diol and i > 0 and linkers[i - 1] not in {'4-O-beta', 'biphenyl-ether-5-O-4'}:
+            # These directions attach through the selected ring, leaving its
+            # tail isolated. Other predecessors attach through the tail (or
+            # a cycle), so discarding it would remove existing lignin units.
+            if linker == diol and i > 0 and linkers[i - 1] not in {
+                '4-O-beta', 'biphenyl-ether-5-O-4', 'phenylcoumaran-5-beta',
+            }:
                 raise ValueError(
                     f"Diarylpropane diol at linker index {i}: tail removal "
                     "would delete other lignin units or break a cyclic motif."
                 )
-            if linker == 'biphenyl-ether-5-O-4' and active_types[i + 1] == 'S':
+            # Both directions require a free C5-H on the incoming ring.
+            if linker in {'biphenyl-ether-5-O-4', 'phenylcoumaran-5-beta'} and active_types[i + 1] == 'S':
                 raise ValueError(
-                    f"biphenyl-ether-5-O-4 at linker index {i} requires incoming H or G; "
+                    f"{linker} at linker index {i} requires incoming H or G; "
                     "S has no free 5 position."
                 )
             combination = (active_types[i], linker)
