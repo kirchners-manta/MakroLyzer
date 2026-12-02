@@ -34,6 +34,7 @@ from .biphenyl_ether_5_O_4 import (
     connect_biphenyl_ether_5_O_4,
 )
 from .dibenzodioxocin_5_5_4_O_beta import (
+    connect_dibenzodioxocin_4_O_beta_5_5,
     connect_dibenzodioxocin_5_5_4_O_beta,
 )
 
@@ -50,4 +51,5 @@ __all__ = [
     'connect_biphenyl_ether_5_O_4',
     'connect_biphenyl_ether_4_O_5',
     'connect_dibenzodioxocin_5_5_4_O_beta',
+    'connect_dibenzodioxocin_4_O_beta_5_5',
 ]

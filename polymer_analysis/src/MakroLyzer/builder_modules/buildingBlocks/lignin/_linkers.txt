@@ -4,6 +4,7 @@ phenylcoumaran-beta-5
 phenylcoumaran-5-beta
 resinol-beta-beta
 5-5 / 4-O-beta
+dibenzodioxocin-4-O-beta/5-5
 biphenyl-ether-5-O-4
 biphenyl-ether-4-O-5
 spirodienone-beta-1

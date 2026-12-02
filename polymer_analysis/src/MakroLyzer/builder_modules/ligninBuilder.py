@@ -24,6 +24,7 @@ class LigninBuilder(Builder):
         '1,2-diarylpropane-1,3-diol-1-beta',
         'spirodienone-1-beta',
         'dibenzodioxocin-5-5/4-O-beta',
+        'dibenzodioxocin-4-O-beta/5-5',
         'biphenyl-ether-5-O-4', 'spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-beta-1',
     })
 
@@ -44,10 +45,16 @@ class LigninBuilder(Builder):
         ``chain_monomer_id`` identifies the preceding recipe monomer, rather
         than selecting an arbitrary matching atom anywhere in the chain.
         For dibenzodioxocin, ``monomer`` is the (C5 partner, bridge) pair.
+        Its reverse direction instead takes the (O4 partner A, new head B) pair.
         For reverse spirodienone, it is the (C1 unit, following O4 partner) pair.
         """
         if linker == 'dibenzodioxocin-5-5/4-O-beta':
             return ligninConnectionLogic.connect_dibenzodioxocin_5_5_4_O_beta(
+                chain, monomer[0], monomer[1], chain_monomer_id,
+                max_iterations=self.max_iterations,
+            )
+        elif linker == 'dibenzodioxocin-4-O-beta/5-5':
+            return ligninConnectionLogic.connect_dibenzodioxocin_4_O_beta_5_5(
                 chain, monomer[0], monomer[1], chain_monomer_id,
                 max_iterations=self.max_iterations,
             )
@@ -97,6 +104,20 @@ class LigninBuilder(Builder):
         chemical compatibility check.
         """
         return {
+            # Reverse dibenzodioxocin uses the existing beta side; its new
+            # head retains beta but consumes both C5 and phenolic O4.
+            ('beta-O-4', 'dibenzodioxocin-4-O-beta/5-5'): 'beta position of the shared monomer is already occupied',
+            ('phenylcoumaran-beta-5', 'dibenzodioxocin-4-O-beta/5-5'): 'beta position of the shared monomer is already occupied',
+            ('resinol-beta-beta', 'dibenzodioxocin-4-O-beta/5-5'): 'beta position of the shared monomer is already occupied',
+            ('spirodienone-beta-1', 'dibenzodioxocin-4-O-beta/5-5'): 'beta position of the shared monomer is already occupied',
+            ('1,2-diarylpropane-1,3-diol-beta-1', 'dibenzodioxocin-4-O-beta/5-5'): 'beta position of the shared monomer is already occupied',
+            ('dibenzodioxocin-5-5/4-O-beta', 'dibenzodioxocin-4-O-beta/5-5'): 'beta position of the shared monomer is already occupied',
+            ('1,2-diarylpropane-1,3-diol-1-beta', 'dibenzodioxocin-4-O-beta/5-5'): 'side chain of the shared monomer has been removed',
+            ('dibenzodioxocin-4-O-beta/5-5', 'beta-O-4'): 'O-4 position of the shared monomer is already occupied',
+            ('dibenzodioxocin-4-O-beta/5-5', 'phenylcoumaran-beta-5'): '5 and O-4 positions of the shared monomer are already occupied',
+            ('dibenzodioxocin-4-O-beta/5-5', 'biphenyl-ether-5-O-4'): 'O-4 position of the shared monomer is already occupied',
+            ('dibenzodioxocin-4-O-beta/5-5', 'biphenyl-ether-4-O-5'): '5 position of the shared monomer is already occupied',
+            ('dibenzodioxocin-4-O-beta/5-5', 'dibenzodioxocin-5-5/4-O-beta'): '5 and O-4 positions of the shared monomer are already occupied',
             # Reverse spirodienone needs the active unit's free beta side.
             ('beta-O-4', 'spirodienone-1-beta'): 'beta position of the shared monomer is already occupied',
             ('phenylcoumaran-beta-5', 'spirodienone-1-beta'): 'beta position of the shared monomer is already occupied',
@@ -192,17 +213,20 @@ class LigninBuilder(Builder):
             if not isinstance(linker, str) or linker not in self.SUPPORTED_LINKERS:
                 raise ValueError(f"Unsupported linker at index {i}: {linker!r}.")
 
-        # One entry per growth step keeps existing recipes unchanged. Only a
-        # dibenzodioxocin step takes two choices: C5 partner, then ether bridge.
+        # Both dibenzodioxocin directions add two units in one recipe step.
+        # Their incoming roles differ; the second choice becomes the new head.
         dibenzodioxocin = 'dibenzodioxocin-5-5/4-O-beta'
+        reverse_dibenzodioxocin = 'dibenzodioxocin-4-O-beta/5-5'
         active_types = []
         for i, value in enumerate(monomers):
-            composite = i > 0 and linkers[i - 1] == dibenzodioxocin
+            composite = i > 0 and linkers[i - 1] in {dibenzodioxocin, reverse_dibenzodioxocin}
             if composite:
                 if not isinstance(value, list) or len(value) != 2:
+                    roles = ('[O4 partner A, new head B]' if linkers[i - 1] == reverse_dibenzodioxocin
+                             else '[C5 partner, alpha/beta bridge]')
                     raise ValueError(
                         "Dibenzodioxocin requires two incoming monomers "
-                        "[C5 partner, alpha/beta bridge]."
+                        f"{roles}."
                     )
                 choices = value
             else:
@@ -210,8 +234,10 @@ class LigninBuilder(Builder):
             for choice in choices:
                 if not isinstance(choice, str) or choice not in self.SUPPORTED_MONOMERS:
                     raise ValueError(f"Unsupported monomer at index {i}: {choice!r}.")
-            if composite and (active_types[-1] == 'S' or value[0] == 'S'):
+            if composite and linkers[i - 1] == dibenzodioxocin and (active_types[-1] == 'S' or value[0] == 'S'):
                 raise ValueError("Dibenzodioxocin requires H/G at both C5 sites; S has no free C5-H.")
+            if composite and linkers[i - 1] == reverse_dibenzodioxocin and 'S' in value:
+                raise ValueError("Reverse dibenzodioxocin requires incoming H/G at both C5 sites; S has no free C5-H.")
             active_types.append(choices[-1])
 
         forbidden = self._forbidden_monomer_linkages()
@@ -239,6 +265,7 @@ class LigninBuilder(Builder):
             if linker == diol and i > 0 and linkers[i - 1] not in {
                 '4-O-beta', 'biphenyl-ether-5-O-4', 'phenylcoumaran-5-beta',
                 'biphenyl-ether-4-O-5',
+                'dibenzodioxocin-4-O-beta/5-5',
             }:
                 if linkers[i - 1] == '1,2-diarylpropane-1,3-diol-1-beta':
                     raise ValueError(
@@ -295,7 +322,7 @@ class LigninBuilder(Builder):
                 second = self.load_monomer(self.recipe['monomer'][i + 2],
                                           monomer_id=next_id + 1, start_index=max(first) + 1)
                 incoming, added_count, consumed_steps = (first, second), 2, 2
-            elif linker == 'dibenzodioxocin-5-5/4-O-beta':
+            elif linker in {'dibenzodioxocin-5-5/4-O-beta', 'dibenzodioxocin-4-O-beta/5-5'}:
                 first = self.load_monomer(choice[0], monomer_id=next_id, start_index=max(chain) + 1)
                 second = self.load_monomer(choice[1], monomer_id=next_id + 1, start_index=max(first) + 1)
                 incoming, added_count = (first, second), 2
