@@ -20,6 +20,7 @@ class LigninBuilder(Builder):
     SUPPORTED_LINKERS = frozenset({
         'beta-O-4', 'phenylcoumaran-beta-5', 'resinol-beta-beta', '4-O-beta',
         'phenylcoumaran-5-beta',
+        'biphenyl-ether-4-O-5',
         'dibenzodioxocin-5-5/4-O-beta',
         'biphenyl-ether-5-O-4', 'spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-beta-1',
     })
@@ -51,6 +52,8 @@ class LigninBuilder(Builder):
             return ligninConnectionLogic.connect_4_O_beta(chain, monomer, chain_monomer_id)
         elif linker == 'biphenyl-ether-5-O-4':
             return ligninConnectionLogic.connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id)
+        elif linker == 'biphenyl-ether-4-O-5':
+            return ligninConnectionLogic.connect_biphenyl_ether_4_O_5(chain, monomer, chain_monomer_id)
         elif linker == 'beta-O-4':
             return ligninConnectionLogic.connect_beta_O_4(chain, monomer, chain_monomer_id)
         elif linker == 'phenylcoumaran-beta-5':
@@ -82,6 +85,13 @@ class LigninBuilder(Builder):
         chemical compatibility check.
         """
         return {
+            # Reverse diaryl ether consumes chain C5 and incoming O4.
+            ('biphenyl-ether-5-O-4', 'biphenyl-ether-4-O-5'): '5 position of the shared monomer is already occupied',
+            ('phenylcoumaran-5-beta', 'biphenyl-ether-4-O-5'): '5 position of the shared monomer is already occupied',
+            ('biphenyl-ether-4-O-5', 'beta-O-4'): 'O-4 position of the shared monomer is already occupied',
+            ('biphenyl-ether-4-O-5', 'phenylcoumaran-beta-5'): 'O-4 position of the shared monomer is already occupied',
+            ('biphenyl-ether-4-O-5', 'biphenyl-ether-5-O-4'): 'O-4 position of the shared monomer is already occupied',
+            ('biphenyl-ether-4-O-5', 'dibenzodioxocin-5-5/4-O-beta'): 'O-4 position of the shared monomer is already occupied',
             ('4-O-beta', 'dibenzodioxocin-5-5/4-O-beta'): 'O-4 position of the shared monomer is already occupied',
             ('biphenyl-ether-5-O-4', 'dibenzodioxocin-5-5/4-O-beta'): '5 position of the shared monomer is already occupied',
             ('dibenzodioxocin-5-5/4-O-beta', '4-O-beta'): 'beta position of the shared monomer is already occupied',
@@ -122,6 +132,7 @@ class LigninBuilder(Builder):
         """
         return {
             ('S', 'phenylcoumaran-beta-5'): 'S does not have a free 5 position',
+            ('S', 'biphenyl-ether-4-O-5'): 'S does not have a free 5 position',
         }
         
     def validate_recipe(self):
@@ -187,6 +198,7 @@ class LigninBuilder(Builder):
             # a cycle), so discarding it would remove existing lignin units.
             if linker == diol and i > 0 and linkers[i - 1] not in {
                 '4-O-beta', 'biphenyl-ether-5-O-4', 'phenylcoumaran-5-beta',
+                'biphenyl-ether-4-O-5',
             }:
                 raise ValueError(
                     f"Diarylpropane diol at linker index {i}: tail removal "

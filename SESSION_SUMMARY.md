@@ -1,28 +1,25 @@
 # Session summary
 
-Updated: 2026-12-01. Topic: remaining orientations and automatic-builder effort.
+Updated: 2026-12-02. Topic: reverse diaryl ether 4-O-5 placement implemented from user's docstring.
 
-## Agreed goals and completed work
+## Agreed goals and completed changes
 
-- User accepted `phenylcoumaran-5-beta` with direct placement following their five-step docstring. It replaces the earlier whole-chain movement/restoration approach. Existing unit supplies Ca/Cb; incoming H/G supplies C5/O4. Connector, exports, dispatch, recipe validation, linker inventory and documentation are implemented in commit `b24ef26`.
-- Both orientations share `_validate_phenylcoumaran_sites` and coordinate-independent `edit_phenylcoumaran_topology(beta_graph, phenol_graph, ...)`, checking unconsumed beta/C5/O4 sites before edits. Existing wrapper signatures remain available.
-- Both directions label the two new bonds `phenylcoumaran-beta-5`; `phenylcoumaran-5-beta` is the recipe's growth direction, not a separate motif category.
-- Direct placement follows the user's docstring, bending only the selected Ca--Cb--Cg group and moving the incoming monomer. Offset: **1.3 times chain C4--C5 length**. Existing ring/upstream coordinates stay exactly unchanged during placement; later UFF can move all atoms.
-- Recipe validation rejects incoming S and occupied-site combinations in both directions. Reverse phenylcoumaran leaves the new unit's beta side available but consumes its C5/O4. The diol can follow it because the removable tail is isolated.
+- User supplied the placement protocol and authorized implementation. `place_biphenyl_ether_4_O_5` now aligns ring normals, aims incoming C4->O4 toward chain C5, places incoming O4 one dictionary ether-bond length beyond chain C5 along chain C2->C5, and searches 20-degree twists for the least-clashing seed (stopping at zero overlap). Chain coordinates and incoming internal distances remain unchanged before UFF.
+- C2 is opposite C5, so C2->C5 defines the outward attachment axis without the removed H5. Initial C5--O4--C4 is near-linear; actual UFF-relaxed dimers bend to approximately 124.5–125.4 degrees across all six allowed type pairs. This is an initial model geometry, not a prescribed equilibrium angle.
+- Surrounding implementation from earlier this session: reverse connector, exports, dispatch, inventory, recipe compatibility and documentation. Chain H/G supplies C5-H; incoming H/G/S supplies phenolic O4-H. Both directions remove those two hydrogens through shared coordinate-independent topology editing and label the new bond `biphenyl-ether-5-O-4` (same motif).
+- Reverse ether consumes incoming O4; incoming C5 (H/G) and beta remain available. Recipe rules reject occupied sites and chain S, and allow diol continuation because attachment through the ring leaves the tail isolated.
+- `AGENTS.md` records the established docstring convention, using the writing-for-agents skill: connector scaffold/bond bullets, ordered placement bullets, and participant-specific topology changes. New docstrings follow it; user's placement bullets are preserved.
+- Previous accepted reverse phenylcoumaran `5-beta` is in commit `b24ef26`: direct placement bends selected Ca--Cb--Cg only, with offset 1.3 times chain C4--C5 length and fixed upstream/ring coordinates before UFF.
 
 ## Verification and workspace
 
-- Editable `.[test,builder]` environment: `/tmp/makrolyzer-warning-check/bin/python`. Always run pytest from `polymer_analysis/`.
-- `test_Phenylcoumaran.py` has 37 cases covering both directions/type pairs, chemistry, relaxed geometry, exact fixed-chain coordinates, placement protocol, both face selections, continued growth, invalid recipes and CLI output.
-- Latest focused verification: **43 passed in 4.86 s** (`test_Phenylcoumaran.py`, `test_Beta5Placement.py`), runtime warnings as errors. Previous full suite before direct placement: **581 passed in 44.62 s**. `git diff --check` passes.
-- HEAD is now `b24ef26` (user commit); tracked tree was clean before this summary update. Leave unrelated untracked recipe JSONs, `lignin.xyz` and `test.py` untouched. Lowercase conda `makro` imports older code. This readiness discussion involved read-only code inspection; no new tests or implementation.
+- Editable `.[test,builder]` environment: `/tmp/makrolyzer-warning-check/bin/python`; run pytest from `polymer_analysis/`.
+- Focused ether tests: **65 passed in 5.95 s**, runtime warnings as errors. Cover all provider types, topology, arbitrary input orientations, exact attachment axis/distance, rigid incoming placement, fixed chain, relaxed chemistry/geometry, valid growth, invalid recipes and CLI output. Full suite including relaxed ether-angle checks: **625 passed in 38.89 s**. `git diff --check` passes.
+- Follow-up: `_linkers.txt` is a packaged, manually maintained inventory; no runtime reader was found. Validation uses `LigninBuilder.SUPPORTED_LINKERS`. Added missing `4-O-beta`; its connector already existed. Inventory still has legacy `5-5 / 4-O-beta` spelling rather than the canonical dibenzodioxocin recipe name.
+- Uncommitted changes; preserve unrelated untracked recipe JSONs, `lignin.xyz` and `test.py`.
 
-## Remaining work and references
+## Next task and references
 
-Resinol beta-beta needs no separate reverse connector; its roles are equivalent and placement is already direct. User asks whether the four remaining linkers complete the foundation for automatic generation. Four remaining motifs to assess: reverse biphenyl ether 5-O-4, reverse acyclic beta-1 diol (tail safeguards), spirodienone (beta-O-4 precursor/possible incoming fragment), and dibenzodioxocin (three participant roles). These do not necessarily imply four simple mirrored connectors. Suggested next: biphenyl ether 4-O-5; no further implementation authorized yet.
+Next: user review of 4-O-5. Remaining orientation/motif work: reverse acyclic beta-1 diol (tail safeguards), spirodienone and dibenzodioxocin provider roles. Automatic generation remains proposed: arbitrary-site selection, compatibility, branching and ensemble fitting/reporting. Statistical tolerances and advertised standalone `5-5` remain unresolved.
 
-After the chosen orientations are tested, implement automatic eligible-site selection on any existing unit (current recipe growth always selects the last unit), state-based compatibility checks, branching/statistical definitions, ensemble allocation/fitting and requested-versus-achieved reporting. Dispersity, composition, linkage ratios, branching, strand and unit counts are intended inputs. Targets' feasibility/tolerances remain unresolved. Standalone `5-5` is still advertised but has no dispatch implementation; decide whether it belongs in the selected set. Fragment coupling and editable persistence remain future work.
-
-Effort assessment (qualitative, not a schedule): basic random generation should be smaller than all placement work; branching requires arbitrary-site orchestration; reliable simultaneous statistical fitting is comparable or larger. Recommend incremental implementation: counts/composition first, then branching, then dispersity and joint fitting. No automatic-builder code implemented.
-
-[Historical proposal](.scratch/lignin-builder/spec.md) (implementation-status sections partly outdated); [glossary](GLOSSARY.md); [beta-1 notes/sources](.scratch/lignin-builder/beta-1-nomenclature.md) (precursor/diol qualifications); [linker references](docs/source/builders/linker-references.rst); [drawing instructions](docs/source/builders/linkerVisualization/README.rst). [Ralph et al., Figure 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9): dibenzodioxocin connectivity.
+[Historical proposal](.scratch/lignin-builder/spec.md) (partly outdated); [glossary](GLOSSARY.md); [beta-1 notes/sources](.scratch/lignin-builder/beta-1-nomenclature.md); [linker references](docs/source/builders/linker-references.rst); [drawing instructions](docs/source/builders/linkerVisualization/README.rst); [Ralph et al., Figure 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9) (dibenzodioxocin connectivity).

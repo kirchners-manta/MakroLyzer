@@ -28,6 +28,7 @@ from .diarylpropane_diol_beta_1 import (
     connect_diarylpropane_diol_beta_1,
 )
 from .biphenyl_ether_5_O_4 import (
+    connect_biphenyl_ether_4_O_5,
     connect_biphenyl_ether_5_O_4,
 )
 from .dibenzodioxocin_5_5_4_O_beta import (
@@ -43,5 +44,6 @@ __all__ = [
     'connect_spirodienone_beta_1',
     'connect_diarylpropane_diol_beta_1',
     'connect_biphenyl_ether_5_O_4',
+    'connect_biphenyl_ether_4_O_5',
     'connect_dibenzodioxocin_5_5_4_O_beta',
 ]

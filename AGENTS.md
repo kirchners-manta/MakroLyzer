@@ -44,6 +44,24 @@
 - Match the surrounding Python style. The existing pre-commit
   configuration is `polymer_analysis/pre-commit-config.yaml`.
 
+### Lignin connector docstrings
+
+When adding or editing functions in `ligninConnectionLogic/`, use the
+following structure, as in `phenylcoumaran_beta_5.py`:
+
+- `connect_*`: start with `scaffold:` and a bullet for each new interunit
+  bond, using atom variable names (for example, `chain_C5 -- monomer_O4`).
+  Follow with a short description of finding atoms, placement, topology
+  edits and returning the combined graph on copies of the inputs.
+- `place_*`: use bullets describing the geometric steps in execution
+  order, including axes, distances and candidate selection where applicable.
+  For an unfinished placement hook, state that instructions are pending;
+  add the geometric steps when they are agreed.
+- `edit_*_topology`: start with one line per participant (`chain:`,
+  `monomer:`, or provider-role graph names for shared helpers), listing
+  removed/added atoms and changed bond orders. Follow with any necessary
+  validation or preservation notes. These functions edit graphs in place.
+
 ## Architecture
 
 - `polymer_analysis/src/MakroLyzer/MakroLyzer.py` dispatches CLI work
