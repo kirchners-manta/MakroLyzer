@@ -72,6 +72,13 @@ following structure, as in `phenylcoumaran_beta_5.py`:
   base classes and registries in the corresponding module directories.
 - User documentation is Sphinx/reStructuredText under `docs/source/`.
 
+### Automatic lignin builder
+
+Before changing coordinate-independent lignin growth/search, ensemble targets,
+or branched-plan replay, read
+[the agreed implementation plan](.scratch/lignin-builder/automatic-builder-plan.md).
+Its implementation steps are pending; check the source for completed behavior.
+
 ## Agent skills
 
 ### Issue tracker

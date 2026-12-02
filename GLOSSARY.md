@@ -40,6 +40,15 @@ A collection of lignin molecules representing a sample's distribution of molecul
 **Lignin strand**:
 A single connected lignin molecule, which may be branched. Its branch arms are parts of the same strand rather than additional strands.
 
+**Lignin topology**:
+The atom connectivity and bond orders of a lignin structure, including its **Interunit linkages** and **Structural motifs**, independently of its three-dimensional coordinates.
+
+**Main head**:
+The **Lignin unit** designated as the main continuation point of a **Lignin strand**. Each strand has one main head, which is preserved when a branch is created or extended.
+
+**Branch head**:
+A **Lignin unit** designated as the continuation point of a branch within a **Lignin strand**. A strand can have zero or more branch heads, each advancing independently of its **Main head** and other branch heads.
+
 **Total lignin-unit count**:
 The number of monolignol-derived units across all strands in an ensemble, counting each unit once, including units belonging to composite motifs.
 
