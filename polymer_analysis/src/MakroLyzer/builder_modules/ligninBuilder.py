@@ -1,11 +1,14 @@
 from MakroLyzer.builder_modules.BuilderBase import Builder
 from MakroLyzer.builder_modules import globalHelpers, ligninConnectionLogic
-from MakroLyzer.builder_modules.template_io import load_template_graph
-from pathlib import Path
+from MakroLyzer.builder_modules.template_io import LIGNIN_MONOMERS, load_lignin_monomer
+from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
+from MakroLyzer.builder_modules.ligninPlan import matching_atoms
+from copy import deepcopy
+from dataclasses import asdict
 
 class LigninBuilder(Builder):
     """
-    Builds a lignin strand corresponding to the users given sequence of monomers and likages.
+    Builds one lignin strand from a legacy linear recipe or a saved branched plan.
     Inherits from Builder.
     """
     
@@ -16,28 +19,12 @@ class LigninBuilder(Builder):
         self.max_iterations = max_iterations
         self.recipe = globalHelpers.read_recipe(recipe_file) # globally for all builders
         
-    SUPPORTED_MONOMERS = frozenset({'H', 'G', 'S'})
-    SUPPORTED_LINKERS = frozenset({
-        'beta-O-4', 'phenylcoumaran-beta-5', 'resinol-beta-beta', '4-O-beta',
-        'phenylcoumaran-5-beta',
-        'biphenyl-ether-4-O-5',
-        '1,2-diarylpropane-1,3-diol-1-beta',
-        'spirodienone-1-beta',
-        'dibenzodioxocin-5-5/4-O-beta',
-        'dibenzodioxocin-4-O-beta/5-5',
-        'biphenyl-ether-5-O-4', 'spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-beta-1',
-    })
+    SUPPORTED_MONOMERS = frozenset(LIGNIN_MONOMERS)
+    SUPPORTED_LINKERS = frozenset(ligninConnectionLogic.LINKAGE_OPERATIONS)
 
     def load_monomer(self, monomer, monomer_id=0, start_index=0):
         """Load an H, G, or S template with explicit bonds and fresh node data."""
-        if not isinstance(monomer, str) or monomer not in self.SUPPORTED_MONOMERS:
-            raise ValueError(f"Unsupported monomer: {monomer!r}.")
-        directory = Path(__file__).resolve().parent / 'buildingBlocks' / 'lignin'
-        return load_template_graph(
-            directory / f'{monomer}-topo.xyz', directory / 'bonding-info.txt',
-            monomer_type=monomer, monomer_id=monomer_id, start_index=start_index,
-            allowed_elements={'C', 'H', 'O'}, skip_missing_bonds=True,
-        )
+        return load_lignin_monomer(monomer, monomer_id=monomer_id, start_index=start_index)
 
     def _connect_monomers(self, chain, linker, monomer, *, chain_monomer_id):
         """Dispatch a linkage, returning a new graph without editing inputs.
@@ -48,51 +35,10 @@ class LigninBuilder(Builder):
         Its reverse direction instead takes the (O4 partner A, new head B) pair.
         For reverse spirodienone, it is the (C1 unit, following O4 partner) pair.
         """
-        if linker == 'dibenzodioxocin-5-5/4-O-beta':
-            return ligninConnectionLogic.connect_dibenzodioxocin_5_5_4_O_beta(
-                chain, monomer[0], monomer[1], chain_monomer_id,
-                max_iterations=self.max_iterations,
-            )
-        elif linker == 'dibenzodioxocin-4-O-beta/5-5':
-            return ligninConnectionLogic.connect_dibenzodioxocin_4_O_beta_5_5(
-                chain, monomer[0], monomer[1], chain_monomer_id,
-                max_iterations=self.max_iterations,
-            )
-        elif linker == '4-O-beta':
-            return ligninConnectionLogic.connect_4_O_beta(chain, monomer, chain_monomer_id)
-        elif linker == 'biphenyl-ether-5-O-4':
-            return ligninConnectionLogic.connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id)
-        elif linker == 'biphenyl-ether-4-O-5':
-            return ligninConnectionLogic.connect_biphenyl_ether_4_O_5(chain, monomer, chain_monomer_id)
-        elif linker == 'beta-O-4':
-            return ligninConnectionLogic.connect_beta_O_4(chain, monomer, chain_monomer_id)
-        elif linker == 'phenylcoumaran-beta-5':
-            return ligninConnectionLogic.connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id)
-        elif linker == 'phenylcoumaran-5-beta':
-            return ligninConnectionLogic.connect_phenylcoumaran_5_beta(chain, monomer, chain_monomer_id)
-        elif linker == 'resinol-beta-beta':
-            return ligninConnectionLogic.connect_resinol_beta_beta(
-                chain, monomer, chain_monomer_id, max_iterations=self.max_iterations,
-            )
-        elif linker == '1,2-diarylpropane-1,3-diol-beta-1':
-            return ligninConnectionLogic.connect_diarylpropane_diol_beta_1(
-                chain, monomer, chain_monomer_id,
-            )
-        elif linker == '1,2-diarylpropane-1,3-diol-1-beta':
-            return ligninConnectionLogic.connect_diarylpropane_diol_1_beta(
-                chain, monomer, chain_monomer_id,
-            )
-        elif linker == 'spirodienone-beta-1':
-            return ligninConnectionLogic.connect_spirodienone_beta_1(
-                chain, monomer, chain_monomer_id, max_iterations=self.max_iterations,
-            )
-        elif linker == 'spirodienone-1-beta':
-            return ligninConnectionLogic.connect_spirodienone_1_beta(
-                chain, monomer[0], monomer[1], chain_monomer_id,
-                max_iterations=self.max_iterations,
-            )
-        else:
-            raise NotImplementedError(f"Linkage {linker!r} is not implemented yet.")
+        return ligninConnectionLogic.apply_linkage(
+            chain, linker, monomer, chain_monomer_id=chain_monomer_id,
+            max_iterations=self.max_iterations,
+        )
 
     @staticmethod
     def _forbidden_linker_pairs():
@@ -189,9 +135,15 @@ class LigninBuilder(Builder):
         }
         
     def validate_recipe(self):
-        """Validate a linear recipe, raising ValueError for invalid input."""
+        """Validate a native branched plan or legacy linear recipe before geometry."""
         if not isinstance(self.recipe, dict):
             raise ValueError("Recipe must be a dictionary.")
+
+        if 'mode' in self.recipe or 'schema_version' in self.recipe:
+            # Native plans validate actual graph prerequisites and explicit targets,
+            # rather than the legacy recipe's adjacent-linker exclusions.
+            LigninStrand.from_dict(self.recipe)
+            return
 
         for key in ('monomer', 'linker'):
             if key not in self.recipe:
@@ -299,57 +251,107 @@ class LigninBuilder(Builder):
                 )
         
     def build_structure(self):
+        """Replay a saved branched plan or normalized legacy recipe into 3D.
+
+        Incoming roles and target unit IDs are explicit for every replay step.
+        Native plans are checked against the theoretical graph before and after
+        relaxation, and retain saved atom IDs, paths and motif metadata.
         """
-        1) Load first monomer and call it chain
-        2) For each linker and incoming-monomer entry:
-            - load one monomer, or the dibenzodioxocin pair
-            - reverse spirodienone consumes its following 4-O-beta step too
-            - connect to the active monomer via the linker
-            - energy optimization        
+        native = 'mode' in self.recipe or 'schema_version' in self.recipe
+        if native:
+            strand = LigninStrand.from_dict(self.recipe)
+            steps = [asdict(step) for step in strand.history]
+            chain = self._replay_steps(strand.seed, steps, verify=True)
+            theoretical = strand.graph
+            mapping = matching_atoms(theoretical, chain)
+            if not chain.graph['uff_optimization']['converged']:
+                raise RuntimeError(
+                    'Lignin plan replay did not converge; the saved theoretical plan is unchanged.'
+                )
+            # Copy coordinates onto the original topology. This preserves all
+            # saved atom IDs and annotations even if replay allocated new OH
+            # atoms differently after a tail removal or precursor completion.
+            for node, actual in mapping.items():
+                theoretical.nodes[node].update(
+                    (key, chain.nodes[actual][key]) for key in ('x', 'y', 'z')
+                )
+            theoretical.graph['uff_optimization'] = deepcopy(chain.graph['uff_optimization'])
+            theoretical.graph['lignin_plan'] = strand.to_dict()
+            theoretical.graph['lignin_replay'] = {'topology_verified': True}
+            return theoretical
+
+        return self._replay_steps((0, self.recipe['monomer'][0]), self._linear_steps())
+
+    def _linear_steps(self):
+        """Adapt legacy entries into explicit targets and ordered incoming IDs.
+
+        Composite entry counts differ from actual monomer counts. Reverse
+        spirodienone consumes its following ether entry as part of one complete
+        operation, so a partially closed core never reaches relaxation.
         """
-        
-        chain = self.load_monomer(self.recipe["monomer"][0])
-        active_id, next_id = 0, 1
-        i = 0
-        while i < len(self.recipe["linker"]):
-            linker = self.recipe['linker'][i]
-            consumed_steps = 1
-            choice = self.recipe["monomer"][i + 1]
+        active_id, next_id, index = 0, 1, 0
+        while index < len(self.recipe['linker']):
+            linker = self.recipe['linker'][index]
+            choice = self.recipe['monomer'][index + 1]
+            consumed = 1
             if linker == 'spirodienone-1-beta':
-                # Prepare and close both entries together, so no incomplete
-                # core reaches UFF and the alpha oxygen is created only once.
-                first = self.load_monomer(choice, monomer_id=next_id, start_index=max(chain) + 1)
-                second = self.load_monomer(self.recipe['monomer'][i + 2],
-                                          monomer_id=next_id + 1, start_index=max(first) + 1)
-                incoming, added_count, consumed_steps = (first, second), 2, 2
+                kinds = (choice, self.recipe['monomer'][index + 2])
+                consumed = 2
             elif linker in {'dibenzodioxocin-5-5/4-O-beta', 'dibenzodioxocin-4-O-beta/5-5'}:
-                first = self.load_monomer(choice[0], monomer_id=next_id, start_index=max(chain) + 1)
-                second = self.load_monomer(choice[1], monomer_id=next_id + 1, start_index=max(first) + 1)
-                incoming, added_count = (first, second), 2
+                kinds = tuple(choice)
             else:
-                incoming = self.load_monomer(choice, monomer_id=next_id, start_index=max(chain) + 1)
-                added_count = 1
-            chain = self._connect_monomers(chain, linker, incoming, chain_monomer_id=active_id)
-            # Growth continues on the last added unit. Identity counts actual
-            # units, independently of recipe-step index or paired steps.
-            active_id = next_id + added_count - 1
-            next_id += added_count
+                kinds = (choice,)
+            incoming = tuple(zip(range(next_id, next_id + len(kinds)), kinds))
+            yield {'linker': linker, 'target_id': active_id, 'incoming': incoming}
+            active_id = next_id + len(kinds) - 1
+            next_id += len(kinds)
+            index += consumed
+
+    def _replay_steps(self, seed, steps, *, verify=False):
+        """Build normalized operations using existing placement and UFF logic.
+
+        Native replay additionally checks each complete product before UFF and
+        checks chemistry again after relaxation. Legacy calls retain their
+        existing single-graph return and energy-selection behavior.
+        """
+        chain = self.load_monomer(seed[1], monomer_id=seed[0])
+        check = LigninStrand(seed[1], monomer_id=seed[0]) if verify else None
+        count = 0
+        for step in steps:
+            incoming, next_atom = [], max(chain) + 1
+            for identity, kind in step['incoming']:
+                graph = self.load_monomer(kind, monomer_id=identity, start_index=next_atom)
+                incoming.append(graph)
+                next_atom = max(graph) + 1
+            monomer = incoming[0] if len(incoming) == 1 else tuple(incoming)
+            chain = self._connect_monomers(chain, step['linker'], monomer,
+                                           chain_monomer_id=step['target_id'])
+            if verify:
+                check.add(step['linker'], tuple(kind for _, kind in step['incoming']),
+                          target_id=step['target_id'], start_branch=step['start_branch'])
+                matching_atoms(check.graph, chain)
             chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
-            i += consumed_steps
+            if verify:
+                matching_atoms(check.graph, chain)
+            count += 1
 
-        # If only one monomer is given, optimize it
-        if not self.recipe["linker"]:
-            return globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
+        if count == 0:
+            chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
+            if verify:
+                matching_atoms(check.graph, chain)
+            return chain
 
-        # Retry relaxation of the completed structure, retaining the previous
-        # geometry if the new run (which adds small coordinate noise) is worse.
-        previous_energy = chain.graph['uff_optimization']['final_energy']
+        # Keep the existing final relaxation retry. Native plans prefer a
+        # converged geometry, then lower energy; legacy selection is unchanged.
         relaxed = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
-        if relaxed.graph['uff_optimization']['final_energy'] < previous_energy:
-            return relaxed
-        
-        return chain
-    
+        if verify:
+            matching_atoms(check.graph, relaxed)
+        previous = chain.graph['uff_optimization']
+        latest = relaxed.graph['uff_optimization']
+        if verify and latest['converged'] != previous['converged']:
+            return relaxed if latest['converged'] else chain
+        return relaxed if latest['final_energy'] < previous['final_energy'] else chain
+
     def render_output(self, data):
         """Write the built lignin graph as XYZ and return the output path."""
         if self.output_handler is None:

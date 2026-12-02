@@ -37,8 +37,11 @@ from .dibenzodioxocin_5_5_4_O_beta import (
     connect_dibenzodioxocin_4_O_beta_5_5,
     connect_dibenzodioxocin_5_5_4_O_beta,
 )
+from .operations import LINKAGE_OPERATIONS, apply_linkage
 
 __all__ = [
+    'LINKAGE_OPERATIONS',
+    'apply_linkage',
     'connect_4_O_beta',
     'connect_beta_O_4',
     'connect_phenylcoumaran_5_beta',

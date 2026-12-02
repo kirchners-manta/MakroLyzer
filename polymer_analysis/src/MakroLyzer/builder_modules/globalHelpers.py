@@ -32,31 +32,25 @@ def read_recipe(recipe_file):
     return recipe
 
 
-def optimize_structure(graph, max_iterations=1500):
-    """Return a UFF-relaxed graph copy, retaining IDs, attributes and bonds.
+def molecule_from_graph(graph):
+    """Return a sanitized, closed-shell RDKit molecule from explicit bonds.
 
-    Requires RDKit and explicit hydrogens. Small reproducible coordinate noise
-    breaks exactly linear initial angles. Store convergence and energies in
-    graph.graph['uff_optimization']; energies are in kcal/mol. If the iteration
-    limit is reached, warn and return the latest geometry.
+    Atoms follow graph iteration order, with all hydrogens explicit. Neither
+    coordinates nor force-field parameters are needed. This is the shared
+    chemical validation boundary for theoretical and coordinate builders;
+    the graph and its original Kekule bond orders are left unchanged.
     """
-    import warnings
-    import numpy as np
     from rdkit import Chem
-    from rdkit.Chem import AllChem
 
-    if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations <= 0:
-        raise ValueError("max_iterations must be a positive integer.")
     nodes = list(graph)
     if not nodes:
-        raise ValueError("Cannot optimize an empty graph.")
+        raise ValueError("Cannot validate an empty molecular graph.")
     # Graph IDs may contain gaps after atom deletion. RDKit instead numbers
     # atoms consecutively from 0; this mapping connects the two representations.
     # The same node order is used later to copy coordinates back correctly.
     indices = {node: index for index, node in enumerate(nodes)}
     # RWMol is an editable RDKit molecule: first populate atoms, then bonds.
     molecule = Chem.RWMol()
-    positions = []
     for node in nodes:
         data = graph.nodes[node]
         atom = Chem.Atom(data['element'])
@@ -64,7 +58,6 @@ def optimize_structure(graph, max_iterations=1500):
         # Use a stored formal charge, or neutral atoms when none is specified.
         atom.SetFormalCharge(int(data.get('formal_charge', 0)))
         molecule.AddAtom(atom)
-        positions.append([data[key] for key in ('x', 'y', 'z')])
     # Transfer explicit connectivity; never infer bonds from atom distances.
     # left/right are the two graph node IDs at the ends of each bond.
     bond_types = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}
@@ -81,11 +74,35 @@ def optimize_structure(graph, max_iterations=1500):
     # valence can be interpreted as a radical, so reject it before optimization.
     if any(atom.GetNumRadicalElectrons() for atom in molecule.GetAtoms()):
         raise ValueError("Expected a closed-shell structure; check atom valences.")
+    return molecule
+
+
+def optimize_structure(graph, max_iterations=1500):
+    """Return a UFF-relaxed graph copy, retaining IDs, attributes and bonds.
+
+    Requires RDKit and explicit hydrogens. Small reproducible coordinate noise
+    breaks exactly linear initial angles. Store convergence and energies in
+    graph.graph['uff_optimization']; energies are in kcal/mol. If the iteration
+    limit is reached, warn and return the latest geometry.
+    """
+    import warnings
+    import numpy as np
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations <= 0:
+        raise ValueError("max_iterations must be a positive integer.")
+    if not graph:
+        raise ValueError("Cannot optimize an empty graph.")
+    nodes = list(graph)
+    molecule = molecule_from_graph(graph)
     # UFF needs parameters for every atom type, not just an element name.
     if not AllChem.UFFHasAllMoleculeParams(molecule):
         raise ValueError("UFF parameters are unavailable for one or more atoms.")
 
-    positions = np.asarray(positions, dtype=float)
+    positions = np.asarray([
+        [graph.nodes[node][key] for key in ('x', 'y', 'z')] for node in nodes
+    ], dtype=float)
     if not np.isfinite(positions).all():
         raise ValueError("Optimization requires finite coordinates.")
     # Add tiny displacements so exactly linear angles can bend. Keep the

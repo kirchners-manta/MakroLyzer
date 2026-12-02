@@ -12,16 +12,19 @@ from MakroLyzer.builder_modules.ligninHelpers import (
     alignment_rotation,
     clash_score,
     ring_normal,
+    unit_vector,
 )
 
 
-def connect_4_O_beta(chain, monomer, chain_monomer_id):
+def connect_4_O_beta(chain, monomer, chain_monomer_id, *, place=True):
     """
     scaffold:
     - chain_Cb -- monomer_O4.
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
 
     if set(chain).intersection(monomer):
@@ -42,8 +45,9 @@ def connect_4_O_beta(chain, monomer, chain_monomer_id):
     monomer_O4 = _find_attachment_atom(monomer, 'O_4', incoming_id)
 
     # Place new monomer at the correct position near the existing chain
-    place_4_O_beta(chain, monomer, chain_Cb, monomer_O4)
-    edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4)
+    if place:
+        place_4_O_beta(chain, monomer, chain_Cb, monomer_O4)
+    edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4, seed_coordinates=place)
 
     # Add nodes and edges from the incomming monomer to the chain
     result = chain.copy()
@@ -148,11 +152,14 @@ def place_4_O_beta(chain, monomer, chain_Cb, monomer_O4):
         )
 
 
-def edit_beta_ether_topology(beta_graph, phenol_graph, beta_Cb, phenol_O4):
+def edit_beta_ether_topology(beta_graph, phenol_graph, beta_Cb, phenol_O4,
+                             *, seed_coordinates=True):
     """
     beta_graph: reduce beta_Ca--beta_Cb to single; add beta_Ca--beta_Oa--beta_HOa.
     phenol_graph: remove phenol_HO4.
-    Seed the new OH along phenol_O4->beta_Cb; retain the original carbon hydrogens.
+    Retain the original carbon hydrogens. With seed_coordinates=False, create
+    atoms and bonds without reading or writing coordinates. Otherwise seed the
+    new OH along phenol_O4->beta_Cb for the existing placement workflows.
     """
     # Restrict alpha-side edits to the same monomer as the selected beta carbon.
     monomer_id = beta_graph.nodes[beta_Cb]['monomer_id']
@@ -169,24 +176,10 @@ def edit_beta_ether_topology(beta_graph, phenol_graph, beta_Cb, phenol_O4):
     ):
         raise ValueError("Expected a C_a--C_b double bond before beta-ether edits.")
 
-    # Get coordinates for OH, which will be added to alpha carbon of the beta-side monomer
+    # Allocate beyond both participants, including atoms later removed.
     beta_Oa = max(max(beta_graph.nodes), max(phenol_graph.nodes)) + 1
     beta_HOa = beta_Oa + 1
     monomer_type = beta_graph.nodes[beta_Ca]['monomer_type']
-    beta_Ca_position = _coordinates(beta_graph, beta_Ca)
-    # Keep H_a in place and point OH away from the O_4 side.
-    hydroxyl_direction = (
-        _coordinates(beta_graph, beta_Cb) - _coordinates(phenol_graph, phenol_O4)
-    )
-    direction_length = np.linalg.norm(hydroxyl_direction)
-    if direction_length < 1e-10:
-        raise ValueError("Cannot place hydroxyl: C_b and O_4 coordinates coincide.")
-    hydroxyl_direction /= direction_length
-    bond_distances = dictionaries.dictBondDistances()
-    carbon_oxygen_distance = bond_distances[('C-O', 'alcohol')]
-    oxygen_hydrogen_distance = bond_distances[('O-H', 'alcohol')]
-    beta_Oa_position = beta_Ca_position + carbon_oxygen_distance * hydroxyl_direction
-    beta_HOa_position = beta_Oa_position + oxygen_hydrogen_distance * hydroxyl_direction
 
     # Adjust bond order between alpha and beta carbons of the beta-side monomer
     beta_graph.edges[beta_Ca, beta_Cb]['bond_order'] = 1
@@ -195,44 +188,67 @@ def edit_beta_ether_topology(beta_graph, phenol_graph, beta_Cb, phenol_O4):
     phenol_graph.remove_node(phenol_HO4)
 
     # Add OH nodes and edges to the beta-side monomer
-    for node, label, element, position in (
-        (beta_Oa, 'O_a', 'O', beta_Oa_position),
-        (beta_HOa, 'H_Oa', 'H', beta_HOa_position),
+    for node, label, element in (
+        (beta_Oa, 'O_a', 'O'),
+        (beta_HOa, 'H_Oa', 'H'),
     ):
         beta_graph.add_node(
             node, index=node, element=element, atom_label=label,
             template_label=label, monomer_id=monomer_id,
             monomer_type=monomer_type,
-            x=float(position[0]), y=float(position[1]), z=float(position[2]),
         )
     # Form the alpha hydroxyl group: C_a - O_a - H_Oa.
     beta_graph.add_edge(beta_Ca, beta_Oa, bond_order=1)
     beta_graph.add_edge(beta_Oa, beta_HOa, bond_order=1)
+    if seed_coordinates:
+        direction = _coordinates(beta_graph, beta_Cb) - _coordinates(phenol_graph, phenol_O4)
+        seed_alpha_hydroxyl(beta_graph, beta_Ca, direction)
     for node, degree in beta_graph.degree():
         beta_graph.nodes[node]['degree'] = degree
     for node, degree in phenol_graph.degree():
         phenol_graph.nodes[node]['degree'] = degree
 
 
-def edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4):
+def seed_alpha_hydroxyl(graph, unit_Ca, direction):
+    """Seed an existing alpha OH along direction at alcohol lengths in angstroms.
+
+    The chemical editor has already added O_a and H_Oa. Only their coordinates
+    are changed; this geometry helper is never needed for theoretical growth.
+    """
+    identity = graph.nodes[unit_Ca]['monomer_id']
+    unit_Oa = _find_attachment_atom(graph, 'O_a', identity)
+    unit_HOa = _find_attachment_atom(graph, 'H_Oa', identity)
+    direction = unit_vector(direction)
+    distances = dictionaries.dictBondDistances()
+    oxygen = _coordinates(graph, unit_Ca) + distances[('C-O', 'alcohol')] * direction
+    hydrogen = oxygen + distances[('O-H', 'alcohol')] * direction
+    for node, position in ((unit_Oa, oxygen), (unit_HOa, hydrogen)):
+        graph.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
+
+
+def edit_4_O_beta_topology(chain, monomer, chain_Cb, monomer_O4, *, seed_coordinates=True):
     """
     chain: reduce chain_Ca--chain_Cb to single; add chain_Ca--chain_Oa--chain_HOa.
     monomer: remove monomer_HO4.
+    Set seed_coordinates=False for coordinate-independent edits.
     """
     edit_beta_ether_topology(
         beta_graph=chain, phenol_graph=monomer,
         beta_Cb=chain_Cb, phenol_O4=monomer_O4,
+        seed_coordinates=seed_coordinates,
     )
 
 #-----------------------------------------------------------------------------------------
 
-def connect_beta_O_4(chain, monomer, chain_monomer_id):
+def connect_beta_O_4(chain, monomer, chain_monomer_id, *, place=True):
     """
     scaffold:
     - chain_O4 -- monomer_Cb.
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
 
     if set(chain).intersection(monomer):
@@ -253,8 +269,9 @@ def connect_beta_O_4(chain, monomer, chain_monomer_id):
     monomer_Cb = _find_attachment_atom(monomer, 'C_b', incoming_id)
 
     # Place new monomer at the correct position near the existing chain
-    place_beta_O_4(chain, monomer, monomer_Cb, chain_O4)
-    edit_beta_O_4_topology(chain, monomer, monomer_Cb, chain_O4)
+    if place:
+        place_beta_O_4(chain, monomer, monomer_Cb, chain_O4)
+    edit_beta_O_4_topology(chain, monomer, monomer_Cb, chain_O4, seed_coordinates=place)
 
     # Add nodes and edges from the incomming monomer to the chain
     result = chain.copy()
@@ -357,12 +374,14 @@ def place_beta_O_4(chain, monomer, monomer_Cb, chain_O4):
         )
 
 
-def edit_beta_O_4_topology(chain, monomer, monomer_Cb, chain_O4):
+def edit_beta_O_4_topology(chain, monomer, monomer_Cb, chain_O4, *, seed_coordinates=True):
     """
     chain: remove chain_HO4.
     monomer: reduce monomer_Ca--monomer_Cb to single; add monomer_Ca--monomer_Oa--monomer_HOa.
+    Set seed_coordinates=False for coordinate-independent edits.
     """
     edit_beta_ether_topology(
         beta_graph=monomer, phenol_graph=chain,
         beta_Cb=monomer_Cb, phenol_O4=chain_O4,
+        seed_coordinates=seed_coordinates,
     )

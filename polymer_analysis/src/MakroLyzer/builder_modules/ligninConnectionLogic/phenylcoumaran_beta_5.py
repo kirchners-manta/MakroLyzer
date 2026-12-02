@@ -18,7 +18,7 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 )
 
 
-def connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id):
+def connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id, *, place=True):
     """
     scaffold:
     - chain_C5 -- monomer_Cb.
@@ -26,6 +26,8 @@ def connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id):
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -51,7 +53,8 @@ def connect_phenylcoumaran_beta_5(chain, monomer, chain_monomer_id):
     _validate_phenylcoumaran_sites(monomer, chain, monomer_Ca, monomer_Cb, chain_C5)
 
     # Place new monomer at the correct position near the existing chain
-    place_phenylcoumaran_beta_5(chain, monomer, chain_C5, chain_O4, monomer_Ca, monomer_Cb)
+    if place:
+        place_phenylcoumaran_beta_5(chain, monomer, chain_C5, chain_O4, monomer_Ca, monomer_Cb)
     edit_phenylcoumaran_beta_5_topology(chain, monomer, chain_C5, monomer_Ca, monomer_Cb)
 
     # Add nodes and edges from the incomming monomer to the chain
@@ -267,7 +270,7 @@ def edit_phenylcoumaran_beta_5_topology(chain, monomer, chain_C5, monomer_Ca, mo
 
 #-----------------------------------------------------------------------------------------
 
-def connect_phenylcoumaran_5_beta(chain, monomer, chain_monomer_id):
+def connect_phenylcoumaran_5_beta(chain, monomer, chain_monomer_id, *, place=True):
     """
     scaffold:
     - chain_Cb -- monomer_C5.
@@ -275,6 +278,8 @@ def connect_phenylcoumaran_5_beta(chain, monomer, chain_monomer_id):
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -292,7 +297,8 @@ def connect_phenylcoumaran_5_beta(chain, monomer, chain_monomer_id):
     monomer_O4 = _find_attachment_atom(monomer, 'O_4', incoming_id)
     _validate_phenylcoumaran_sites(chain, monomer, chain_Ca, chain_Cb, monomer_C5)
 
-    place_phenylcoumaran_5_beta(chain, monomer, chain_Ca, chain_Cb, monomer_C5, monomer_O4)
+    if place:
+        place_phenylcoumaran_5_beta(chain, monomer, chain_Ca, chain_Cb, monomer_C5, monomer_O4)
     edit_phenylcoumaran_5_beta_topology(chain, monomer, chain_Ca, chain_Cb, monomer_C5)
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))

@@ -6,6 +6,7 @@ import numpy as np
 import networkx as nx
 from scipy.spatial.transform import Rotation
 from MakroLyzer import dictionaries
+from .beta_O_4 import seed_alpha_hydroxyl
 from MakroLyzer.builder_modules.ligninHelpers import (
     _coordinates,
     _find_attachment_atom,
@@ -19,13 +20,15 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 )
 
 
-def connect_diarylpropane_diol_beta_1(chain, monomer, chain_monomer_id):
+def connect_diarylpropane_diol_beta_1(chain, monomer, chain_monomer_id, *, place=True):
     """
     scaffold:
     - chain_C1 -- monomer_Cb.
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -42,8 +45,9 @@ def connect_diarylpropane_diol_beta_1(chain, monomer, chain_monomer_id):
     # Validate both edits before moving atoms; the old alpha position is the
     # placement anchor and must still exist when the placement runs.
     _validate_diarylpropane_diol_sites(chain, monomer, chain_C1, monomer_Cb)
-    place_diarylpropane_diol_beta_1(chain, monomer, chain_C1, monomer_Cb)
-    edit_diarylpropane_diol_beta_1_topology(chain, monomer, chain_C1, monomer_Cb)
+    if place:
+        place_diarylpropane_diol_beta_1(chain, monomer, chain_C1, monomer_Cb)
+    edit_diarylpropane_diol_beta_1_topology(chain, monomer, chain_C1, monomer_Cb, seed_coordinates=place)
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))
@@ -116,13 +120,17 @@ def _diarylpropane_diol_tail(chain, chain_C1):
     return tail
 
 
-def edit_diarylpropane_diol_beta_1_topology(chain, monomer, chain_C1, monomer_Cb):
+def edit_diarylpropane_diol_beta_1_topology(chain, monomer, chain_C1, monomer_Cb,
+                                           *, seed_coordinates=True):
     """
     chain: remove the isolated tail attached to chain_C1.
     monomer: reduce monomer_Ca--monomer_Cb to single; add monomer_Ca--monomer_Oa--monomer_HOa
-        along the ring normal at alcohol bond lengths. Coproducts are omitted.
+        optionally seeded along the ring normal. Coproducts are omitted.
+    Set seed_coordinates=False for coordinate-independent edits.
     """
-    edit_diarylpropane_diol_topology(chain, monomer, chain_C1, monomer_Cb)
+    edit_diarylpropane_diol_topology(
+        chain, monomer, chain_C1, monomer_Cb, seed_coordinates=seed_coordinates,
+    )
 
 
 def _validate_diarylpropane_diol_sites(ring_graph, beta_graph, ring_C1, beta_Cb):
@@ -141,14 +149,16 @@ def _validate_diarylpropane_diol_sites(ring_graph, beta_graph, ring_C1, beta_Cb)
     return tail
 
 
-def edit_diarylpropane_diol_topology(ring_graph, beta_graph, ring_C1, beta_Cb):
+def edit_diarylpropane_diol_topology(ring_graph, beta_graph, ring_C1, beta_Cb,
+                                    *, seed_coordinates=True):
     """
     ring_graph: remove the isolated tail attached to ring_C1.
     beta_graph: reduce beta_Ca--beta_Cb to single; add beta_Ca--beta_Oa--beta_HOa
-        along the ring normal at alcohol bond lengths. Coproducts are omitted.
+        optionally seeded along the ring normal. Coproducts are omitted.
 
     Validate both sites before editing either graph in place. New OH atom
     IDs are allocated beyond both graphs; degree metadata is refreshed.
+    Set seed_coordinates=False to avoid reading or creating coordinates.
     """
     identity = beta_graph.nodes[beta_Cb]['monomer_id']
     beta_Ca = _find_attachment_atom(beta_graph, 'C_a', identity)
@@ -158,31 +168,27 @@ def edit_diarylpropane_diol_topology(ring_graph, beta_graph, ring_C1, beta_Cb):
     # an existing atom, even when input node IDs have gaps or interleave.
     beta_Oa = max(max(ring_graph), max(beta_graph)) + 1
     beta_HOa = beta_Oa + 1
-    direction = ring_normal(beta_graph, identity)
-    distances = dictionaries.dictBondDistances()
-    beta_Oa_position = (_coordinates(beta_graph, beta_Ca)
-                       + distances[('C-O', 'alcohol')] * direction)
-    beta_HOa_position = beta_Oa_position + distances[('O-H', 'alcohol')] * direction
     ring_graph.remove_nodes_from(tail)
     beta_graph.edges[beta_Ca, beta_Cb]['bond_order'] = 1
-    for node, label, element, position in (
-        (beta_Oa, 'O_a', 'O', beta_Oa_position),
-        (beta_HOa, 'H_Oa', 'H', beta_HOa_position),
+    for node, label, element in (
+        (beta_Oa, 'O_a', 'O'),
+        (beta_HOa, 'H_Oa', 'H'),
     ):
         beta_graph.add_node(
             node, index=node, element=element, atom_label=label,
             template_label=label, monomer_id=identity,
             monomer_type=beta_graph.nodes[beta_Ca]['monomer_type'],
-            x=float(position[0]), y=float(position[1]), z=float(position[2]),
         )
     beta_graph.add_edge(beta_Ca, beta_Oa, bond_order=1)
     beta_graph.add_edge(beta_Oa, beta_HOa, bond_order=1)
+    if seed_coordinates:
+        seed_alpha_hydroxyl(beta_graph, beta_Ca, ring_normal(beta_graph, identity))
     for graph in (ring_graph, beta_graph):
         for node, degree in graph.degree():
             graph.nodes[node]['degree'] = degree
 
 
-def connect_diarylpropane_diol_1_beta(chain, monomer, chain_monomer_id):
+def connect_diarylpropane_diol_1_beta(chain, monomer, chain_monomer_id, *, place=True):
     """
     scaffold:
     - chain_Cb -- monomer_C1.
@@ -191,6 +197,8 @@ def connect_diarylpropane_diol_1_beta(chain, monomer, chain_monomer_id):
     return the combined graph on copies of the inputs. Chain H/G/S supplies
     an unconsumed alpha--beta double bond; incoming H/G/S supplies C1 and an
     isolated removable tail.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -207,8 +215,9 @@ def connect_diarylpropane_diol_1_beta(chain, monomer, chain_monomer_id):
     # Keep the incoming tail available as a placement anchor. Validate first,
     # place on private copies, and only then remove the tail and add alpha OH.
     _validate_diarylpropane_diol_sites(monomer, chain, monomer_C1, chain_Cb)
-    place_diarylpropane_diol_1_beta(chain, monomer, chain_Cb, monomer_C1)
-    edit_diarylpropane_diol_1_beta_topology(chain, monomer, chain_Cb, monomer_C1)
+    if place:
+        place_diarylpropane_diol_1_beta(chain, monomer, chain_Cb, monomer_C1)
+    edit_diarylpropane_diol_1_beta_topology(chain, monomer, chain_Cb, monomer_C1, seed_coordinates=place)
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))
@@ -294,13 +303,17 @@ def place_diarylpropane_diol_1_beta(chain, monomer, chain_Cb, monomer_C1):
         chain.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
 
 
-def edit_diarylpropane_diol_1_beta_topology(chain, monomer, chain_Cb, monomer_C1):
+def edit_diarylpropane_diol_1_beta_topology(chain, monomer, chain_Cb, monomer_C1,
+                                           *, seed_coordinates=True):
     """
     chain: reduce chain_Ca--chain_Cb to single; add chain_Ca--chain_Oa--chain_HOa
-        along the ring normal at alcohol bond lengths.
+        optionally seeded along the ring normal.
     monomer: remove the isolated tail attached to monomer_C1. Coproducts are omitted.
 
     Validate both sites before editing either graph in place through the
     shared editor; retain existing coordinates and refresh degree metadata.
+    Set seed_coordinates=False for coordinate-independent edits.
     """
-    edit_diarylpropane_diol_topology(monomer, chain, monomer_C1, chain_Cb)
+    edit_diarylpropane_diol_topology(
+        monomer, chain, monomer_C1, chain_Cb, seed_coordinates=seed_coordinates,
+    )

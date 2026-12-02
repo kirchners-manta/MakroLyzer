@@ -18,13 +18,15 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 )
 
 
-def connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id):
+def connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id, *, place=True):
     """
     scaffold:
     - chain_O4 -- monomer_C5.
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -42,7 +44,8 @@ def connect_biphenyl_ether_5_O_4(chain, monomer, chain_monomer_id):
     # Validate and remove the two consumed hydrogens on private copies.
     # Placement then scores exactly the retained atoms of the product.
     edit_biphenyl_ether_5_O_4_topology(chain, monomer, monomer_C5, chain_C4, chain_O4)
-    place_biphenyl_ether_5_O_4(chain, monomer, monomer_C5, chain_C4, chain_O4)
+    if place:
+        place_biphenyl_ether_5_O_4(chain, monomer, monomer_C5, chain_C4, chain_O4)
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))
@@ -159,7 +162,7 @@ def edit_biphenyl_ether_topology(aryl_graph, phenol_graph, aryl_C5, phenol_C4, p
             graph.nodes[node]['degree'] = degree
 
 
-def connect_biphenyl_ether_4_O_5(chain, monomer, chain_monomer_id):
+def connect_biphenyl_ether_4_O_5(chain, monomer, chain_monomer_id, *, place=True):
     """
     scaffold:
     - chain_C5 -- monomer_O4.
@@ -168,6 +171,8 @@ def connect_biphenyl_ether_4_O_5(chain, monomer, chain_monomer_id):
     and return the combined graph on copies of the inputs.
 
     Chain H/G supplies C5-H; incoming H/G/S supplies phenolic O4-H.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -185,7 +190,8 @@ def connect_biphenyl_ether_4_O_5(chain, monomer, chain_monomer_id):
     # Remove consumed hydrogens on private copies before placement, matching
     # the forward connector's contract for scoring retained product atoms.
     edit_biphenyl_ether_4_O_5_topology(chain, monomer, chain_C5, monomer_C4, monomer_O4)
-    place_biphenyl_ether_4_O_5(chain, monomer, chain_C5, monomer_C4, monomer_O4)
+    if place:
+        place_biphenyl_ether_4_O_5(chain, monomer, chain_C5, monomer_C4, monomer_O4)
     result = chain.copy()
     result.add_nodes_from(monomer.nodes(data=True))
     result.add_edges_from(monomer.edges(data=True))

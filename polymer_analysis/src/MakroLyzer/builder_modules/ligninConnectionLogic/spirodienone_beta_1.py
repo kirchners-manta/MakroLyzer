@@ -20,7 +20,7 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 )
 
 
-def connect_spirodienone_beta_1(chain, monomer, chain_monomer_id, *, max_iterations=1500):
+def connect_spirodienone_beta_1(chain, monomer, chain_monomer_id, *, max_iterations=1500, place=True):
     """
     scaffold:
     - chain_C1 -- monomer_Cb.
@@ -28,6 +28,8 @@ def connect_spirodienone_beta_1(chain, monomer, chain_monomer_id, *, max_iterati
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -53,9 +55,10 @@ def connect_spirodienone_beta_1(chain, monomer, chain_monomer_id, *, max_iterati
     if (not monomer.has_edge(monomer_Ca, monomer_Cb)
             or monomer.edges[monomer_Ca, monomer_Cb].get('bond_order') != 2):
         raise ValueError("Spirodienone requires an incoming C_a--C_b double bond.")
-    place_spirodienone_beta_1(
-        chain, monomer, chain_C1, monomer_Cb, max_iterations=max_iterations,
-    )
+    if place:
+        place_spirodienone_beta_1(
+            chain, monomer, chain_C1, monomer_Cb, max_iterations=max_iterations,
+        )
     chain_Oa = edit_spirodienone_beta_1_topology(chain, monomer, chain_C1, monomer_Cb)
 
     # Add nodes and edges from the incoming monomer to the chain
@@ -327,7 +330,7 @@ def edit_spirodienone_topology(precursor_graph, beta_graph, precursor_C1, beta_C
     return precursor_atoms['O_a']
 
 
-def connect_spirodienone_1_beta(chain, monomer, partner, chain_monomer_id, *, max_iterations=1500):
+def connect_spirodienone_1_beta(chain, monomer, partner, chain_monomer_id, *, max_iterations=1500, place=True):
     """
     scaffold:
     - chain_Cb -- monomer_C1.
@@ -337,6 +340,8 @@ def connect_spirodienone_1_beta(chain, monomer, partner, chain_monomer_id, *, ma
     Find the atoms, prepare monomer's beta-ether precursor with partner,
     place that incoming fragment, edit topology and return the combined
     graph on private copies. All three units may be H/G/S.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if (set(chain).intersection(monomer) or set(chain).intersection(partner)
             or set(monomer).intersection(partner)):
@@ -360,13 +365,14 @@ def connect_spirodienone_1_beta(chain, monomer, partner, chain_monomer_id, *, ma
     # The user's following 4-O-beta entry supplies the precursor's alpha
     # oxygen and beta-ether partner. Build it first on copies, then reuse
     # that oxygen in the core; never optimize a partly saturated core.
-    precursor = connect_4_O_beta(monomer, partner, incoming_ids[0])
+    precursor = connect_4_O_beta(monomer, partner, incoming_ids[0], place=place)
     if set(chain).intersection(precursor):
         raise ValueError("Precursor atom IDs must not overlap chain atom IDs.")
     monomer_C1 = _find_attachment_atom(precursor, 'C_1', incoming_ids[0])
     _spirodienone_precursor_atoms(precursor, incoming_ids[0])
-    place_spirodienone_1_beta(chain, precursor, chain_Cb, monomer_C1,
-                             max_iterations=max_iterations)
+    if place:
+        place_spirodienone_1_beta(chain, precursor, chain_Cb, monomer_C1,
+                                 max_iterations=max_iterations)
     monomer_Oa = edit_spirodienone_1_beta_topology(chain, precursor, chain_Cb, monomer_C1)
     result = nx.compose(chain, precursor)
     result.add_edge(chain_Cb, monomer_C1, bond_order=1, linkage='spirodienone-beta-1')

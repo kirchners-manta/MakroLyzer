@@ -23,7 +23,7 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 
 
 def connect_dibenzodioxocin_5_5_4_O_beta(
-        chain, monomerA, monomerB, chain_monomer_id, *, max_iterations=1500):
+        chain, monomerA, monomerB, chain_monomer_id, *, max_iterations=1500, place=True):
     """
     scaffold:
     - chain_C5 -- monomerA_C5.
@@ -32,6 +32,8 @@ def connect_dibenzodioxocin_5_5_4_O_beta(
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomerA):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -64,11 +66,12 @@ def connect_dibenzodioxocin_5_5_4_O_beta(
     monomerB_Cb = _find_attachment_atom(monomerB, 'C_b', incoming_idB)
 
     # Place monomers at the right positions near the chain monomer
-    place_dibenzodioxocin_5_5_4_O_beta(
-        chain, monomerA, monomerB, chain_C5, chain_O4,
-        monomerA_C5, monomerA_O4, monomerB_Ca, monomerB_Cb,
-        max_iterations=max_iterations,
-    )
+    if place:
+        place_dibenzodioxocin_5_5_4_O_beta(
+            chain, monomerA, monomerB, chain_C5, chain_O4,
+            monomerA_C5, monomerA_O4, monomerB_Ca, monomerB_Cb,
+            max_iterations=max_iterations,
+        )
     edit_dibenzodioxocin_5_5_4_O_beta_topology(
         chain, monomerA, monomerB, chain_C5, chain_O4,
         monomerA_C5, monomerA_O4, monomerB_Ca, monomerB_Cb,
@@ -297,7 +300,7 @@ def edit_dibenzodioxocin_topology(
 
 
 def connect_dibenzodioxocin_4_O_beta_5_5(
-        chain, monomerA, monomerB, chain_monomer_id, *, max_iterations=1500):
+        chain, monomerA, monomerB, chain_monomer_id, *, max_iterations=1500, place=True):
     """
     scaffold:
     - chain_Cb -- monomerA_O4.
@@ -308,6 +311,8 @@ def connect_dibenzodioxocin_4_O_beta_5_5(
     edit topology and return the combined graph on copies of the inputs.
     Chain H/G/S supplies the Ca/Cb bridge; incoming A/B are H/G ring partners.
     MonomerB becomes the new head.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if (set(chain).intersection(monomerA) or set(chain).intersection(monomerB)
             or set(monomerA).intersection(monomerB)):
@@ -335,11 +340,12 @@ def connect_dibenzodioxocin_4_O_beta_5_5(
         monomerB, monomerA, chain, monomerB_C5, monomerB_O4,
         monomerA_C5, monomerA_O4, chain_Ca, chain_Cb,
     )
-    place_dibenzodioxocin_4_O_beta_5_5(
-        chain, monomerA, monomerB, chain_Ca, chain_Cb,
-        monomerA_C5, monomerA_O4, monomerB_C5, monomerB_O4,
-        max_iterations=max_iterations,
-    )
+    if place:
+        place_dibenzodioxocin_4_O_beta_5_5(
+            chain, monomerA, monomerB, chain_Ca, chain_Cb,
+            monomerA_C5, monomerA_O4, monomerB_C5, monomerB_O4,
+            max_iterations=max_iterations,
+        )
     edit_dibenzodioxocin_4_O_beta_5_5_topology(
         chain, monomerA, monomerB, chain_Ca, chain_Cb,
         monomerA_C5, monomerA_O4, monomerB_C5, monomerB_O4,

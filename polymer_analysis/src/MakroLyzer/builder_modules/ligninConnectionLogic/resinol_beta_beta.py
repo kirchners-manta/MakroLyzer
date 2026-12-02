@@ -19,7 +19,7 @@ from MakroLyzer.builder_modules.ligninHelpers import (
 )
 
 
-def connect_resinol_beta_beta(chain, monomer, chain_monomer_id, *, max_iterations=1500):
+def connect_resinol_beta_beta(chain, monomer, chain_monomer_id, *, max_iterations=1500, place=True):
     """
     scaffold:
     - chain_Cb -- monomer_Cb.
@@ -28,6 +28,8 @@ def connect_resinol_beta_beta(chain, monomer, chain_monomer_id, *, max_iteration
 
     Find corresponding atoms, place new monomer at the right position of the chain and
     add/remove edges.
+    Set place=False to apply the complete chemical edits without coordinates
+    or geometry optimization. Inputs are copied before editing.
     """
     if set(chain).intersection(monomer):
         raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
@@ -51,8 +53,9 @@ def connect_resinol_beta_beta(chain, monomer, chain_monomer_id, *, max_iteration
     chain_Og = _find_attachment_atom(chain, 'O_g', chain_monomer_id)
 
     # Place new monomer at the correct position near the existing chain
-    place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monomer_Ca, monomer_Cb, monomer_Og,
-                    max_iterations=max_iterations)
+    if place:
+        place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monomer_Ca, monomer_Cb, monomer_Og,
+                        max_iterations=max_iterations)
     edit_resinol_beta_beta_topology(chain, monomer, chain_Ca, chain_Cb, monomer_Ca, monomer_Cb)
 
     # Add nodes and edges from the incomming monomer to the chain

@@ -77,7 +77,7 @@ following structure, as in `phenylcoumaran_beta_5.py`:
 Before changing coordinate-independent lignin growth/search, ensemble targets,
 or branched-plan replay, read
 [the agreed implementation plan](.scratch/lignin-builder/automatic-builder-plan.md).
-Its implementation steps are pending; check the source for completed behavior.
+Follow its recorded implementation status; check the source for completed behavior.
 
 ## Agent skills
 
