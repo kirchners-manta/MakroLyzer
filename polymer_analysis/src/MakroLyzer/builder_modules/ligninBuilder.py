@@ -22,6 +22,7 @@ class LigninBuilder(Builder):
         'phenylcoumaran-5-beta',
         'biphenyl-ether-4-O-5',
         '1,2-diarylpropane-1,3-diol-1-beta',
+        'spirodienone-1-beta',
         'dibenzodioxocin-5-5/4-O-beta',
         'biphenyl-ether-5-O-4', 'spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-beta-1',
     })
@@ -43,6 +44,7 @@ class LigninBuilder(Builder):
         ``chain_monomer_id`` identifies the preceding recipe monomer, rather
         than selecting an arbitrary matching atom anywhere in the chain.
         For dibenzodioxocin, ``monomer`` is the (C5 partner, bridge) pair.
+        For reverse spirodienone, it is the (C1 unit, following O4 partner) pair.
         """
         if linker == 'dibenzodioxocin-5-5/4-O-beta':
             return ligninConnectionLogic.connect_dibenzodioxocin_5_5_4_O_beta(
@@ -77,6 +79,11 @@ class LigninBuilder(Builder):
             return ligninConnectionLogic.connect_spirodienone_beta_1(
                 chain, monomer, chain_monomer_id, max_iterations=self.max_iterations,
             )
+        elif linker == 'spirodienone-1-beta':
+            return ligninConnectionLogic.connect_spirodienone_1_beta(
+                chain, monomer[0], monomer[1], chain_monomer_id,
+                max_iterations=self.max_iterations,
+            )
         else:
             raise NotImplementedError(f"Linkage {linker!r} is not implemented yet.")
 
@@ -90,6 +97,14 @@ class LigninBuilder(Builder):
         chemical compatibility check.
         """
         return {
+            # Reverse spirodienone needs the active unit's free beta side.
+            ('beta-O-4', 'spirodienone-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('phenylcoumaran-beta-5', 'spirodienone-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('resinol-beta-beta', 'spirodienone-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('spirodienone-beta-1', 'spirodienone-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('1,2-diarylpropane-1,3-diol-beta-1', 'spirodienone-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('dibenzodioxocin-5-5/4-O-beta', 'spirodienone-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('1,2-diarylpropane-1,3-diol-1-beta', 'spirodienone-1-beta'): 'side chain of the shared monomer has been removed',
             # Reverse diol consumes the existing beta site; its incoming
             # ring loses its whole tail, so later tail reactions are invalid.
             ('beta-O-4', '1,2-diarylpropane-1,3-diol-1-beta'): 'beta position of the shared monomer is already occupied',
@@ -201,6 +216,14 @@ class LigninBuilder(Builder):
 
         forbidden = self._forbidden_monomer_linkages()
         for i, linker in enumerate(linkers):
+            # The user's reverse core followed by 4-O-beta describes one
+            # complete trimer. Require both entries before construction.
+            if linker == 'spirodienone-1-beta' and (
+                    i + 1 >= len(linkers) or linkers[i + 1] != '4-O-beta'):
+                raise ValueError(
+                    f"Reverse spirodienone at linker index {i} requires an immediately "
+                    "following '4-O-beta' linkage to complete its beta-ether partner."
+                )
             # The preceding beta ether creates the middle unit's alpha OH.
             # Completing spirodienone adds one unit to this existing dimer;
             # the two linker entries together describe the three-unit motif.
@@ -253,15 +276,26 @@ class LigninBuilder(Builder):
         1) Load first monomer and call it chain
         2) For each linker and incoming-monomer entry:
             - load one monomer, or the dibenzodioxocin pair
+            - reverse spirodienone consumes its following 4-O-beta step too
             - connect to the active monomer via the linker
             - energy optimization        
         """
         
         chain = self.load_monomer(self.recipe["monomer"][0])
         active_id, next_id = 0, 1
-        for i, linker in enumerate(self.recipe["linker"]):
+        i = 0
+        while i < len(self.recipe["linker"]):
+            linker = self.recipe['linker'][i]
+            consumed_steps = 1
             choice = self.recipe["monomer"][i + 1]
-            if linker == 'dibenzodioxocin-5-5/4-O-beta':
+            if linker == 'spirodienone-1-beta':
+                # Prepare and close both entries together, so no incomplete
+                # core reaches UFF and the alpha oxygen is created only once.
+                first = self.load_monomer(choice, monomer_id=next_id, start_index=max(chain) + 1)
+                second = self.load_monomer(self.recipe['monomer'][i + 2],
+                                          monomer_id=next_id + 1, start_index=max(first) + 1)
+                incoming, added_count, consumed_steps = (first, second), 2, 2
+            elif linker == 'dibenzodioxocin-5-5/4-O-beta':
                 first = self.load_monomer(choice[0], monomer_id=next_id, start_index=max(chain) + 1)
                 second = self.load_monomer(choice[1], monomer_id=next_id + 1, start_index=max(first) + 1)
                 incoming, added_count = (first, second), 2
@@ -269,11 +303,12 @@ class LigninBuilder(Builder):
                 incoming = self.load_monomer(choice, monomer_id=next_id, start_index=max(chain) + 1)
                 added_count = 1
             chain = self._connect_monomers(chain, linker, incoming, chain_monomer_id=active_id)
-            # The bridge is the last added unit and retains its free phenol.
-            # Identity counts actual units, independently of recipe-step index.
+            # Growth continues on the last added unit. Identity counts actual
+            # units, independently of recipe-step index or paired steps.
             active_id = next_id + added_count - 1
             next_id += added_count
             chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
+            i += consumed_steps
 
         # If only one monomer is given, optimize it
         if not self.recipe["linker"]:

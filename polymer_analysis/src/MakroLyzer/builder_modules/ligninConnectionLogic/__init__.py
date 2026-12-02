@@ -22,6 +22,7 @@ from .resinol_beta_beta import (
     connect_resinol_beta_beta,
 )
 from .spirodienone_beta_1 import (
+    connect_spirodienone_1_beta,
     connect_spirodienone_beta_1,
 )
 from .diarylpropane_diol_beta_1 import (
@@ -43,6 +44,7 @@ __all__ = [
     'connect_phenylcoumaran_beta_5',
     'connect_resinol_beta_beta',
     'connect_spirodienone_beta_1',
+    'connect_spirodienone_1_beta',
     'connect_diarylpropane_diol_beta_1',
     'connect_diarylpropane_diol_1_beta',
     'connect_biphenyl_ether_5_O_4',
