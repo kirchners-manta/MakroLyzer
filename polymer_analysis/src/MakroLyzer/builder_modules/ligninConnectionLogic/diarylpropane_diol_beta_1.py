@@ -1,8 +1,9 @@
 """
-Acyclic diarylpropane diol beta-1 connector, topology edits and placement.
+Acyclic diarylpropane diol beta-1 and reverse 1-beta connectors and topology edits.
 """
 
 import numpy as np
+import networkx as nx
 from scipy.spatial.transform import Rotation
 from MakroLyzer import dictionaries
 from MakroLyzer.builder_modules.ligninHelpers import (
@@ -10,6 +11,7 @@ from MakroLyzer.builder_modules.ligninHelpers import (
     _find_attachment_atom,
     alignment_rotation,
     branch_nodes,
+    clash_score,
     ring_center,
     ring_normal,
     rotate_nodes,
@@ -39,11 +41,7 @@ def connect_diarylpropane_diol_beta_1(chain, monomer, chain_monomer_id):
 
     # Validate both edits before moving atoms; the old alpha position is the
     # placement anchor and must still exist when the placement runs.
-    _diarylpropane_diol_tail(chain, chain_C1)
-    monomer_Ca = _find_attachment_atom(monomer, 'C_a', incoming_id)
-    if (not monomer.has_edge(monomer_Ca, monomer_Cb)
-            or monomer.edges[monomer_Ca, monomer_Cb].get('bond_order') != 2):
-        raise ValueError("Diarylpropane diol requires an incoming C_a--C_b double bond.")
+    _validate_diarylpropane_diol_sites(chain, monomer, chain_C1, monomer_Cb)
     place_diarylpropane_diol_beta_1(chain, monomer, chain_C1, monomer_Cb)
     edit_diarylpropane_diol_beta_1_topology(chain, monomer, chain_C1, monomer_Cb)
     result = chain.copy()
@@ -124,36 +122,185 @@ def edit_diarylpropane_diol_beta_1_topology(chain, monomer, chain_C1, monomer_Cb
     monomer: reduce monomer_Ca--monomer_Cb to single; add monomer_Ca--monomer_Oa--monomer_HOa
         along the ring normal at alcohol bond lengths. Coproducts are omitted.
     """
-    identity = monomer.nodes[monomer_Cb]['monomer_id']
-    monomer_Ca = _find_attachment_atom(monomer, 'C_a', identity)
-    tail = _diarylpropane_diol_tail(chain, chain_C1)
-    if (not monomer.has_edge(monomer_Ca, monomer_Cb)
-            or monomer.edges[monomer_Ca, monomer_Cb].get('bond_order') != 2):
-        raise ValueError("Diarylpropane diol requires an incoming C_a--C_b double bond.")
+    edit_diarylpropane_diol_topology(chain, monomer, chain_C1, monomer_Cb)
+
+
+def _validate_diarylpropane_diol_sites(ring_graph, beta_graph, ring_C1, beta_Cb):
+    """Return the removable ring-provider tail after validating both sites.
+
+    Graphs and selected atom IDs identify the C1 and beta providers. Neither
+    graph is changed; occupied beta sites and tails containing other units
+    are rejected before placement or topology editing.
+    """
+    tail = _diarylpropane_diol_tail(ring_graph, ring_C1)
+    identity = beta_graph.nodes[beta_Cb]['monomer_id']
+    beta_Ca = _find_attachment_atom(beta_graph, 'C_a', identity)
+    if (not beta_graph.has_edge(beta_Ca, beta_Cb)
+            or beta_graph.edges[beta_Ca, beta_Cb].get('bond_order') != 2):
+        raise ValueError("Diarylpropane diol requires an unconsumed C_a--C_b double bond.")
+    return tail
+
+
+def edit_diarylpropane_diol_topology(ring_graph, beta_graph, ring_C1, beta_Cb):
+    """
+    ring_graph: remove the isolated tail attached to ring_C1.
+    beta_graph: reduce beta_Ca--beta_Cb to single; add beta_Ca--beta_Oa--beta_HOa
+        along the ring normal at alcohol bond lengths. Coproducts are omitted.
+
+    Validate both sites before editing either graph in place. New OH atom
+    IDs are allocated beyond both graphs; degree metadata is refreshed.
+    """
+    identity = beta_graph.nodes[beta_Cb]['monomer_id']
+    beta_Ca = _find_attachment_atom(beta_graph, 'C_a', identity)
+    tail = _validate_diarylpropane_diol_sites(ring_graph, beta_graph, ring_C1, beta_Cb)
 
     # Allocate beyond BOTH graphs before deletion so merging cannot overwrite
     # an existing atom, even when input node IDs have gaps or interleave.
-    monomer_Oa = max(max(chain), max(monomer)) + 1
-    monomer_HOa = monomer_Oa + 1
-    direction = ring_normal(monomer, identity)
+    beta_Oa = max(max(ring_graph), max(beta_graph)) + 1
+    beta_HOa = beta_Oa + 1
+    direction = ring_normal(beta_graph, identity)
     distances = dictionaries.dictBondDistances()
-    monomer_Oa_position = (_coordinates(monomer, monomer_Ca)
+    beta_Oa_position = (_coordinates(beta_graph, beta_Ca)
                        + distances[('C-O', 'alcohol')] * direction)
-    monomer_HOa_position = monomer_Oa_position + distances[('O-H', 'alcohol')] * direction
-    chain.remove_nodes_from(tail)
-    monomer.edges[monomer_Ca, monomer_Cb]['bond_order'] = 1
+    beta_HOa_position = beta_Oa_position + distances[('O-H', 'alcohol')] * direction
+    ring_graph.remove_nodes_from(tail)
+    beta_graph.edges[beta_Ca, beta_Cb]['bond_order'] = 1
     for node, label, element, position in (
-        (monomer_Oa, 'O_a', 'O', monomer_Oa_position),
-        (monomer_HOa, 'H_Oa', 'H', monomer_HOa_position),
+        (beta_Oa, 'O_a', 'O', beta_Oa_position),
+        (beta_HOa, 'H_Oa', 'H', beta_HOa_position),
     ):
-        monomer.add_node(
+        beta_graph.add_node(
             node, index=node, element=element, atom_label=label,
             template_label=label, monomer_id=identity,
-            monomer_type=monomer.nodes[monomer_Ca]['monomer_type'],
+            monomer_type=beta_graph.nodes[beta_Ca]['monomer_type'],
             x=float(position[0]), y=float(position[1]), z=float(position[2]),
         )
-    monomer.add_edge(monomer_Ca, monomer_Oa, bond_order=1)
-    monomer.add_edge(monomer_Oa, monomer_HOa, bond_order=1)
-    for graph in (chain, monomer):
+    beta_graph.add_edge(beta_Ca, beta_Oa, bond_order=1)
+    beta_graph.add_edge(beta_Oa, beta_HOa, bond_order=1)
+    for graph in (ring_graph, beta_graph):
         for node, degree in graph.degree():
             graph.nodes[node]['degree'] = degree
+
+
+def connect_diarylpropane_diol_1_beta(chain, monomer, chain_monomer_id):
+    """
+    scaffold:
+    - chain_Cb -- monomer_C1.
+
+    Find corresponding atoms, place the incoming monomer, edit topology and
+    return the combined graph on copies of the inputs. Chain H/G/S supplies
+    an unconsumed alpha--beta double bond; incoming H/G/S supplies C1 and an
+    isolated removable tail.
+    """
+    if set(chain).intersection(monomer):
+        raise ValueError("Chain and incoming monomer must have disjoint node IDs.")
+    chain, monomer = chain.copy(), monomer.copy()
+    incoming_ids = {data['monomer_id'] for _, data in monomer.nodes(data=True)}
+    if len(incoming_ids) != 1:
+        raise ValueError("Incoming graph must contain exactly one monomer.")
+    incoming_id = incoming_ids.pop()
+    if any(data['monomer_id'] == incoming_id for _, data in chain.nodes(data=True)):
+        raise ValueError("Incoming monomer ID must not already occur in the chain.")
+    chain_Cb = _find_attachment_atom(chain, 'C_b', chain_monomer_id)
+    monomer_C1 = _find_attachment_atom(monomer, 'C_1', incoming_id)
+
+    # Keep the incoming tail available as a placement anchor. Validate first,
+    # place on private copies, and only then remove the tail and add alpha OH.
+    _validate_diarylpropane_diol_sites(monomer, chain, monomer_C1, chain_Cb)
+    place_diarylpropane_diol_1_beta(chain, monomer, chain_Cb, monomer_C1)
+    edit_diarylpropane_diol_1_beta_topology(chain, monomer, chain_Cb, monomer_C1)
+    result = chain.copy()
+    result.add_nodes_from(monomer.nodes(data=True))
+    result.add_edges_from(monomer.edges(data=True))
+    # The recipe direction changes, while the chemical motif label is shared.
+    result.add_edge(chain_Cb, monomer_C1, bond_order=1,
+                    linkage='1,2-diarylpropane-1,3-diol-beta-1')
+    for node, degree in result.degree():
+        result.nodes[node]['degree'] = degree
+    return result
+
+
+def place_diarylpropane_diol_1_beta(chain, monomer, chain_Cb, monomer_C1):
+    """
+    - Align ring normals and orient the incoming ring away from the chain ring.
+    - Make chain_Cb->chain_Cg parallel and codirectional with chain_C1->chain_Ca,
+      carrying the gamma group and preserving its bond lengths.
+    - Place monomer_Ca at the chain_Cb position.
+    - Try 20-degree gamma-group twists about chain_Cb->chain_Cg;
+      retain the least-clashing product seed without changing that direction.
+    - Keep chain coordinates outside the gamma group and both graphs' topology unchanged.
+    """
+    chain_id = chain.nodes[chain_Cb]['monomer_id']
+    incoming_id = monomer.nodes[monomer_C1]['monomer_id']
+    chain_C1 = _find_attachment_atom(chain, 'C_1', chain_id)
+    chain_Ca = _find_attachment_atom(chain, 'C_a', chain_id)
+    chain_Cg = _find_attachment_atom(chain, 'C_g', chain_id)
+    monomer_Ca = _find_attachment_atom(monomer, 'C_a', incoming_id)
+    normal = ring_normal(chain, chain_id)
+    rotate_nodes(monomer, list(monomer),
+                 alignment_rotation(ring_normal(monomer, incoming_id), normal),
+                 ring_center(monomer, incoming_id))
+
+    # Aim the incoming tail back toward the existing ring. Once its alpha
+    # anchor coincides with chain beta, the incoming ring lies beyond beta.
+    outward = _coordinates(chain, chain_Ca) - _coordinates(chain, chain_C1)
+    target = -unit_vector(outward - np.dot(outward, normal) * normal)
+    direction = _coordinates(monomer, monomer_Ca) - _coordinates(monomer, monomer_C1)
+    direction = unit_vector(direction - np.dot(direction, normal) * normal)
+    angle = np.arctan2(np.dot(normal, np.cross(direction, target)),
+                       np.dot(direction, target))
+    rotate_nodes(monomer, list(monomer), Rotation.from_rotvec(angle * normal),
+                 _coordinates(monomer, monomer_Ca))
+
+    # Bend only the terminal gamma branch around the fixed beta atom,
+    # carrying its OH and hydrogens. Upstream units and the ring stay fixed.
+    rotation = alignment_rotation(
+        _coordinates(chain, chain_Cg) - _coordinates(chain, chain_Cb), outward,
+    )
+    rotate_nodes(chain, branch_nodes(chain, chain_Cb, chain_Cg), rotation,
+                 _coordinates(chain, chain_Cb))
+
+    # Incoming alpha is a temporary anchor: the topology edit removes its
+    # tail, leaving C1 one original C1--Ca bond length away from chain beta.
+    shift = _coordinates(chain, chain_Cb) - _coordinates(monomer, monomer_Ca)
+    for node in monomer:
+        position = _coordinates(monomer, node) + shift
+        monomer.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
+
+    # The gamma OH can otherwise land inside the incoming ring. Its torsion
+    # around Cb--Cg is still free after the requested vector alignment.
+    # Score the retained product, including alpha OH and excluding the tail.
+    scoring_chain, scoring_monomer = chain.copy(), monomer.copy()
+    edit_diarylpropane_diol_1_beta_topology(scoring_chain, scoring_monomer, chain_Cb, monomer_C1)
+    chain_depth = nx.single_source_shortest_path_length(scoring_chain, chain_Cb, cutoff=2)
+    incoming_depth = nx.single_source_shortest_path_length(scoring_monomer, monomer_C1, cutoff=2)
+    excluded = {(left, right) for left, dl in chain_depth.items()
+                for right, dr in incoming_depth.items() if dl + 1 + dr <= 3}
+    nodes = list(branch_nodes(chain, chain_Cb, chain_Cg))
+    pivot = _coordinates(chain, chain_Cb)
+    original = np.array([_coordinates(chain, node) for node in nodes]) - pivot
+    axis = unit_vector(_coordinates(chain, chain_Cg) - pivot)
+    best_score, best_positions = float('inf'), None
+    for degrees in range(0, 360, 20):
+        positions = Rotation.from_rotvec(axis * np.deg2rad(degrees)).apply(original) + pivot
+        for node, position in zip(nodes, positions):
+            scoring_chain.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
+        score = clash_score(scoring_chain, scoring_monomer, excluded_pairs=excluded)
+        if score < best_score:
+            best_score, best_positions = score, positions.copy()
+        if best_score == 0:
+            break
+    for node, position in zip(nodes, best_positions):
+        chain.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
+
+
+def edit_diarylpropane_diol_1_beta_topology(chain, monomer, chain_Cb, monomer_C1):
+    """
+    chain: reduce chain_Ca--chain_Cb to single; add chain_Ca--chain_Oa--chain_HOa
+        along the ring normal at alcohol bond lengths.
+    monomer: remove the isolated tail attached to monomer_C1. Coproducts are omitted.
+
+    Validate both sites before editing either graph in place through the
+    shared editor; retain existing coordinates and refresh degree metadata.
+    """
+    edit_diarylpropane_diol_topology(monomer, chain, monomer_C1, chain_Cb)

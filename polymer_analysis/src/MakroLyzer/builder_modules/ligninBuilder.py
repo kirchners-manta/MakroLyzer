@@ -21,6 +21,7 @@ class LigninBuilder(Builder):
         'beta-O-4', 'phenylcoumaran-beta-5', 'resinol-beta-beta', '4-O-beta',
         'phenylcoumaran-5-beta',
         'biphenyl-ether-4-O-5',
+        '1,2-diarylpropane-1,3-diol-1-beta',
         'dibenzodioxocin-5-5/4-O-beta',
         'biphenyl-ether-5-O-4', 'spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-beta-1',
     })
@@ -68,6 +69,10 @@ class LigninBuilder(Builder):
             return ligninConnectionLogic.connect_diarylpropane_diol_beta_1(
                 chain, monomer, chain_monomer_id,
             )
+        elif linker == '1,2-diarylpropane-1,3-diol-1-beta':
+            return ligninConnectionLogic.connect_diarylpropane_diol_1_beta(
+                chain, monomer, chain_monomer_id,
+            )
         elif linker == 'spirodienone-beta-1':
             return ligninConnectionLogic.connect_spirodienone_beta_1(
                 chain, monomer, chain_monomer_id, max_iterations=self.max_iterations,
@@ -85,6 +90,18 @@ class LigninBuilder(Builder):
         chemical compatibility check.
         """
         return {
+            # Reverse diol consumes the existing beta site; its incoming
+            # ring loses its whole tail, so later tail reactions are invalid.
+            ('beta-O-4', '1,2-diarylpropane-1,3-diol-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('phenylcoumaran-beta-5', '1,2-diarylpropane-1,3-diol-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('resinol-beta-beta', '1,2-diarylpropane-1,3-diol-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('spirodienone-beta-1', '1,2-diarylpropane-1,3-diol-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('1,2-diarylpropane-1,3-diol-beta-1', '1,2-diarylpropane-1,3-diol-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('dibenzodioxocin-5-5/4-O-beta', '1,2-diarylpropane-1,3-diol-1-beta'): 'beta position of the shared monomer is already occupied',
+            ('1,2-diarylpropane-1,3-diol-1-beta', '1,2-diarylpropane-1,3-diol-1-beta'): 'side chain of the shared monomer has been removed',
+            ('1,2-diarylpropane-1,3-diol-1-beta', '4-O-beta'): 'side chain of the shared monomer has been removed',
+            ('1,2-diarylpropane-1,3-diol-1-beta', 'resinol-beta-beta'): 'side chain of the shared monomer has been removed',
+            ('1,2-diarylpropane-1,3-diol-1-beta', 'phenylcoumaran-5-beta'): 'side chain of the shared monomer has been removed',
             # Reverse diaryl ether consumes chain C5 and incoming O4.
             ('biphenyl-ether-5-O-4', 'biphenyl-ether-4-O-5'): '5 position of the shared monomer is already occupied',
             ('phenylcoumaran-5-beta', 'biphenyl-ether-4-O-5'): '5 position of the shared monomer is already occupied',
@@ -200,6 +217,11 @@ class LigninBuilder(Builder):
                 '4-O-beta', 'biphenyl-ether-5-O-4', 'phenylcoumaran-5-beta',
                 'biphenyl-ether-4-O-5',
             }:
+                if linkers[i - 1] == '1,2-diarylpropane-1,3-diol-1-beta':
+                    raise ValueError(
+                        f"Diarylpropane diol at linker index {i}: tail removal "
+                        "requires a side chain, but the preceding reverse diol removed it."
+                    )
                 raise ValueError(
                     f"Diarylpropane diol at linker index {i}: tail removal "
                     "would delete other lignin units or break a cyclic motif."
