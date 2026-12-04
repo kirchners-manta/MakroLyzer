@@ -74,6 +74,12 @@ following structure, as in `phenylcoumaran_beta_5.py`:
 
 ### Automatic lignin builder
 
+When adding or updating a lignin module, read and update
+[the module responsibility guide](polymer_analysis/src/MakroLyzer/builder_modules/LIGNIN_MODULES.md)
+in the same change. Keep the module inventory, responsibilities, main entry
+points and implemented/planned status aligned with the source; account for
+renamed or removed modules and relevant shared-helper changes.
+
 Before changing coordinate-independent lignin growth/search, ensemble targets,
 or branched-plan replay, read
 [the agreed implementation plan](.scratch/lignin-builder/automatic-builder-plan.md).

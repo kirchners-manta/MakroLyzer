@@ -2,7 +2,7 @@ Linker structure references
 ================================
 
 These papers show the structures constructed by the
-:doc:`Lignin Builder <01Lignin>`, including the seven illustrated gallery entries.
+:doc:`Lignin Builder <01Lignin>`, including the seven illustrated motifs.
 
 .. list-table:: Linker names and structural references
    :header-rows: 1

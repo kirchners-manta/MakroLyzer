@@ -1,36 +1,27 @@
 # Session summary
 
-Updated: 2026-12-02. Automatic lignin builder steps 1–3 implemented.
+Updated: 2026-12-04. Added maintained lignin module responsibility guide; builder implementation remains steps 1–3 complete.
 
-## Current work and usage
+## Latest request and completed work
 
-User requested step 3: native plan persistence and branched 3D replay. Implemented and recorded in the [agreed plan](.scratch/lignin-builder/automatic-builder-plan.md), linked from `AGENTS.md`.
+User requested a file in builder_modules explaining every lignin module and its responsibilities, maintained whenever modules are added or updated. Created [LIGNIN_MODULES.md](polymer_analysis/src/MakroLyzer/builder_modules/LIGNIN_MODULES.md). It maps the four core modules, all nine files in ligninConnectionLogic, shared builder infrastructure, template resources and CLI entry points. Includes a small workflow diagram, main capabilities, connector/editor/placement boundaries and an explicitly planned-features section.
 
-Use `strand.save('branched.json')`, `LigninStrand.load('branched.json')`, and `LigninBuilder('branched.json').run()` or `MakroLyzer -buildLignin branched.json --lignin-file branched.xyz`. Existing linear recipes still work. The previous seed-plus-history JSON draft is superseded; use save() for official native input. Verified the complete five-unit example (main G1–G2–S3, branch G4–H5 at unit 2): save, reload and XYZ output through BuilderOutputHandler all succeed. Usage guidance uses a small Python recipe script followed by the existing CLI.
+Added an instruction under Automatic lignin builder in `AGENTS.md`: read and update the guide in the same change when adding/updating lignin modules, accounting for responsibilities, entry points, implemented/planned status, renames/removals and relevant shared helpers. The guide documents current code; the longer [implementation plan](.scratch/lignin-builder/automatic-builder-plan.md) remains the roadmap.
 
-## Implemented foundation
+Verified every local link and coverage of all 13 lignin-specific Python modules. `git diff --check` passes. Documentation-only change; no code tests rerun. No commit made.
 
-- Step 1: complete coordinate-free chemistry for all 13 directional operations, shared `LINKAGE_OPERATIONS`/`apply_linkage`, isolated copies, geometry-free OH creation and shared RDKit sanitization.
-- Step 2: `ligninGrowth.LigninStrand` manages identities, transactional additions, eligible sites/linkers, immutable paths/history/motifs, main/branch heads and nested ancestry. Whole branches include nested descendants; blocked heads remain designated. Model and builder share template loading.
-- Step 3: `ligninPlan.py` implements native mode `lignin-plan`, schema version 1. Save/load includes explicit atoms/bonds and additional JSON attributes, seed/strand IDs, ordered operations/roles, paths, motifs, heads and allocation counters. Existing files are protected unless overwrite=True is explicit.
-- Loading verifies history, chemical prerequisites, saved graph and references without UFF, then restores the saved graph and annotations. Invalid versions, shapes, identities, roles, topology or metadata raise ValueError before geometry. Source dictionaries and files stay unchanged.
-- Builder adapts legacy entries into explicit targets/incoming IDs and uses one replay loop for both modes. Native replay checks formula, atom/unit identities, connectivity and bond orders before/after relaxation. Coordinates are mapped back to saved atom IDs. Result graph retains `lignin_plan` and `lignin_replay` metadata.
-- Final native UFF must converge; failure raises without writing XYZ or altering the theoretical plan. Legacy optimization/return behavior stays compatible. Ranked-candidate fallback remains future work.
+## Implemented code and next task
 
-## Verification
+`ligninGrowth.LigninStrand` manages coordinate-free topology, validated additions/queries, monomer IDs, heads, paths, nested branches, motifs and history. `ligninPlan` saves/loads native JSON and checks graph/history consistency without UFF. `ligninBuilder` replays with geometry, runs UFF and verifies chemical identity before XYZ output. Shared chemistry stays in ligninConnectionLogic; operations.py provides the catalogue/dispatch. Native mode `lignin-plan`, schema version 1; legacy input remains supported.
 
-65 new native-plan tests cover all 13 directional motifs, save/load/continued growth, annotations, invalid external JSON, real branched/nested UFF replay, CLI/XYZ output, identity remapping and failed relaxation. Focused checks: **136 passed**. Full suite: **1164 passed in 93.51 s**, with four initial-placement contact warnings; tested relaxed structures converge and pass bond-length checks. `git diff --check` passes.
+Use `strand.save('branched.json')` then `MakroLyzer -buildLignin branched.json --lignin-file branched.xyz`. Last backend verification: **1164 passed**; environment `/tmp/makrolyzer-warning-check/bin/python`, pytest cwd `polymer_analysis/`.
 
-Environment `/tmp/makrolyzer-warning-check/bin/python`, editable `.[test,builder]`, pytest cwd `polymer_analysis/`. Earlier topology/growth coverage: 197/44 tests.
+Next implementation: step 4, unified strand/ensemble descriptors and target validation (H/G/S, motifs, cycle-aware branching density, whole-branch size, Mn/Mw/Đ, exact counts, tolerances/priorities). Search belongs in the growth model (step 5); ensemble reports and candidate fallback are step 6. User has not requested those implementations yet.
 
-## Availability explanation
+## Documentation/gallery work carried forward
 
-Eligibility trials shared chemical operations on private copies for allowed H/G/S combinations. Successful choices determine linker names; free_sites is the union of their declared chain_sites, under current filters. It describes supported additions, not every unoccupied chemical position. 3D feasibility is checked during replay.
+User explicitly superseded the old `.rst` deferral. Updated builder docs to clearly separate implemented workflows from planned automation. Gallery has eight slides: overview plus seven motif cards. Overview uses two columns, tightly cropped drawings and a 920 x 1040 canvas; cards remain 920 x 690. Gallery shows forward names only; reverse operations remain in the API table. Labels are Monolignol A pink, B purple, C orange, with explicit third participants for spirodienone/dibenzodioxocin. Regenerate using `draw_linker.py --all`.
 
-## Next and preservation
-
-Step 4: descriptors and target validation, including Mn/Mw/Đ, composition, motifs, branching density and whole-branch size, explicit tolerances and IMPORTANT priorities. Search belongs in the growth model (step 5); ensemble reporting/candidate fallback is step 6.
-
-No `.rst` changes or commits. Steps 1–3 remain uncommitted together. Preserve unrelated untracked recipe JSONs, `lignin.xyz`, `test.py`. GUI/manual editing, existing-strand joining and extra loops remain deferred.
+Docs build successfully offline; one pre-existing duplicate “here” target warning is in Installation. Examples run; SVG regeneration is reproducible and rendered drawings were inspected. Those documentation/gallery changes remain in the working tree; preserve them and unrelated untracked recipes/examples and `test.py`.
 
 [Glossary](GLOSSARY.md); [interview](.scratch/lignin-builder/automatic-builder-interview.md); [historical proposal](.scratch/lignin-builder/spec.md) (partly outdated); [beta-1 sources](.scratch/lignin-builder/beta-1-nomenclature.md); [linker references](docs/source/builders/linker-references.rst); [drawing instructions](docs/source/builders/linkerVisualization/README.rst); [Ralph et al., Figure 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9) (dibenzodioxocin connectivity).

@@ -1,0 +1,115 @@
+# Lignin modules
+
+Current responsibilities and main entry points. A strand is one connected lignin
+molecule, including its branches. Topology means atoms, bonds and bond orders;
+coordinates are added during 3D replay.
+
+## Overall workflow
+
+```mermaid
+flowchart LR
+    Growth["ligninGrowth: theoretical strand"] <-->|"save / load"| Plan["ligninPlan: native JSON"]
+    Plan --> Builder["ligninBuilder: 3D replay"]
+    Builder --> XYZ["XYZ coordinates"]
+    Growth -->|"place=False"| Logic["ligninConnectionLogic"]
+    Builder -->|"place=True"| Logic
+```
+
+The growth model and the 3D builder use the same chemical operations. The builder
+also runs UFF and verifies the realized chemistry against the saved topology.
+
+## Main modules
+
+### [ligninGrowth.py](ligninGrowth.py) — construct and manage the theoretical strand
+
+`LigninStrand` owns the current coordinate-free graph, monomer/atom identities,
+main and branch heads, path ancestry, motif instances and construction history.
+
+- `availability()` and `eligible_additions()` trial complete chemical operations
+  on private copies and return compatible sites, linkers and incoming types.
+- `add()` commits an eligible addition and updates heads/history; failure leaves
+  the previous state intact. `copy()` makes an independent candidate.
+- `paths`, `motifs`, `history`, `whole_branches` and head properties expose the
+  recorded state. Whole branches include nested descendants.
+- `save()`, `load()`, `to_dict()` and `from_dict()` delegate persistence to
+  `ligninPlan`. Growth and availability queries run no geometry optimization.
+
+### [ligninPlan.py](ligninPlan.py) — save, restore and validate strand plans
+
+Defines native JSON mode `lignin-plan`, schema version 1. Stores the explicit
+graph as well as IDs, paths, heads, motifs, operation history and allocation
+counters. Loading checks their consistency without running UFF, then restores
+the saved graph and additional attributes. Saves protect existing files by default.
+
+`matching_atoms()` verifies formula, unit/site identities, connectivity and bond
+orders, mapping theoretical atom IDs to replayed IDs. The builder uses it to
+check 3D replay even when atom allocation differs.
+
+### [ligninBuilder.py](ligninBuilder.py) — coordinate recipe validation and 3D replay
+
+`LigninBuilder` accepts native branched plans and legacy linear JSON recipes.
+
+- `validate_recipe()` checks the appropriate input format and prerequisites.
+- `build_structure()` normalizes construction steps, loads fresh templates,
+  invokes connectors at explicit target IDs and relaxes products with UFF.
+- Native replay verifies chemistry and transfers coordinates onto saved atom IDs.
+  Final nonconvergence raises without writing XYZ or changing the saved plan.
+- `render_output()` writes XYZ through the shared output handler. The returned
+  object is a molecular graph; native results retain plan/verification metadata.
+
+### [ligninHelpers.py](ligninHelpers.py) — shared atom and geometry utilities
+
+Finds labeled atoms within selected monomer IDs, reads coordinates, computes ring
+centres/normals, aligns or rotates groups, and scores nonbonded clashes.
+`branch_nodes()` isolates a group across a noncyclic bond for movement or removal;
+head/branch bookkeeping belongs to `ligninGrowth`.
+
+## [ligninConnectionLogic/](ligninConnectionLogic/) — linker chemistry and placement
+
+| Module | Responsibility |
+| --- | --- |
+| [operations.py](ligninConnectionLogic/operations.py) | `LinkageOperation` and `LINKAGE_OPERATIONS` describe directional provider roles, incoming-unit counts, participating sites and shared motif categories. `apply_linkage()` validates identities, isolates inputs, dispatches the connector and sanitizes the complete chemical product. |
+| [__init__.py](ligninConnectionLogic/__init__.py) | Exports shared operation entry points and individual connectors for callers. |
+| [beta_O_4.py](ligninConnectionLogic/beta_O_4.py) | Beta-O-4 and reverse 4-O-beta chemistry, placement and alpha-OH creation/seeding. |
+| [phenylcoumaran_beta_5.py](ligninConnectionLogic/phenylcoumaran_beta_5.py) | Beta-5 and reverse 5-beta coupling with the cyclic ether closure. |
+| [resinol_beta_beta.py](ligninConnectionLogic/resinol_beta_beta.py) | Beta-beta coupling and both cyclic ether closures. |
+| [biphenyl_ether_5_O_4.py](ligninConnectionLogic/biphenyl_ether_5_O_4.py) | Diaryl ether 5-O-4 and reverse 4-O-5 coupling. |
+| [spirodienone_beta_1.py](ligninConnectionLogic/spirodienone_beta_1.py) | Forward/reverse spirodienone, beta-ether precursor checks, dienone formation and cyclic ether closure. |
+| [diarylpropane_diol_beta_1.py](ligninConnectionLogic/diarylpropane_diol_beta_1.py) | Forward/reverse retained acyclic diol construction, isolated-tail removal and alpha-OH creation. Coproducts are omitted. |
+| [dibenzodioxocin_5_5_4_O_beta.py](ligninConnectionLogic/dibenzodioxocin_5_5_4_O_beta.py) | Both dibenzodioxocin directions: two new units, C5–C5 coupling and both ether closures. |
+
+Within each chemistry module:
+
+- `connect_*()` assembles the complete product, including interunit bonds, on
+  copies of its inputs. `place=False` skips geometry.
+- `edit_*_topology()` performs local atom/bond edits in place. Where OH creation
+  supports coordinate seeding, theoretical callers disable that seeding.
+- `place_*()` seeds coordinates and searches suitable orientations; some routines
+  relax trial products internally. Geometry changes are enabled in 3D mode.
+
+A directional **linker name** selects the operation. Its **motif** field groups
+the resulting chemical structure independently of forward/reverse construction.
+
+## Shared builder infrastructure
+
+| Module/resource | Responsibility in lignin building |
+| --- | --- |
+| [template_io.py](template_io.py) | Loads labeled templates with explicit bond tables. `load_lignin_monomer()` supplies fresh H/G/S units with IDs and optional coordinates to both growth and replay. |
+| [globalHelpers.py](globalHelpers.py) | Reads JSON recipes; `molecule_from_graph()` checks explicit chemistry without coordinates; `optimize_structure()` performs UFF and records convergence/energy diagnostics. |
+| [BuilderBase.py](BuilderBase.py) | `Builder.run()` performs validation, construction and optional output. `BuilderOutputHandler` writes XYZ without overwriting existing files. |
+| [builder_registry.py](builder_registry.py) | Creates the selected lignin builder and its output/iteration settings from CLI arguments. |
+| [BuilderMain.py](BuilderMain.py) | Runs registered builders and returns their results. |
+| [buildingBlocks/lignin/](buildingBlocks/lignin/) | H/G/S template data; `*-topo.xyz` and `bonding-info.txt` provide labeled atoms and explicit connectivity. Supported operations are catalogued in `LINKAGE_OPERATIONS`. |
+| [../graphs.py](../graphs.py) | Provides `GraphManager`, the underlying atom/bond graph representation. |
+
+CLI dispatch starts in [MakroLyzer.py](../MakroLyzer.py), using arguments from
+[input_handling/readInput.py](../input_handling/readInput.py).
+
+## Planned capabilities
+
+Unified strand/ensemble descriptors and target validation, automatic seeded
+search/ranking, ensemble reports and candidate fallback remain planned. Search
+will belong to the growth model; the builder will orchestrate selected-candidate
+3D realization. Follow the [agreed implementation plan](../../../../.scratch/lignin-builder/automatic-builder-plan.md)
+for delivery order and [the user guide](../../../../docs/source/builders/01Lignin.rst)
+for usage. Keep planned features distinguished from implemented behavior here.

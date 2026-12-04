@@ -1,53 +1,135 @@
 Lignin Builder
 ==============
 
+Construct chemically checked H/G/S lignin strands, including branches, without
+coordinates first. Save the theoretical plan, then build and relax its 3D
+structure with RDKit's Universal Force Field (UFF) [1]_ [2]_.
+
 .. note::
 
-   Builders in MakroLyzer require RDKit. Activate your MakroLyzer environment and install MakroLyzer with its builder
-   dependencies using ``python -m pip install ".[builder]"`` from the
-   ``polymer_analysis`` directory. For more details see the :doc:`Installation details </01_Installation>`.
+   **Available now:** explicit strand growth, connection queries, branched-plan
+   save/load and verified 3D replay. **Planned:** automatic ensemble generation,
+   target fitting and fallback between candidate structures; see
+   :ref:`lignin-automatic-generation`.
 
-Lignins are complex organic polymers that form the main structural components of the supportive tissues of most plants. 
-They are important in the formation of cell walls in wood, as they provide rigidity and are resistant to decay. 
-Chemically, lignins are polymers formed by the cross-linking of phenolic precursors also called monolignols. 
-The three **monolignols** are shown in the image below. 
+Install the builder dependencies from ``polymer_analysis/`` in your MakroLyzer
+environment: ``python -m pip install -e ".[builder]"``. See
+:doc:`Installation details </01_Installation>`.
+
+``H``, ``G`` and ``S`` denote p-coumaryl, coniferyl and sinapyl alcohol origins.
+Each monolignol-derived unit keeps its own ID, including units inside composite
+motifs. A **strand** is one connected molecule, including all its branches.
 
 .. figure:: ../figures/builders/01monolignols.png
    :width: 500
    :align: center
-   :alt: Monolignols
+   :alt: H, G and S monolignols.
 
+Build a branched plan
+---------------------
 
-These monolignols are connected via different linkers.
+Run this Python script in your MakroLyzer environment:
 
-Linkers
+.. code-block:: python
+
+   from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
+
+   strand = LigninStrand("G", monomer_id=1)
+   strand.add("beta-O-4", "G")  # Add unit 2; main head becomes 2.
+   strand.add("beta-O-4", "S")  # Add unit 3; main head becomes 3.
+   strand.add(
+       "biphenyl-ether-4-O-5", "G",
+       target_id=2, start_branch=True,  # Start a branch with unit 4.
+   )
+   strand.add("4-O-beta", "H", target_id=4)  # Extend that branch to unit 5.
+   strand.save("branched.json")
+
+The resulting paths are:
+
+.. code-block:: text
+
+   1--2--3
+      |
+      4--5
+
+Every strand has one **main head** and zero or more **branch heads**, stored as
+monomer IDs. Without ``target_id``, ``add()`` extends the main head. Select a
+branch head to extend that branch; select an existing unit with
+``start_branch=True`` to start another branch. Other heads remain unchanged.
+Branches can themselves branch. Failed additions leave the previous state intact.
+
+``strand.main_head`` is now ``3`` and ``strand.branch_heads`` is ``(5,)``.
+``strand.paths`` and ``strand.history`` retain ancestry and ordered construction
+steps. ``strand.whole_branches`` includes all descendants of each primary side
+branch: a three-unit branch with a two-unit offshoot contains five monomers.
+
+Find eligible connections
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+   view = strand.availability(strand.main_head)
+   print(view.free_sites)
+   print(view.possible_linkers)
+   print(view.additions)  # Target ID, linker and compatible incoming types.
+
+   choices = strand.eligible_additions(
+       monomer_types=("G", "S"), linkers=("beta-O-4", "4-O-beta"),
+       max_new_units=1,
+   )
+
+Queries try complete topology operations on private copies, checking actual
+bonds, available functional groups and precursor requirements, then sanitizing
+the product. They use no placement or UFF. ``free_sites`` lists sites usable by
+at least one permitted addition under the query filters; some motifs require
+several sites together. Three-dimensional feasibility is checked during replay.
+``head_availability()`` includes blocked heads, which retain their IDs.
+
+Save, reopen and build coordinates
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+   restored = LigninStrand.load("branched.json")
+   # Continue growth with restored.add(...), or inspect its available choices.
+
+Native plans use ``mode: "lignin-plan"`` and ``schema_version: 1``. They preserve
+explicit atoms/bonds, monomer IDs, heads, paths, motif roles and history. Use
+``save()`` to generate this format. Existing files are protected; use
+``save(path, overwrite=True)`` to deliberately replace one.
+
+.. code-block:: bash
+
+   MakroLyzer -buildLignin branched.json --lignin-file branched.xyz
+   MakroLyzer -buildLignin branched.json --builder-max-iterations 3000
+
+The builder replays explicit target IDs through the existing placement routines
+and UFF. It checks atom/unit identities, formula, connectivity and bond orders
+against the theoretical plan. Final native relaxation must converge; failure
+leaves the plan intact and writes no XYZ. XYZ exports coordinates; the JSON plan
+preserves the chemistry needed to reopen and continue growth.
+
+.. list-table:: Builder command-line options
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Option
+     - Meaning
+   * - ``-buildLignin FILE``, ``--buildLigninFile FILE``, ``--lignin FILE``
+     - Read a native plan or legacy linear JSON recipe. No structure/trajectory input is needed.
+   * - ``--lignin-file FILE``
+     - Output XYZ path; default ``lignin.xyz``. Existing outputs receive a numbered filename.
+   * - ``--builder-max-iterations N``
+     - Positive iteration limit per UFF minimization, including placement trials; default ``1500``.
+
+Linker gallery
 --------------
 
-* ``beta-O-4``
-* phenylcoumaran-``beta-5``
-* resinol-``beta-beta``
-* dibenzodioxocin-``5-5/4-O-beta``
-* biphenyl-ether-``5-O-4``
-* spirodienone-``beta-1``
-* 1,2-diarylpropane-1,3-diol-``beta-1``
-
-Linker names use the following convention:
-
-* **First position** = incoming monolignol (usually β)
-* **Second position** = existing lignin chain (usually O-4 or C5)
-
-In MakroLyzer, the user specifies a monolignol sequence and a corresponding linker sequence.
-The builder constructs the lignin strand from left to right. Each step adds one
-monolignol, except dibenzodioxocin, which adds two as described below.
-After each addition, the structure is optimized using the Universal Force Field (UFF) [1]_ implemented in RDKit [2]_.
-
-Use the arrows to browse the linker structures and their requirements.
-Purple labels identify the incoming unit, pink labels the chain unit, and
-orange labels the third unit: the existing beta-O-4 partner in spirodienone
-or Incoming A (the added C5 partner) in dibenzodioxocin. Incoming B is
-the purple alpha/beta bridge.
-The drawings show specific H/G/S examples, while the tables describe the allowed
-unit types when the required sites are available.
+The first slide shows all seven motif structures using their usual forward
+names. Arrows and arrow keys open the individual cards. **Monolignol A** is pink, **B** purple and **C** orange.
+These are local chemical participants, independent of growth direction. The
+H/G/S ticks assume the stated sites are still available. Drawings show specific
+H/G/S examples, with yellow motif highlights and no assigned stereoisomer.
 
 .. container:: linker-gallery
 
@@ -59,221 +141,173 @@ unit types when the required sites are available.
         <button type="button" class="linker-next" aria-label="Next linker">&#8594;</button>
       </div>
 
+   .. figure:: linkerVisualization/pics/linkers-overview.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: All seven motifs: beta-O-4, phenylcoumaran, resinol, spirodienone, acyclic diarylpropane diol, diaryl ether and dibenzodioxocin.
+
+      All linker motifs
+
    .. figure:: linkerVisualization/pics/beta-O-4.svg
       :figclass: linker-slide
       :width: 100%
-      :alt: Beta-O-4 structure, with all H/G/S types allowed on both sides; incoming beta and free chain phenolic OH are required.
+      :alt: Beta-O-4: A supplies phenolic O4; B supplies beta. Both permit H/G/S.
 
       ``beta-O-4``
 
    .. figure:: linkerVisualization/pics/phenylcoumaran-beta-5.svg
       :figclass: linker-slide
       :width: 100%
-      :alt: Phenylcoumaran beta-5 structure; incoming H/G/S and chain H/G are allowed, requiring incoming beta and chain C5 and free phenolic OH.
+      :alt: Phenylcoumaran: A needs C5-H and free phenolic OH and permits H/G; B supplies alpha/beta and permits H/G/S.
 
       ``phenylcoumaran-beta-5``
 
    .. figure:: linkerVisualization/pics/resinol-beta-beta.svg
       :figclass: linker-slide
       :width: 100%
-      :alt: Resinol beta-beta structure; both units allow H/G/S and require an alpha-beta double bond and a free gamma OH.
+      :alt: Resinol: A and B permit H/G/S and each need an alpha-beta double bond and a free gamma OH.
 
       ``resinol-beta-beta``
 
    .. figure:: linkerVisualization/pics/beta-O-4_spirodienone-beta-1.svg
       :figclass: linker-slide
       :width: 100%
-      :alt: Spirodienone beta-1 trimer; all H/G/S types are allowed, with a preceding beta-O-4 precursor bearing free alpha and phenolic OH groups.
+      :alt: Spirodienone trimer: A is the dienone precursor, B supplies alpha/beta, and C is A's beta-O-4 partner. All permit H/G/S.
 
       ``spirodienone-beta-1``
 
    .. figure:: linkerVisualization/pics/1,2-diarylpropane-1,3-diol-beta-1.svg
       :figclass: linker-slide
       :width: 100%
-      :alt: Acyclic beta-1 diol with incoming S and retained chain H ring; all H/G/S combinations are allowed, requiring incoming alpha-beta double bond and an isolated removable chain tail. Coproducts are omitted.
+      :alt: Acyclic diarylpropane diol: A supplies C1 and loses its isolated tail; B supplies the diol backbone. Both permit H/G/S.
 
       ``1,2-diarylpropane-1,3-diol-beta-1``
 
    .. figure:: linkerVisualization/pics/biphenyl-ether-5-O-4.svg
       :figclass: linker-slide
       :width: 100%
-      :alt: Biphenyl ether 5-O-4 with incoming G and chain S; incoming H/G and chain H/G/S are allowed, requiring free incoming C5-H and chain phenolic O4-H.
+      :alt: Diaryl ether: A supplies phenolic O4 and permits H/G/S; B supplies C5-H and permits H/G.
 
       ``biphenyl-ether-5-O-4``
 
    .. figure:: linkerVisualization/pics/dibenzodioxocin-5-5_4-O-beta.svg
       :figclass: linker-slide
       :width: 100%
-      :alt: Dibenzodioxocin G/G/S trimer with its complete eight-membered ring highlighted. Chain and Incoming A require H/G with free C5-H and phenolic OH; Incoming B allows H/G/S with an alpha-beta double bond and becomes the next chain end.
+      :alt: Dibenzodioxocin: A and C supply C5-H and phenolic OH and permit H/G; B supplies the alpha/beta bridge and permits H/G/S.
 
       ``dibenzodioxocin-5-5/4-O-beta``
 
-Dibenzodioxocin construction
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Directional names and composite additions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Use ``dibenzodioxocin-5-5/4-O-beta`` to add two monolignols in one step.
-Supply the incoming choices as ``[C5 partner, alpha/beta bridge]`` in the
-corresponding ``monomer`` entry. For example, this builds a G/G/S trimer
-and then extends it with a beta-O-4-linked G unit:
+The same motif can be built from different participants. The table maps each
+API name to the letters on its card. ``A → B`` means target existing A and add B;
+parentheses give the ordered incoming tuple. Only chemically eligible choices
+are accepted.
 
-.. code-block:: json
+.. list-table:: Supported directional operations
+   :header-rows: 1
+   :widths: 65 35
 
-   {
-     "monomer": ["G", ["G", "S"], "G"],
-     "linker": ["dibenzodioxocin-5-5/4-O-beta", "beta-O-4"]
-   }
+   * - Linker name
+     - Target → new monolignol(s)
+   * - ``beta-O-4``
+     - A → B
+   * - ``4-O-beta``
+     - B → A
+   * - ``phenylcoumaran-beta-5``
+     - A → B
+   * - ``phenylcoumaran-5-beta``
+     - B → A
+   * - ``resinol-beta-beta``
+     - A → B; the two roles are symmetric
+   * - ``spirodienone-beta-1``
+     - A → B; A–C beta-O-4 already exists
+   * - ``spirodienone-1-beta``
+     - B → (A, C)
+   * - ``1,2-diarylpropane-1,3-diol-beta-1``
+     - A → B
+   * - ``1,2-diarylpropane-1,3-diol-1-beta``
+     - B → A
+   * - ``biphenyl-ether-5-O-4``
+     - A → B
+   * - ``biphenyl-ether-4-O-5``
+     - B → A
+   * - ``dibenzodioxocin-5-5/4-O-beta``
+     - A → (C, B)
+   * - ``dibenzodioxocin-4-O-beta/5-5``
+     - B → (C, A)
 
-The existing chain unit and the first added unit must be H/G, with free
-C5-H and phenolic O4-H sites. Their C5 atoms become directly bonded.
-The second added unit may be H/G/S and needs its alpha--beta double bond.
-Its alpha carbon bonds to chain O4; its beta carbon bonds to the first
-added unit's O4. The alpha ether closure is part of the complete motif,
-although it is implicit in the short linker name. See
-:doc:`linker-references` for the reference structure.
+For example, ``strand.add("dibenzodioxocin-5-5/4-O-beta", ("G", "S"))``
+adds a G C5 partner (C) and an S alpha/beta bridge (B) to a compatible H/G
+head (A). Both new units receive their own IDs; the last becomes the head.
 
-Construction removes two C5 hydrogens and two phenolic hydrogens, retains
-both ether oxygens, and reduces the bridge's alpha--beta bond to single.
-A G/G/G trimer therefore has formula C30H32O9. The bridge becomes the next
-recipe target because it retains its free phenolic OH; its beta position
-is occupied. Subsequent steps still require their usual free sites.
-Both added units receive their own monomer identities.
+Spirodienone [3]_ needs an existing beta-O-4 precursor. The acyclic diol is a
+direct retained-product construction: only an isolated side chain may be removed,
+and coproducts are omitted. See :doc:`linker-references` for structural sources.
 
-Placement aligns the aromatic ring planes and seeds the first added C5
-at chain H5. It turns that ring within the plane in 20-degree increments
-from -40 to +40 degrees and compares both ring-normal orientations.
-The bridge's Cbeta--Cgamma direction is made parallel to Calpha--C1.
-Its alpha--beta pair follows the O4--O4 gap, offset outward in the plane
-so that the carbons do not overlap the oxygens. Candidates are ranked by
-nonbonded clashes and compared by relaxed complete-product UFF energy;
-the winning initial placement is then used for builder optimization.
-This produces a model geometry without selecting a native stereoisomer.
+Legacy linear recipes
+---------------------
 
-Diaryl ether 5-O-4 construction
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Use ``biphenyl-ether-5-O-4`` to connect the incoming unit's C5 to the chain unit's
-existing phenolic O4. Incoming H/G units are allowed; S has no free C5-H.
-The chain unit can be H, G or S, provided its phenolic O4-H is still free.
-Construction removes incoming C5-H and chain O4-H, keeping both side chains
-and all aromatic bond orders. For example:
-
-.. code-block:: json
-
-   {"monomer": ["S", "G"], "linker": ["biphenyl-ether-5-O-4"]}
-
-Placement initially aligns ring normals, places C5 one ether bond length
-beyond O4 along the chain C4-to-O4 direction, and searches rotations about
-the new bond to reduce close contacts. UFF then relaxes the product.
-This constructs a diaryl ether product using the current directional recipe
-workflow; native oligomer coupling and provider-role changes remain future work.
-See the :doc:`structural references <linker-references>` for the diaryl ether
-context in model lignins.
-
-Direct acyclic beta-1 construction
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Use ``1,2-diarylpropane-1,3-diol-beta-1`` to construct the retained acyclic
-diol structure. This replaces the selected chain unit's three-carbon side
-chain with a bond to the incoming unit's beta carbon and adds an alpha OH
-to the incoming unit. All H/G/S combinations are supported.
-
-This is direct product construction, not a simulation of spirodienone
-acidolysis. The removed side-chain atoms are omitted from the output;
-coproducts are not generated. Removal is allowed only when the side-chain
-branch contains no other lignin units. In a linear recipe, this linker can
-be the first entry or follow ``4-O-beta`` or ``biphenyl-ether-5-O-4``. Other preceding linkers are
-rejected to avoid deleting existing units or breaking a cyclic motif.
-The incoming beta position is occupied afterward, but its free ring sites
-can support further ``beta-O-4`` or ``phenylcoumaran-beta-5`` additions
-when their usual requirements are met.
-
-Command Line Input
-------------------
-.. line-block::
-  ``-buildLignin``
-  ``--buildLigninFile``
-  ``--lignin``
-      Build a lignin strand from a JSON recipe specifying the monolignol and linker sequences.
-      No structure or trajectory input file is required for a builder-only run.
-
-  ``--lignin-file``
-      Output XYZ filename for the constructed lignin strand.
-      *Default: lignin.xyz*
-
-  ``--builder-max-iterations``
-      Maximum number of iterations per UFF minimization, including placement trials.
-      Must be a positive integer.
-      *Default: 1500*
-
-Example
-~~~~~~~
-
-Create a file named ``recipe.json`` with the following contents:
+The existing sequence format remains supported:
 
 .. code-block:: json
 
-   {
-     "monomer": ["G", "H", "S"],
-     "linker": ["4-O-beta", "4-O-beta"]
-   }
+   {"monomer": ["G", "H", "S"], "linker": ["4-O-beta", "4-O-beta"]}
 
-The monolignols are specified as ``H``, ``G``, or ``S``.
-The linker sequence must contain exactly one fewer entry than the ``monomer``
-list. A dibenzodioxocin pair occupies one entry but counts as two lignin units.
+It grows from the last added unit. There is one fewer linker than monomer-list
+entries; a dibenzodioxocin entry is a pair, for example
+``{"monomer": ["G", ["G", "S"]], "linker": ["dibenzodioxocin-5-5/4-O-beta"]}``.
+Forward spirodienone must immediately follow ``beta-O-4``; reverse spirodienone
+must be followed by ``4-O-beta`` to supply its second new unit. Native plans
+instead specify actual targets and complete operations directly.
 
-Build the strand with the default settings, or specify an output filename and optimization iteration limit:
+.. _lignin-automatic-generation:
 
-.. code-block:: bash
+Planned automatic generation
+-----------------------------
 
-   MakroLyzer -buildLignin recipe.json
-   MakroLyzer -buildLignin recipe.json --lignin-file myLignin.xyz --builder-max-iterations 3000
+The planned generator will build and rank coordinate-independent **ensembles**
+before attempting 3D construction. The **total monomer count** and **strand
+count** will be exact. Optional targets will have explicit tolerances and
+user-defined priorities; omitted targets will be unconstrained.
 
-Spirodienone beta-1
-~~~~~~~~~~~~~~~~~~~
+.. list-table:: Planned optional ensemble targets
+   :header-rows: 1
+   :widths: 35 65
 
-``spirodienone-beta-1`` names the complete trimer in MakroLyzer: a two-unit
-beta-1/alpha-O-alpha core together with its beta-O-4-linked partner [3]_.
-All three monolignol-derived units are specified explicitly in the recipe.
-The spirodienone step completes an existing beta-O-4 precursor by adding
-one monolignol, so it must immediately follow ``beta-O-4``:
+   * - Target
+     - Convention
+   * - H/G/S composition
+     - Fractions of monolignol-derived units, each counted once.
+   * - Motif ratios
+     - Complete named motifs; forward/reverse share a category and composite motifs count once.
+   * - Branching density
+     - Extra arms per 100 original monomers, with intrinsic cyclic regions reduced before counting junctions.
+   * - Whole-side-branch size
+     - Mean monomer count of primary side branches, including all nested descendants; depends on the designated main path.
+   * - :math:`M_n`, :math:`M_w`
+     - Number- and weight-average molar masses in g/mol, calculated from actual strand formulas.
+   * - Dispersity (Đ)
+     - Dimensionless :math:`M_w/M_n`; only two of these three mass statistics are independent.
 
-.. code-block:: json
+Targets describe the ensemble; individual strands may differ in size and
+composition. Users will also be able to restrict allowed monomer types and
+motifs. Seeded search will have bounded attempts, retain several ranked
+candidates and initially halve branch-initiation weight per existing branch
+depth, with a configurable factor. Search will belong to the growth model.
 
-   {
-     "monomer": ["G", "G", "S"],
-     "linker": ["beta-O-4", "spirodienone-beta-1"]
-   }
+Reports will compare requested and produced values, deviations and tolerance
+status for the ensemble actually realized. If 3D construction fails, the builder
+will try another ranked theoretical candidate. These target-input, fitting,
+ensemble-reporting and candidate-fallback features are not implemented yet.
 
-Here the first G unit supplies O-4, the middle G unit supplies beta and its
-alpha OH, and the S unit is added last. Its beta carbon bonds to the middle
-unit's C1, and its alpha carbon bonds to the oxygen of the middle unit's
-existing alpha OH. The middle ring becomes a dienone, losing its phenolic
-hydrogen, while the alpha OH loses its hydrogen to become the cyclic ether.
-The beta-O-4 connection is retained; no beta OH or additional oxygen is added.
-The middle alpha--beta bond is already single, and only the incoming unit's
-alpha--beta double bond is reduced.
-
-Placement trials on both sides of the precursor ring are relaxed and compared
-by UFF energy. The lower-energy initial placement is used for the subsequent
-builder optimization to reduce trapping in a strained geometry.
-
-The next addition can use a compatible free ring site on the last unit;
-its beta position has been consumed. A recipe starting with
-``spirodienone-beta-1`` lacks the required precursor and is rejected.
-
-The former ``beta-1`` name and its beta-hydroxyl dimer construction have been
-replaced. For the conventional acyclic variant, use the direct
-``1,2-diarylpropane-1,3-diol-beta-1`` construction described above.
-These recipes provide no stereoisomer selection; the
-placement and UFF relaxation produce a model geometry, without assigning
-the stereochemistry occurring in native lignin.
-
-.. [1]  Rappé, A. K.; Casewit, C. J.; Colwell, K. S.; Goddard, W. A., III; Skiff, W. M. UFF, a full periodic table force field for molecular mechanics and molecular dynamics simulations J. Am. Chem. Soc. 1992, 114, 10024-10035.
-       DOI: 10.1021/ja00051a040
-.. [2]  RDKit: Open-source cheminformatics. https://www.rdkit.org
-       DOI: 10.5281/zenodo.591637
-.. [3]  Elder, T.; Berstis, L.; Beckham, G. T.; Crowley, M. F. Density Functional
-        Theory Study of Spirodienone Stereoisomers in Lignin.
-        ACS Sustainable Chem. Eng. 2017, 5, 7188-7194.
-        DOI: 10.1021/acssuschemeng.7b01373. Figure 1 includes a truncated third
-        aryl partner; MakroLyzer retains the complete H/G/S unit templates.
+.. [1] Rappé, A. K. et al. UFF, a full periodic table force field for molecular
+       mechanics and molecular dynamics simulations. J. Am. Chem. Soc. 1992,
+       114, 10024–10035. DOI: 10.1021/ja00051a040.
+.. [2] RDKit: Open-source cheminformatics. https://www.rdkit.org.
+       DOI: 10.5281/zenodo.591637.
+.. [3] Elder, T. et al. Density Functional Theory Study of Spirodienone
+       Stereoisomers in Lignin. ACS Sustainable Chem. Eng. 2017, 5, 7188–7194.
+       DOI: 10.1021/acssuschemeng.7b01373. Its reference model truncates the
+       third aryl partner; MakroLyzer retains complete H/G/S unit templates.
