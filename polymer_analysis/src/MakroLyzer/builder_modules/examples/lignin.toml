@@ -1,0 +1,70 @@
+# MakroLyzer automatic lignin builder: copy this file and edit the values.
+# Run: MakroLyzer -buildLignin lignin.toml --lignin-output-dir my-lignin
+# Results: my-lignin/report.md, structures/, structure-vis/, ensemble.json, info.txt.
+# Repeated runs create a new numbered folder; existing results are preserved.
+
+[request]
+# Exact counts across the WHOLE ensemble. A strand is one molecule including branches.
+total_units = 12
+strand_count = 3
+allowed_monomers = ["H", "G", "S"]
+# Hard restrictions: remove any motif you want to forbid completely.
+allowed_motifs = [
+  "beta-O-4",
+  "phenylcoumaran-beta-5",
+  "resinol-beta-beta",
+  "spirodienone-beta-1",
+  "1,2-diarylpropane-1,3-diol-beta-1",
+  "biphenyl-ether-5-O-4",
+  "dibenzodioxocin-5-5/4-O-beta",
+]
+
+[request.targets]
+# All targets are optional. Delete/comment a line to leave that quantity unconstrained.
+# Dispersity is Mw/Mn; use this name, not D. Its tolerance is absolute.
+dispersity = { value = 1.3, tolerance = 0.25, priority = 1 }
+# Masses are in g/mol. Mass tolerances are RELATIVE: 0.05 means +/- 5%.
+# Mn = { value = 800, tolerance = 0.05, priority = 1 }
+# Mw = { value = 1040, tolerance = 0.05, priority = 1 }
+# Only two of Mn, Mw and dispersity are independent; the missing third is derived.
+# Branch density: extra arms per 100 original monomers, with cyclic regions contracted.
+# branching_density = { value = 10, tolerance = 3, priority = 1 }
+# Mean whole side-branch length: monomers, including nested descendants.
+# mean_branch_size = { value = 3, tolerance = 1, priority = 1 }
+
+[request.targets.composition]
+# Origin fractions across ALL units; 0.1 tolerance means +/- 10 percentage points.
+# Integer monomer counts limit achievable fractions in small ensembles.
+G = { value = 0.5, tolerance = 0.1, priority = 1 }
+S = { value = 0.3, tolerance = 0.1, priority = 1 }
+H = { value = 0.2, tolerance = 0.1, priority = 1 }
+
+[request.targets.motif_ratios]
+# Optional illustrative values, NOT recommended experimental compositions.
+# Uncomment only targets you want. Fractions use ALL final named motifs as denominator.
+# Forward/reverse names share a category; each composite motif counts once.
+# "beta-O-4" = { value = 0.60, tolerance = 0.05, priority = 1 }
+# "phenylcoumaran-beta-5" = { value = 0.10, tolerance = 0.03, priority = 1 }
+# "resinol-beta-beta" = { value = 0.08, tolerance = 0.03, priority = 1 }
+# "spirodienone-beta-1" = { value = 0.05, tolerance = 0.03, priority = 1 }
+# "1,2-diarylpropane-1,3-diol-beta-1" = { value = 0.05, tolerance = 0.03, priority = 1 }
+# "biphenyl-ether-5-O-4" = { value = 0.07, tolerance = 0.03, priority = 1 }
+# "dibenzodioxocin-5-5/4-O-beta" = { value = 0.05, tolerance = 0.03, priority = 1 }
+# Higher positive priority gives a deviation more weight. Targets are soft, not guarantees.
+
+[search]
+seed = 42
+candidate_limit = 20
+keep = 5
+proposal_limit = 5000
+# Larger ensembles and tighter targets may require larger search budgets.
+# The limit counts every chemical trial, including invalid/unselected trials and
+# prefix replay during refinement. A step seeks six VALID alternatives by default.
+# trials_per_step = 6
+
+[geometry]
+enabled = true  # false produces theoretical statistics and SVGs without XYZ/3D replay.
+attempts_per_strand = 3
+max_candidates = 5
+seed = 0
+# UFF limit: command-line --builder-max-iterations 1500 (per minimization).

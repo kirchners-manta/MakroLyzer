@@ -15,15 +15,17 @@ class LigninBuilder(Builder):
     """
     
     def __init__(self, recipe_file, output_handler=None, max_iterations=1500,
-                 *, report_file=None, topology_only=False):
+                 *, report_file=None, topology_only=False, output_dir=None):
         super().__init__(output_handler)
         if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations <= 0:
             raise ValueError("max_iterations must be a positive integer.")
         self.max_iterations = max_iterations
+        from MakroLyzer.builder_modules.ligninInput import read_lignin_input
         self.recipe = (deepcopy(recipe_file) if isinstance(recipe_file, dict)
-                       else globalHelpers.read_recipe(recipe_file))
+                       else read_lignin_input(recipe_file))
         self.report_file = report_file
         self.topology_only = topology_only
+        self.output_dir = output_dir
         
     SUPPORTED_MONOMERS = frozenset(LIGNIN_MONOMERS)
     SUPPORTED_LINKERS = frozenset(ligninConnectionLogic.LINKAGE_OPERATIONS)
@@ -154,6 +156,8 @@ class LigninBuilder(Builder):
             raise ValueError('topology_only requires an automatic lignin request.')
         if getattr(self, 'report_file', None) is not None:
             raise ValueError('report_file requires an automatic lignin request.')
+        if getattr(self, 'output_dir', None) is not None:
+            raise ValueError('output_dir requires an automatic lignin request.')
         if 'mode' in self.recipe or 'schema_version' in self.recipe:
             # Native plans validate actual graph prerequisites and explicit targets,
             # rather than the legacy recipe's adjacent-linker exclusions.
@@ -390,6 +394,12 @@ class LigninBuilder(Builder):
         """Write the built lignin graph as XYZ and return the output path."""
         from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
         if isinstance(data, LigninEnsembleResult):
+            if self.output_dir is not None:
+                from pathlib import Path
+                return data.write_run(
+                    self.output_dir,
+                    xyz_name=Path(self.output_handler.file_path).name if self.output_handler else 'lignin.xyz',
+                    archive_name=Path(self.report_file).name if self.report_file else 'ensemble.json')
             return data.render(self.output_handler, report_file=self.report_file)
         if self.output_handler is None:
             return None
@@ -404,8 +414,8 @@ class LigninBuilder(Builder):
         passing report_file. Ordinary Builder.run() output behavior is preserved.
         """
         result = super().run()
-        if self.output_handler is None and self.report_file is not None:
+        if self.output_handler is None and (self.report_file is not None or self.output_dir is not None):
             from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
             if isinstance(result, LigninEnsembleResult):
-                result.render(None, report_file=self.report_file)
+                self.render_output(result)
         return result

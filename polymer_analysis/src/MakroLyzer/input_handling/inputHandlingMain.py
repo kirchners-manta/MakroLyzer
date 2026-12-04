@@ -9,6 +9,8 @@ def main(args):
     """    
     
     args = readInput.readCommandLine()
+    if args.get('lignin_example') is not None:
+        return False, False, False, False, args
     analyzer = True
     dynamic_analyzer = True
     modifier = True

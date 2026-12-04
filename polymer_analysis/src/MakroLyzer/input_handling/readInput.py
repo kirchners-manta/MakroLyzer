@@ -449,14 +449,18 @@ def readCommandLine() -> dict:
 
     builder_group.add_argument('-buildLignin', '--buildLigninFile', '--lignin',
                         dest='lignin',
-                        help='Lignin JSON: legacy sequence, native branched plan, or automatic target request.',
+                        help='Lignin input: commented TOML settings or an existing JSON recipe/plan.',
                         default=None)
 
     builder_group.add_argument('--lignin-file', dest='lignin_file', default='lignin.xyz',
                                help='Output XYZ filename for built lignin (default: lignin.xyz)')
 
     builder_group.add_argument('--lignin-report', default=None,
-                               help='Automatic ensemble JSON report (default: XYZ stem with .json)')
+                               help='JSON archive filename inside the automatic run folder (default: ensemble.json)')
+    builder_group.add_argument('--lignin-output-dir', default=None,
+                               help='Automatic run folder (default: XYZ stem); existing folders get a numbered suffix')
+    builder_group.add_argument('--lignin-example', nargs='?', const='lignin.toml', default=None,
+                               help='Create an editable commented TOML example (default: lignin.toml) and exit')
     builder_group.add_argument('--lignin-topology-only', action='store_true',
                                help='Skip 3D replay for an automatic lignin request; save theoretical results')
 
@@ -466,9 +470,12 @@ def readCommandLine() -> dict:
     args = vars(parser.parse_args())
     if args['builder_max_iterations'] <= 0:
         parser.error('--builder-max-iterations must be a positive integer')
-    if args['lignin'] is None and (args['lignin_report'] is not None or args['lignin_topology_only']):
-        parser.error('--lignin-report and --lignin-topology-only require -buildLignin')
-    if args['lignin'] is None and not any(
+    if args['lignin_example'] is not None and args['lignin'] is not None:
+        parser.error('--lignin-example cannot be combined with -buildLignin')
+    if args['lignin'] is None and (args['lignin_report'] is not None or args['lignin_topology_only']
+                                   or args['lignin_output_dir'] is not None):
+        parser.error('--lignin-report, --lignin-topology-only and --lignin-output-dir require -buildLignin')
+    if args['lignin'] is None and args['lignin_example'] is None and not any(
         args[action.dest] is not None for action in file_group._group_actions
     ):
         parser.error('a structure/trajectory input file is required unless a builder is selected')

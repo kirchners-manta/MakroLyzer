@@ -20,6 +20,7 @@ import networkx as nx
 from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
 from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
 from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+from MakroLyzer.builder_modules.ligninSampling import SamplingGuide
 from MakroLyzer.builder_modules.template_io import LIGNIN_MONOMERS
 
 
@@ -126,7 +127,9 @@ def search_ensembles(targets, *, seed=0, candidate_limit=20, keep=5,
     bounds all chemical addition trials, including rejected/unselected trials.
     restart_limit bounds failed growth attempts retried after the first start;
     backtrack_limit bounds checkpoint returns per attempt. trials_per_step is the
-    maximum number of chemical trials sampled before choosing a continuation.
+    desired number of valid alternatives sampled before choosing a continuation.
+    Each batch tries at most eight times that many chemical trials, still within
+    the global proposal limit. Invalid chemistry cannot consume all batch slots.
 
     exploration is the probability of choosing a random viable continuation
     instead of the best sampled guidance. Branch starts are sampled with weight
@@ -180,13 +183,14 @@ class _Search:
         self.request = targets.to_dict()
         self.settings = settings
         self.rng = Random(settings['seed'])
+        self.guide = SamplingGuide(targets)
         self.kinds = tuple(kind for kind in LIGNIN_MONOMERS if kind in targets.allowed_monomers)
         self.pool = []
         self.seen = {}
         self.stats = dict(starts=0, restarts=0, proposals=0, accepted_additions=0,
                           chemistry_rejections=0, precursor_rejections=0, backtracks=0,
                           completed=0, duplicates=0, distinct=0,
-                          largest_partial_units=0)
+                          largest_partial_units=0, refinements=0, improvements=0)
 
     def run(self):
         """Complete independent attempts until a recorded stopping limit fires."""
@@ -198,7 +202,15 @@ class _Search:
                 reason = 'proposal_limit'
                 break
             self.stats['starts'] += 1
-            strands = self._walk(self._seeds())
+            parent = None
+            # Alternate fresh exploration with suffix regrowth of an unmet
+            # retained candidate. This repairs fit, rather than backtracking
+            # only when chemical growth becomes impossible.
+            if (self.pool and not self.pool[0]._report['targets_met'] and self.stats['completed'] % 2
+                    and any(strand.history for strand in self.pool[0]._strands)):
+                parent = self.pool[0]
+            initial = self._refinement(parent) if parent is not None else self._seeds()
+            strands = self._walk(initial) if initial is not None else None
             if strands is None:
                 if self.stats['proposals'] >= self.settings['proposal_limit']:
                     reason = 'proposal_limit'
@@ -210,6 +222,8 @@ class _Search:
                 continue
             self.stats['completed'] += 1
             report = self.targets.evaluate(strands)
+            if parent is not None and _rank(report) < _rank(parent._report):
+                self.stats['improvements'] += 1
             if not report['hard_constraints_met']:
                 raise RuntimeError('Search completed an ensemble violating its hard constraints.')
             graphs = tuple(_identity_graph(strand) for strand in strands)
@@ -231,28 +245,49 @@ class _Search:
     def _seeds(self):
         """Sample origins with soft composition guidance, preserving exploration."""
         result, counts = [], Counter()
-        specs = self.request['targets'].get('composition', {})
         for identity in range(self.targets.strand_count):
-            weights = []
-            for kind in self.kinds:
-                projected = counts + Counter((kind,))
-                terms = []
-                for name, spec in specs.items():
-                    error = (projected[name] / (identity + 1) - spec['value']) / spec['tolerance']
-                    terms.append(spec['priority'] * error * error)
-                cost = _finite_sum(terms)
-                weights.append(self.settings['exploration'] +
-                               (1 - self.settings['exploration']) / (1 + cost))
+            weights = [self.guide.origin_weights(counts, (kind,)) for kind in self.kinds]
             kind = self.rng.choices(self.kinds, weights=weights if any(weights) else None)[0]
             counts[kind] += 1
             result.append(LigninStrand(kind, strand_id=identity))
         self.stats['largest_partial_units'] = max(self.stats['largest_partial_units'], len(result))
         return tuple(result)
 
+    def _refinement(self, parent):
+        """Replay a prefix of one retained strand and resample its suffix.
+
+        Replaying public additions preserves heads, nested paths and precursor
+        bookkeeping. Every replayed addition is charged to the same global
+        chemistry budget. Other strands remain isolated and unchanged.
+        """
+        strands = list(parent.strands)
+        choices = [index for index, strand in enumerate(strands) if strand.history]
+        if not choices:
+            return self._seeds()
+        self.stats['refinements'] += 1
+        index = self.rng.choice(choices)
+        old = strands[index]
+        cut = self.rng.randrange(len(old.history))
+        prefix = LigninStrand(old.seed[1], strand_id=old.strand_id, monomer_id=old.seed[0])
+        for step in old.history[:cut]:
+            if self.stats['proposals'] >= self.settings['proposal_limit']:
+                return None
+            self.stats['proposals'] += 1
+            prefix.add(step.linker, tuple(kind for _, kind in step.incoming),
+                       target_id=step.target_id, start_branch=step.start_branch)
+            self.stats['accepted_additions'] += 1
+        strands[index] = prefix
+        return tuple(strands)
+
     def _frame(self, strands, remaining):
         """Enumerate syntactic choices; chemical trials stay inside the budget."""
         options = []
         if remaining:
+            origins = Counter(kind for strand in strands for kind in strand.monomers.values())
+            motifs = Counter(motif.name for strand in strands for motif in strand.motifs)
+            motif_weights = self.guide.motif_weights(motifs)
+            assignment_weights = {kinds: self.guide.origin_weights(origins, kinds)
+                                  for size in (1, 2) for kinds in product(self.kinds, repeat=size)}
             for index, strand in enumerate(strands):
                 for path in strand.paths:
                     for unit in path.monomer_ids:
@@ -273,12 +308,23 @@ class _Search:
                                 if not allowed and not precursor:
                                     continue
                                 for kinds in product(self.kinds, repeat=size):
-                                    options.append((_Proposal(index, unit, name, kinds, start), weight))
+                                    options.append((_Proposal(index, unit, name, kinds, start),
+                                                    weight * assignment_weights[kinds]))
+            # Normalize each canonical category separately. Neither reverse
+            # aliases nor the 3^2 assignments of a composite get extra sampling
+            # probability merely because they have more representations.
+            totals = Counter()
+            for proposal, weight in options:
+                totals[LINKAGE_OPERATIONS[proposal.linker].motif] += weight
+            options = [(proposal, weight / totals[LINKAGE_OPERATIONS[proposal.linker].motif]
+                        * motif_weights[LINKAGE_OPERATIONS[proposal.linker].motif])
+                       for proposal, weight in options]
         return _Frame(strands, remaining, options)
 
     def _walk(self, seeds):
         """Try sampled continuations with bounded return to earlier checkpoints."""
-        stack = [self._frame(seeds, self.targets.total_units - len(seeds))]
+        current_units = sum(len(strand.monomers) for strand in seeds)
+        stack = [self._frame(seeds, self.targets.total_units - current_units)]
         backtracks = 0
         fallback = None
         while stack:
@@ -321,8 +367,11 @@ class _Search:
         return fallback[1] if fallback is not None else None
 
     def _sample_children(self, frame):
-        """Validate a small random batch; failed/unselected trials count too."""
-        for _ in range(self.settings['trials_per_step']):
+        """Seek valid alternatives under a local and global chemical trial cap."""
+        target_count = self.settings['trials_per_step']
+        for _ in range(8 * target_count):
+            if len(frame.children) >= target_count:
+                break
             if not frame.options or self.stats['proposals'] >= self.settings['proposal_limit']:
                 break
             index = self.rng.choices(range(len(frame.options)),

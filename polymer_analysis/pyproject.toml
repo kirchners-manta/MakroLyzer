@@ -42,7 +42,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-builder = ["rdkit"]
+builder = ["rdkit", "tomli; python_version < '3.11'"]
 test = [
   "pytest",
   "pytest-cov",
@@ -64,4 +64,4 @@ MakroLyzer = "MakroLyzer.MakroLyzer:main"
 [project.entry-points."spam.magical"]
 
 [tool.setuptools.package-data]
-"MakroLyzer.builder_modules" = ["buildingBlocks/lignin/*.xyz", "buildingBlocks/lignin/*.txt"]
+"MakroLyzer.builder_modules" = ["buildingBlocks/lignin/*.xyz", "buildingBlocks/lignin/*.txt", "examples/*.toml"]

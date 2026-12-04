@@ -7,6 +7,7 @@ or ``None`` when that builder was not requested.
 
 from MakroLyzer.builder_modules.BuilderBase import BuilderOutputHandler
 from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+from pathlib import Path
 
 
 def create_lignin(args, **context):
@@ -19,10 +20,14 @@ def create_lignin(args, **context):
         return None
     output_file = args.get('lignin_file') or 'lignin.xyz'
     output_handler = BuilderOutputHandler(output_file)
-    return LigninBuilder(recipe_file, output_handler,
+    builder = LigninBuilder(recipe_file, output_handler,
                          max_iterations=args.get('builder_max_iterations', 1500),
                          report_file=args.get('lignin_report'),
-                         topology_only=args.get('lignin_topology_only', False))
+                         topology_only=args.get('lignin_topology_only', False),
+                         output_dir=args.get('lignin_output_dir'))
+    if builder.recipe.get('mode') in ('lignin-targets', 'lignin-automatic') and builder.output_dir is None:
+        builder.output_dir = Path(output_file).with_suffix('')
+    return builder
 
 
 BUILDERS_REGISTRATION = {

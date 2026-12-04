@@ -21,6 +21,54 @@ environment: ``python -m pip install -e ".[builder]"``. See
 Each monolignol-derived unit keeps its own ID, including units inside composite
 motifs. A **strand** is one connected molecule, including all its branches.
 
+Quick start: edit a commented input file
+----------------------------------------
+
+.. code-block:: bash
+
+   MakroLyzer --lignin-example
+   # Edit lignin.toml to set your counts, allowed chemistry and optional targets.
+   MakroLyzer -buildLignin lignin.toml --lignin-output-dir my-lignin
+
+``--lignin-example`` copies an installed, commented TOML template into the current
+directory. It protects an existing file; supply another filename if needed, for
+example ``--lignin-example oak.toml``. The template is also available in the source
+tree at ``polymer_analysis/src/MakroLyzer/builder_modules/examples/lignin.toml``.
+TOML uses editable tables and comments; no JSON mode/version fields are needed.
+Delete or comment optional targets to leave them unconstrained. Comments explain
+units, fractions, tolerances, priorities, all seven motif targets and run budgets.
+
+Automatic CLI runs create a new folder:
+
+.. code-block:: text
+
+   my-lignin/
+     report.md                 # Start here: targets, actual values, deviations and strand details.
+     info.txt                  # Explains every output.
+     structures/               # Verified 3D XYZ files, one per selected strand.
+     structure-vis/            # Labeled RDKit chemical drawings, one SVG per reported strand.
+     ensemble.json             # Complete archive for later loading/validation.
+
+Without ``--lignin-output-dir``, the folder uses the XYZ stem (default ``lignin``).
+Repeated runs create ``my-lignin_1``, ``my-lignin_2``, etc., preserving earlier
+results. The CLI prints the actual folder. ``report.md`` includes a target table,
+ensemble measurements, each strand's formula/mass, composition, motif counts,
+branches, monomer IDs, paths and construction history, with links to its files.
+Percentages and percentage-point deviations are labeled explicitly.
+
+The SVGs are plain 2D structures drawn from saved bonds, with black atom symbols
+and yellow interunit bonds, without monomer labels or captions. They do not alter the 3D
+coordinates or infer stereochemistry. Topology-only runs also produce drawings.
+After total geometry failure, the report/drawings explicitly describe the best
+**theoretical** candidate; no failed XYZ is exported. An exhausted search may have
+no strands/drawings. ``info.txt`` explains these cases.
+
+``ensemble.json`` is the complete machine-readable archive: parameters, native
+plans/atoms/bonds, statistics, selected coordinates and detailed retry diagnostics.
+Keep it to load and validate a run later. Normal review uses ``report.md``;
+you do not need to read or edit the archive. Existing JSON requests remain
+accepted, and explicit native/legacy recipe CLI output remains compatible.
+
 .. figure:: ../figures/builders/01monolignols.png
    :width: 500
    :align: center
@@ -117,9 +165,15 @@ preserves the chemistry needed to reopen and continue growth.
    * - Option
      - Meaning
    * - ``-buildLignin FILE``, ``--buildLigninFile FILE``, ``--lignin FILE``
-     - Read a native plan or legacy linear JSON recipe. No structure/trajectory input is needed.
+     - Read automatic TOML settings or an existing JSON request/plan/legacy recipe. No structure/trajectory input is needed.
+   * - ``--lignin-example [FILE]``
+     - Copy the commented template (default ``lignin.toml``) and exit without building.
+   * - ``--lignin-output-dir DIR``
+     - Automatic run folder; default is the XYZ stem. Existing folders receive numeric suffixes.
    * - ``--lignin-file FILE``
-     - Output XYZ path; default ``lignin.xyz``. Existing outputs receive a numbered filename.
+     - XYZ basename within an automatic run's ``structures/`` folder; default ``lignin.xyz``. Explicit native/legacy requests retain their original path behavior.
+   * - ``--lignin-report FILE``
+     - JSON archive basename inside an automatic run folder; default ``ensemble.json``. ``report.md`` is always the readable report.
    * - ``--builder-max-iterations N``
      - Positive iteration limit per UFF minimization, including placement trials; default ``1500``.
 
@@ -414,16 +468,16 @@ workflow are described below.
      - Nonnegative integer; reproduces results in the same software environment.
    * - ``candidate_limit`` / ``keep``
      - 20 / 5
-     - Completed growth attempts considered for retention, including duplicates / maximum distinct retained ensembles.
+     - Completed fresh or refined attempts considered for retention, including duplicates / maximum distinct retained ensembles.
    * - ``proposal_limit``
      - 5000
-     - Total chemical addition trials, including invalid and unselected trials.
+     - Total chemical addition trials, including invalid/unselected trials and replay of refinement prefixes.
    * - ``restart_limit`` / ``backtrack_limit``
      - 20 / 50
      - Failed attempts retried / checkpoint returns permitted per attempt. Zero disables the respective retry mechanism.
    * - ``trials_per_step``
      - 6
-     - Maximum random chemical trials sampled before choosing a continuation.
+     - Desired valid alternatives before choosing a continuation. Each batch tries at most eight times this many chemical trials, within the global budget.
    * - ``exploration``
      - 0.2
      - Probability of choosing a random viable sampled continuation instead of the best guidance; range 0–1.
@@ -431,9 +485,20 @@ workflow are described below.
      - 0.5
      - Branch-start sampling weight is this factor raised to attachment-path depth; extensions have weight 1. Range 0–1; zero skips nested starts, one removes depth bias.
 
+Before chemical trials, growth sampling favors remaining monomer/motif deficits.
+Discrete count preferences account for the original unit budget and two-unit
+composite costs. They favor compatible tolerance intervals, then weighted error;
+they are soft preferences, not extra chemical restrictions or a proof that a fit
+is realizable. Canonical categories share sampling probability independently of
+how many aliases or H/G/S assignments represent them.
+
 Growth guidance compares shared observables, projecting partial masses by
 final/current unit count. This projection guides sampling only; final reports
-use actual product formulas. Chemically blocked growth can backtrack or restart.
+use actual product formulas. After an unmet completion, search alternates fresh
+attempts with resampling a suffix of a retained strand. Prefixes are rebuilt
+through the same chemical operations, and replay trials count toward the global
+budget. Diagnostics include ``refinements`` and ``improvements``. Chemically
+blocked growth can also backtrack or restart.
 Composite additions reserve their actual unit count. Temporary beta-ether
 precursors may occur when spirodienone is allowed, but a retained candidate
 must satisfy every hard allowed-chemistry restriction in its final state.
@@ -457,7 +522,7 @@ the proposal limit can still leave successful candidates in the pool.
 Automatic 3D construction and reports
 -------------------------------------
 
-Save the following as ``automatic.json``. The ``request`` is the same versioned
+For advanced JSON input, save the following as ``automatic.json``. The ``request`` is the same versioned
 target object used above. ``search`` and ``geometry`` are optional configuration
 sections in the ``lignin-automatic`` version 1 envelope.
 
@@ -484,12 +549,11 @@ sections in the ``lignin-automatic`` version 1 envelope.
 
 .. code-block:: bash
 
-   MakroLyzer -buildLignin automatic.json --lignin-file lignin.xyz --lignin-report ensemble.json
+   MakroLyzer -buildLignin automatic.json --lignin-output-dir my-lignin
 
-This writes ``ensemble.json`` and verified coordinates as
-``lignin_frag0.xyz``, ``lignin_frag1.xyz``, etc. Without ``--lignin-report``,
-the report uses the XYZ stem with ``.json``. Existing filenames are protected
-by adding numeric suffixes. For a theoretical result only, add
+This writes ``my-lignin/ensemble.json``, ``report.md``, ``info.txt`` and SVGs,
+with verified coordinates as ``structures/lignin_frag0.xyz``, etc.
+For a theoretical result only, add
 ``--lignin-topology-only`` or set ``geometry.enabled`` to false; no XYZ is written.
 A plain ``lignin-targets`` file is also accepted, using default budgets.
 
@@ -544,15 +608,18 @@ Invalid input is rejected before generation.
    from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
    from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
 
-   result = LigninBuilder("automatic.json", report_file="ensemble-python.json").run()
+   result = LigninBuilder("lignin.toml", output_dir="my-python-run").run()
    print(result.status, result.data["target_status"])
    graphs = result.graphs  # Independent verified graphs keyed by strand ID.
-   restored = LigninEnsembleResult.load("ensemble-python.json")
+   restored = LigninEnsembleResult.load(result.data["outputs"]["report"])
 
 ``LigninBuilder`` also accepts a request dictionary. Automatic requests return
 ``LigninEnsembleResult``; legacy and native-plan requests retain their single
-graph return. Python calls without an output handler write no XYZ; an explicit
-``report_file`` writes JSON with embedded verified coordinates. ``data`` and
+graph return. Python calls with ``output_dir`` write the same complete run folder
+as the CLI; ``result.write_run(directory)`` exports an already built/loaded result.
+For existing lower-level callers, ``render()`` retains flat XYZ/JSON output;
+without an output handler or ``output_dir``, an explicit ``report_file`` writes
+only JSON with embedded verified coordinates. ``data`` and
 ``graphs`` are independent snapshots. ``save()`` protects an existing result file
 unless ``overwrite=True`` is explicit. Loading validates saved plans, reports,
 IDs, coordinate references and geometry without search or UFF optimization.

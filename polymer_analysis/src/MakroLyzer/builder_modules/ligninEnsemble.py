@@ -249,9 +249,15 @@ class LigninEnsembleResult:
                     'precursor_rejections', 'backtracks', 'completed', 'duplicates', 'distinct',
                     'largest_partial_units')
         diagnostics = data['search']['diagnostics']
-        _fields(diagnostics, (*counters, 'stop_reason'), 'Search diagnostics', (*counters, 'stop_reason'))
-        for key in counters:
+        # Older version-1 archives predate refinement counters; keep loading
+        # them while validating the additional effort reported by new searches.
+        optional_counters = ('refinements', 'improvements')
+        _fields(diagnostics, (*counters, *optional_counters, 'stop_reason'),
+                'Search diagnostics', (*counters, 'stop_reason'))
+        for key in (*counters, *(key for key in optional_counters if key in diagnostics)):
             _integer(diagnostics[key], key)
+        if diagnostics.get('improvements', 0) > diagnostics.get('refinements', 0):
+            raise ValueError('Refinement improvements exceed the recorded attempts.')
         if (diagnostics['stop_reason'] not in ('candidate_limit', 'proposal_limit', 'restart_limit')
                 or diagnostics['proposals'] > search_settings['proposal_limit']
                 or diagnostics['completed'] > search_settings['candidate_limit']
@@ -380,6 +386,16 @@ class LigninEnsembleResult:
         if any(not isinstance(value, str) or not value for value in data['provenance'].values()):
             raise ValueError('Software provenance must contain version strings.')
         return cls(data, graphs)
+
+    def write_run(self, directory, *, xyz_name='lignin.xyz', archive_name='ensemble.json'):
+        """Write a fresh readable run folder with structures, SVGs and reports.
+
+        Existing folders are preserved with numeric suffixes. The returned Path
+        identifies the actual folder. render()/save() retain their lower-level
+        flat-output behavior for existing Python callers.
+        """
+        from MakroLyzer.builder_modules.ligninOutput import write_run
+        return write_run(self, directory, xyz_name=xyz_name, archive_name=archive_name)
 
     def render(self, output_handler, *, report_file=None):
         """Write verified per-strand XYZ files and a non-overwriting JSON report."""

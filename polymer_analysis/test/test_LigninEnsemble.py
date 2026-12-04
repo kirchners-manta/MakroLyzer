@@ -216,9 +216,11 @@ def test_actual_cli_accepts_automatic_requests_and_writes_ensemble_outputs(tmp_p
         argv.append('--lignin-topology-only')
     monkeypatch.setattr('sys.argv', argv)
     main()
-    result = LigninEnsembleResult.load(tmp_path/'report.json')
+    result = LigninEnsembleResult.load(tmp_path/'out'/'report.json')
     assert result.status == ('topology_only' if topology_only else 'complete')
-    assert len(list(tmp_path.glob('*.xyz'))) == (0 if topology_only else 1)
+    assert len(list((tmp_path/'out'/'structures').glob('*.xyz'))) == (0 if topology_only else 1)
+    assert (tmp_path/'out'/'report.md').is_file()
+    assert (tmp_path/'out'/'info.txt').is_file()
 
 
 def test_cli_failure_has_nonzero_exit_after_saving_failure_report(tmp_path, monkeypatch):
@@ -231,7 +233,7 @@ def test_cli_failure_has_nonzero_exit_after_saving_failure_report(tmp_path, monk
     with pytest.raises(SystemExit) as exc:
         main()
     assert exc.value.code == 1
-    assert LigninEnsembleResult.load(tmp_path/'out.json').status == 'search_exhausted'
+    assert LigninEnsembleResult.load(tmp_path/'out'/'ensemble.json').status == 'search_exhausted'
 
 
 @pytest.mark.parametrize('field,value', [

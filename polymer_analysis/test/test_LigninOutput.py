@@ -1,0 +1,238 @@
+"""Exercise editable TOML and readable run folders through the actual builder."""
+
+from pathlib import Path
+import re
+from urllib.parse import unquote
+from xml.etree import ElementTree as ET
+
+import numpy as np
+import pytest
+
+from MakroLyzer.MakroLyzer import main
+from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
+from MakroLyzer.builder_modules.ligninInput import EXAMPLE_FILE, read_lignin_input, write_example
+from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
+from MakroLyzer.builder_modules.ligninOutput import draw_strand
+from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+
+
+TOML_INPUT = '''# A small runnable input, with scientific targets and no JSON boilerplate.
+[request]
+total_units = 3
+strand_count = 1
+allowed_monomers = ["G"]
+allowed_motifs = ["beta-O-4"]
+[request.targets]
+Mn = { value = 560, tolerance = 0.05, priority = 2 }
+[request.targets.composition]
+G = { value = 1, tolerance = 0.05 }
+[search]
+seed = 7
+candidate_limit = 2
+keep = 1
+proposal_limit = 100
+[geometry]
+attempts_per_strand = 1
+max_candidates = 1
+'''
+
+
+def request(units=2, *, enabled=True):
+    """Return a real target envelope with small search/geometry budgets."""
+    return {'mode':'lignin-automatic', 'schema_version':1,
+            'request': LigninTargets(units, 1, allowed_monomers=['G'],
+                                    allowed_motifs=['beta-O-4']).to_dict(),
+            'search':{'seed':7, 'candidate_limit':2, 'keep':1, 'proposal_limit':100},
+            'geometry':{'enabled':enabled, 'attempts_per_strand':1, 'max_candidates':1}}
+
+
+def positions(graph):
+    return np.array([[data[key] for key in ('x', 'y', 'z')] for _,data in graph.nodes(data=True)])
+
+
+def assert_links(folder):
+    """Every generated report file/image link must resolve within the run folder."""
+    text = (folder/'report.md').read_text()
+    for link in re.findall(r'\]\(([^)]+)\)',text):
+        assert (folder/unquote(link)).is_file(), link
+
+
+def test_packaged_commented_example_is_valid_and_protected(tmp_path):
+    example = write_example(tmp_path/'editable.toml')
+    assert example.read_text() == EXAMPLE_FILE.read_text()
+    assert '# Masses are in g/mol' in example.read_text()
+    builder = LigninBuilder(example)
+    builder.validate_recipe()
+    assert builder._automatic['request']['total_units'] == 12
+    with pytest.raises(FileExistsError):
+        write_example(example)
+
+
+def test_toml_and_equivalent_json_use_identical_validated_parameters(tmp_path):
+    path = tmp_path/'settings.toml'
+    path.write_text(TOML_INPUT)
+    data = read_lignin_input(path)
+    assert data['mode'] == 'lignin-automatic'
+    assert data['request']['mode'] == 'lignin-targets'
+    toml = LigninBuilder(path)
+    json = LigninBuilder(data)
+    toml.validate_recipe()
+    json.validate_recipe()
+    assert toml._automatic == json._automatic
+
+
+def test_real_cli_example_generation_and_toml_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr('sys.argv',['MakroLyzer','--lignin-example'])
+    main()
+    assert (tmp_path/'lignin.toml').read_text() == EXAMPLE_FILE.read_text()
+    assert 'Created lignin.toml' in capsys.readouterr().out
+    (tmp_path/'lignin.toml').write_text(TOML_INPUT)
+    monkeypatch.setattr('sys.argv',['MakroLyzer','-buildLignin','lignin.toml',
+                                    '--lignin-output-dir','my-run'])
+    main()
+    folder = tmp_path/'my-run'
+    assert {p.name for p in folder.iterdir()} == {
+        'structures','structure-vis','report.md','info.txt','ensemble.json'}
+    result = LigninEnsembleResult.load(folder/'ensemble.json')
+    assert result.status == 'complete'
+    assert len(list((folder/'structures').glob('*.xyz'))) == 1
+    assert len(list((folder/'structure-vis').glob('*.svg'))) == 1
+    text = (folder/'report.md').read_text()
+    assert text.index('| Target |') < text.index('## Strand 0')
+    assert '| Origin: G | 100% | 100% | 0 pp | ±5 pp | yes |' in text
+    assert '| Mn (g/mol) | 560 | 572.607 | 12.607 | ±5% | yes | 2 |' in text
+    for label in ('Origin composition','Motif composition','Monomers and paths',
+                  'Motif instances and interunit bonds','Construction history','Main head'):
+        assert label in text
+    assert 'machine-readable archive' in (folder/'info.txt').read_text()
+    assert_links(folder)
+
+
+def test_cli_example_copy_never_overwrites_a_user_file(tmp_path, monkeypatch):
+    path = tmp_path/'mine.toml'
+    path.write_text('# my existing settings')
+    monkeypatch.setattr('sys.argv',['MakroLyzer','--lignin-example',str(path)])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 1
+    assert path.read_text() == '# my existing settings'
+
+
+def test_repeated_runs_preserve_the_entire_previous_folder(tmp_path):
+    folder = tmp_path/'my-run'
+    first = LigninBuilder(request(1), output_dir=folder).run()
+    before = {p.relative_to(folder):p.read_bytes() for p in folder.rglob('*') if p.is_file()}
+    second = LigninBuilder(request(1), output_dir=folder).run()
+    assert {p.relative_to(folder):p.read_bytes() for p in folder.rglob('*') if p.is_file()} == before
+    assert Path(first.data['outputs']['report']).parent == folder
+    assert Path(second.data['outputs']['report']).parent == tmp_path/'my-run_1'
+    assert_links(tmp_path/'my-run_1')
+
+
+def test_svgs_and_markdown_exist_without_3d_optimization(tmp_path, monkeypatch):
+    def forbidden(*args, **kwargs):
+        pytest.fail('A topology-only output run called UFF.')
+    monkeypatch.setattr(globalHelpers,'optimize_structure',forbidden)
+    result = LigninBuilder(request(1,enabled=False),output_dir=tmp_path/'theory').run()
+    assert result.status == 'topology_only'
+    folder = tmp_path/'theory'
+    assert list((folder/'structure-vis').glob('*.svg'))
+    assert not list((folder/'structures').iterdir())
+    text = (folder/'report.md').read_text()
+    assert 'THEORETICAL' in text
+    assert 'not defined' in text  # No motifs or whole branches, not fabricated zeros.
+    assert_links(folder)
+
+
+def test_exhausted_search_still_has_targets_and_an_output_guide(tmp_path):
+    data = request(3)
+    data['search']['proposal_limit'] = 0
+    data['request']['targets'] = {'composition':{'G':{'value':1,'tolerance':.1}}}
+    result = LigninBuilder(data,output_dir=tmp_path/'empty').run()
+    assert result.status == 'search_exhausted'
+    text = (tmp_path/'empty'/'report.md').read_text()
+    assert 'No complete ensemble was found' in text
+    assert '| Origin: G | 100% | not defined' in text
+    assert '## Strand ' not in text
+    assert not list((tmp_path/'empty'/'structures').iterdir())
+    assert not list((tmp_path/'empty'/'structure-vis').iterdir())
+    assert (tmp_path/'empty'/'info.txt').is_file()
+    assert_links(tmp_path/'empty')
+
+
+def test_failed_geometry_labels_theory_instead_of_claiming_realized_values(tmp_path,monkeypatch):
+    original = globalHelpers._optimize_structure
+    def nonconverged(graph,max_iterations=1500,**kwargs):
+        result=original(graph,max_iterations,**kwargs)
+        result.graph['uff_optimization'].update(converged=False,status=1)
+        return result
+    monkeypatch.setattr(globalHelpers,'_optimize_structure',nonconverged)
+    result=LigninBuilder(request(1),output_dir=tmp_path/'failed').run()
+    assert result.status == 'geometry_failed'
+    text=(tmp_path/'failed'/'report.md').read_text()
+    assert 'THEORETICAL' in text
+    assert 'Realized ensemble' not in text
+    assert '## Strand 0' in text
+    assert not list((tmp_path/'failed'/'structures').iterdir())
+    assert list((tmp_path/'failed'/'structure-vis').glob('*.svg'))
+    assert_links(tmp_path/'failed')
+
+
+def test_depictions_do_not_change_realized_coordinates_or_native_plans(tmp_path):
+    result=LigninBuilder(request(3)).run()
+    before=result.to_dict()
+    xyz=positions(result.graphs[0])
+    folder=result.write_run(tmp_path/'depiction')
+    np.testing.assert_array_equal(positions(result.graphs[0]),xyz)
+    assert result.data['candidates'] == before['candidates']
+    assert result.data['coordinates'] == before['coordinates']
+    assert LigninEnsembleResult.load(folder/'ensemble.json').data['coordinates'] == before['coordinates']
+
+
+@pytest.mark.parametrize('linker',tuple(LINKAGE_OPERATIONS))
+def test_svg_depicts_all_supported_directional_products_without_uff(linker,tmp_path,monkeypatch):
+    strand=LigninStrand('G')
+    if linker=='spirodienone-beta-1':
+        strand.add('beta-O-4','G')
+    count=len(LINKAGE_OPERATIONS[linker].incoming_roles)
+    strand.add(linker,('G',)*count)
+    before=strand.to_dict()
+    def forbidden(*args,**kwargs):
+        pytest.fail('2D drawing called UFF.')
+    monkeypatch.setattr(globalHelpers,'optimize_structure',forbidden)
+    path=tmp_path/'strand.svg'
+    draw_strand(strand,path)
+    root=ET.parse(path).getroot()
+    assert root.tag=='{http://www.w3.org/2000/svg}svg'
+    assert root.findall('.//{http://www.w3.org/2000/svg}path')
+    assert strand.to_dict()==before
+
+
+@pytest.mark.parametrize('text',[
+    '[request]\ntotal_units=3\ntotal_units=4',
+    '[request]\ntotal_units="three"\nstrand_count=1',
+    '[request]\ntotal_units=3\nstrand_count=1\nmode="lignin-targets"',
+    '[wrong]\ntotal_units=3',
+    '[request]\ntotal_units=3\nstrand_count=1\n[search]\nunknown=5',
+    '[request]\ntotal_units=3\nstrand_count=1\n[request.targets]\nD={value=1.5,tolerance=0.1}',
+])
+def test_invalid_toml_is_rejected_before_outputs_or_geometry(text,tmp_path,monkeypatch):
+    path=tmp_path/'invalid.toml'
+    path.write_text(text)
+    def forbidden(*args,**kwargs):
+        pytest.fail('Malformed input reached UFF.')
+    monkeypatch.setattr(globalHelpers,'optimize_structure',forbidden)
+    with pytest.raises(ValueError):
+        LigninBuilder(path,output_dir=tmp_path/'result').run()
+    assert not (tmp_path/'result').exists()
+
+
+def test_custom_archive_name_stays_inside_run_folder(tmp_path):
+    result=LigninBuilder(request(1),output_dir=tmp_path/'run',report_file='details.json').run()
+    assert Path(result.data['outputs']['report'])==tmp_path/'run'/'details.json'
+    assert 'details.json' in (tmp_path/'run'/'info.txt').read_text()
+    assert_links(tmp_path/'run')
