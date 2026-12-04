@@ -8,7 +8,8 @@ structure with RDKit's Universal Force Field (UFF) [1]_ [2]_.
 .. note::
 
    **Available now:** explicit strand growth, connection queries, branched-plan
-   save/load and verified 3D replay. **Planned:** automatic ensemble generation,
+   save/load, verified 3D replay, ensemble measurements and target evaluation.
+   **Planned:** automatic ensemble generation,
    target fitting and fallback between candidate structures; see
    :ref:`lignin-automatic-generation`.
 
@@ -262,17 +263,49 @@ Forward spirodienone must immediately follow ``beta-O-4``; reverse spirodienone
 must be followed by ``4-O-beta`` to supply its second new unit. Native plans
 instead specify actual targets and complete operations directly.
 
-.. _lignin-automatic-generation:
+Measurements and target evaluation
+----------------------------------
 
-Planned automatic generation
------------------------------
+Measure a strand with ``strand.describe()``. For an ensemble, use
+``describe_ensemble(strands)`` from ``builder_modules.ligninStatistics``.
+Give every strand a distinct ``strand_id`` when constructing it; monomer and
+atom IDs may overlap between strands. Each strand represents one molecule.
+Results are JSON-compatible dictionaries containing per-strand and pooled
+counts, formulas, molar masses and branch measurements.
 
-The planned generator will build and rank coordinate-independent **ensembles**
-before attempting 3D construction. The **total monomer count** and **strand
-count** will be exact. Optional targets will have explicit tolerances and
-user-defined priorities; omitted targets will be unconstrained.
+``LigninTargets`` validates requests and evaluates existing ensembles. It does
+not generate strands yet. Exact positive integer ``total_units`` and
+``strand_count`` are required, with at least one unit per strand. Optional
+targets have explicit tolerances and user priorities; omitted targets impose
+no objective.
 
-.. list-table:: Planned optional ensemble targets
+.. code-block:: python
+
+   from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+
+   # Evaluate the five-unit branched strand constructed above.
+   constraints = LigninTargets(
+       total_units=5, strand_count=1,
+       allowed_monomers=["H", "G", "S"],
+       targets={
+           "composition": {"G": {"value": 0.6, "tolerance": 0.05}},
+           "branching_density": {"value": 20, "tolerance": 2},
+           "mean_branch_size": {"value": 2, "tolerance": 0.5},
+           "Mn": {"value": 900, "tolerance": 0.1, "priority": 2},
+       },
+   )
+   report = constraints.evaluate([strand])
+   print(report["status"], report["score"])
+   print(report["actual"]["Mn"], report["actual"]["dispersity"])
+   print(report["targets"])  # Requested/actual values and individual checks.
+
+For JSON input, add ``"mode": "lignin-targets"`` and ``"schema_version": 1``
+alongside the constructor fields, then call ``LigninTargets.load(path)`` or
+``from_dict(data)``. ``to_dict()`` returns the normalized request. This format is
+for the Python API; the build CLI currently accepts explicit plans and legacy
+recipes. It does not yet accept automatic target requests.
+
+.. list-table:: Optional ensemble targets
    :header-rows: 1
    :widths: 35 65
 
@@ -292,15 +325,56 @@ user-defined priorities; omitted targets will be unconstrained.
      - Dimensionless :math:`M_w/M_n`; only two of these three mass statistics are independent.
 
 Targets describe the ensemble; individual strands may differ in size and
-composition. Users will also be able to restrict allowed monomer types and
-motifs. Seeded search will have bounded attempts, retain several ranked
+composition. Target keys are ``composition``, ``motif_ratios``,
+``branching_density``, ``mean_branch_size``, ``Mn``, ``Mw`` and ``dispersity``.
+Each scalar uses ``value``, positive ``tolerance`` and optional positive
+``priority`` (default 1). Composition and motif targets map category names to
+these objects. Fractions use values from 0 to 1 and absolute tolerances:
+``0.05`` means five percentage points. Mn/Mw tolerances are relative:
+``0.05`` means 5% of the requested mass. Other tolerances are absolute, in the
+units shown above. A mean branch-size target must be at least one monomer.
+
+``allowed_monomers`` and ``allowed_motifs`` impose hard restrictions; omitted
+lists allow all supported chemistry. Motif names accept directional aliases
+and normalize to forward names; duplicate aliases are errors. An empty motif
+list permits only seed strands. A zero fraction with a tolerance allows a
+small nonzero fraction; use the allowed lists to forbid a category completely.
+Partial motif targets retain the denominator of all final motifs. Consumed
+precursors are excluded, and each composite motif counts once.
+
+Branch density pools extra-arm counts over original unit counts. It collapses
+parallel interunit bonds and contracts cyclic regions before counting
+``max(degree - 2, 0)`` per region. Whole-branch sizes pool primary side branches
+including nested descendants; their mean is null if no side branches exist.
+Motif fractions are null when no motifs exist. Requested undefined observables
+are explicitly unmet and the score is null, with a reason.
+
+The score sums ``priority * (deviation / tolerance_width)**2``. Every target
+also has its own tolerance check. Reports distinguish ``targets_met``,
+``targets_not_met`` and ``hard_constraints_failed``; an aggregate score does
+not override a missed tolerance or hard restriction. If numerical scoring
+overflows, the score is null with a reason. Two supplied mass statistics derive
+the third under ``derived_targets`` without adding another fitting objective.
+Validation rejects malformed inputs and demonstrable contradictions, including
+integer composition, incompatible mass intervals and conservative
+composition/stoichiometry mass bounds. Passing validation does not establish
+that a chemically realizable fit exists.
+
+.. _lignin-automatic-generation:
+
+Planned automatic generation
+-----------------------------
+
+The planned generator will build and rank coordinate-independent **ensembles**
+before attempting 3D construction, using the measurements and target checks
+above. Seeded search will have bounded attempts, retain several ranked
 candidates and initially halve branch-initiation weight per existing branch
 depth, with a configurable factor. Search will belong to the growth model.
 
 Reports will compare requested and produced values, deviations and tolerance
 status for the ensemble actually realized. If 3D construction fails, the builder
-will try another ranked theoretical candidate. These target-input, fitting,
-ensemble-reporting and candidate-fallback features are not implemented yet.
+will try another ranked theoretical candidate. Automatic fitting, persisted
+ensemble search results and candidate fallback are not implemented yet.
 
 .. [1] Rappé, A. K. et al. UFF, a full periodic table force field for molecular
        mechanics and molecular dynamics simulations. J. Am. Chem. Soc. 1992,

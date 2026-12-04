@@ -13,6 +13,8 @@ flowchart LR
     Builder --> XYZ["XYZ coordinates"]
     Growth -->|"place=False"| Logic["ligninConnectionLogic"]
     Builder -->|"place=True"| Logic
+    Growth --> Statistics["ligninStatistics: strand / ensemble measurements"]
+    Statistics --> Targets["ligninTargets: constraint checks and fit score"]
 ```
 
 The growth model and the 3D builder use the same chemical operations. The builder
@@ -31,8 +33,34 @@ main and branch heads, path ancestry, motif instances and construction history.
   the previous state intact. `copy()` makes an independent candidate.
 - `paths`, `motifs`, `history`, `whole_branches` and head properties expose the
   recorded state. Whole branches include nested descendants.
+- `describe()` delegates current strand measurements to `ligninStatistics`.
 - `save()`, `load()`, `to_dict()` and `from_dict()` delegate persistence to
   `ligninPlan`. Growth and availability queries run no geometry optimization.
+
+### [ligninStatistics.py](ligninStatistics.py) — measure strands and ensembles
+
+`describe_strand()` and `describe_ensemble()` provide the single implementation
+of formula/mass, H/G/S origin fractions, final canonical motif ratios,
+cycle-aware branching density and whole-side-branch sizes. Ensemble moments
+are Mn, Mw (g/mol) and dispersity. Counts and whole branches are pooled rather
+than averaging strand percentages or means. Missing motifs/branches give null
+fractions/mean sizes. These functions read validated growth state without UFF.
+Ensembles require distinct strand IDs and represent each molecule once.
+
+### [ligninTargets.py](ligninTargets.py) — validate requests and evaluate fit
+
+`LigninTargets` owns exact unit/strand counts, hard allowed chemistry, optional
+ensemble targets, tolerances and priorities. `from_dict()`/`load()` validate
+`lignin-targets` version 1 input; `to_dict()` returns normalized JSON data.
+Validation checks integer compositions, ratio/mass interval consistency,
+one-strand dispersity and conservative composition/stoichiometry mass bounds.
+It does not prove that every accepted request has a realizable chemical fit.
+
+`evaluate(strands)` calls the shared statistics and reports requested/actual
+values, hard failures, each tolerance result and weighted squared normalized
+error. An undefined requested metric fails explicitly. Two supplied mass moments
+derive the third for reporting without adding another objective. This module
+does not generate candidates or run 3D construction; search will consume it.
 
 ### [ligninPlan.py](ligninPlan.py) — save, restore and validate strand plans
 
@@ -107,8 +135,8 @@ CLI dispatch starts in [MakroLyzer.py](../MakroLyzer.py), using arguments from
 
 ## Planned capabilities
 
-Unified strand/ensemble descriptors and target validation, automatic seeded
-search/ranking, ensemble reports and candidate fallback remain planned. Search
+Automatic seeded search/ranking, persisted ensemble search results and candidate
+fallback remain planned. Search
 will belong to the growth model; the builder will orchestrate selected-candidate
 3D realization. Follow the [agreed implementation plan](../../../../.scratch/lignin-builder/automatic-builder-plan.md)
 for delivery order and [the user guide](../../../../docs/source/builders/01Lignin.rst)

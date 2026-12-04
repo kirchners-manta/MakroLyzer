@@ -192,6 +192,15 @@ class LigninStrand:
         """Return an isolated strand candidate, including all construction state."""
         return deepcopy(self)
 
+    def describe(self):
+        """Measure current formula/mass, composition, motifs and branching.
+
+        Returns JSON-compatible data through the shared characterization module;
+        the same definitions are used for ensemble target evaluation.
+        """
+        from MakroLyzer.builder_modules.ligninStatistics import describe_strand
+        return describe_strand(self)
+
     def to_dict(self):
         """Return a versioned JSON-compatible plan with topology and history."""
         from MakroLyzer.builder_modules.ligninPlan import strand_to_dict
