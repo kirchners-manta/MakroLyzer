@@ -8,9 +8,10 @@ structure with RDKit's Universal Force Field (UFF) [1]_ [2]_.
 .. note::
 
    **Available now:** explicit strand growth, connection queries, branched-plan
-   save/load, verified 3D replay, ensemble measurements and target evaluation.
-   **Planned:** automatic ensemble generation,
-   target fitting and fallback between candidate structures; see
+   save/load, verified 3D replay, ensemble measurements, target evaluation and
+   bounded theoretical ensemble search.
+   **Planned:** automatic CLI requests, ensemble result files and geometry
+   fallback between candidate structures; see
    :ref:`lignin-automatic-generation`.
 
 Install the builder dependencies from ``polymer_analysis/`` in your MakroLyzer
@@ -273,8 +274,8 @@ atom IDs may overlap between strands. Each strand represents one molecule.
 Results are JSON-compatible dictionaries containing per-strand and pooled
 counts, formulas, molar masses and branch measurements.
 
-``LigninTargets`` validates requests and evaluates existing ensembles. It does
-not generate strands yet. Exact positive integer ``total_units`` and
+``LigninTargets`` validates requests and evaluates existing ensembles. Use the
+search function below to generate candidates. Exact positive integer ``total_units`` and
 ``strand_count`` are required, with at least one unit per strand. Optional
 targets have explicit tolerances and user priorities; omitted targets impose
 no objective.
@@ -362,19 +363,100 @@ that a chemically realizable fit exists.
 
 .. _lignin-automatic-generation:
 
-Planned automatic generation
------------------------------
+Search for theoretical ensembles
+--------------------------------
 
-The planned generator will build and rank coordinate-independent **ensembles**
-before attempting 3D construction, using the measurements and target checks
-above. Seeded search will have bounded attempts, retain several ranked
-candidates and initially halve branch-initiation weight per existing branch
-depth, with a configurable factor. Search will belong to the growth model.
+``ligninGrowth.search_ensembles()`` generates and ranks coordinate-independent
+ensembles using the same chemistry and target evaluation. It samples monomer
+types, directional operations, attachment sites, branching and allocation of
+units across strands. Strand lengths can differ. This runs no placement or UFF.
 
-Reports will compare requested and produced values, deviations and tolerance
-status for the ensemble actually realized. If 3D construction fails, the builder
-will try another ranked theoretical candidate. Automatic fitting, persisted
-ensemble search results and candidate fallback are not implemented yet.
+.. code-block:: python
+
+   from MakroLyzer.builder_modules.ligninGrowth import search_ensembles
+   from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+
+   request = LigninTargets(
+       total_units=8, strand_count=2,
+       allowed_monomers=["G", "S"],
+       allowed_motifs=["beta-O-4", "biphenyl-ether-5-O-4"],
+       targets={
+           "composition": {"G": {"value": 0.5, "tolerance": 0.05}},
+           "dispersity": {"value": 1.2, "tolerance": 0.25},
+       },
+   )
+   result = search_ensembles(
+       request, seed=42, candidate_limit=10, keep=3, proposal_limit=1000,
+   )
+   print(result.status)
+   print(result.diagnostics)
+   if result.best is not None:
+       print(result.best.report["actual"])
+       for strand in result.best.strands:
+           strand.save(f"candidate_{result.best.id}_strand_{strand.strand_id}.json")
+
+``result.candidates`` contains distinct ensembles in best-first order.
+Each candidate provides ``id``, independent strand copies in ``strands`` and a
+final fit-report snapshot in ``report``. Saved strands can already be reopened
+or replayed through the existing native-plan CLI. The search accepts a validated
+``LigninTargets`` or a versioned target dictionary; use ``LigninTargets.load()``
+to supply a target file. A complete persisted ensemble-result format and direct
+automatic CLI requests remain planned.
+
+.. list-table:: Search settings
+   :header-rows: 1
+   :widths: 30 15 55
+
+   * - Setting
+     - Default
+     - Meaning
+   * - ``seed``
+     - 0
+     - Nonnegative integer; reproduces results in the same software environment.
+   * - ``candidate_limit`` / ``keep``
+     - 20 / 5
+     - Completed growth attempts considered for retention, including duplicates / maximum distinct retained ensembles.
+   * - ``proposal_limit``
+     - 5000
+     - Total chemical addition trials, including invalid and unselected trials.
+   * - ``restart_limit`` / ``backtrack_limit``
+     - 20 / 50
+     - Failed attempts retried / checkpoint returns permitted per attempt. Zero disables the respective retry mechanism.
+   * - ``trials_per_step``
+     - 6
+     - Maximum random chemical trials sampled before choosing a continuation.
+   * - ``exploration``
+     - 0.2
+     - Probability of choosing a random viable sampled continuation instead of the best guidance; range 0–1.
+   * - ``branch_depth_factor``
+     - 0.5
+     - Branch-start sampling weight is this factor raised to attachment-path depth; extensions have weight 1. Range 0–1; zero skips nested starts, one removes depth bias.
+
+Growth guidance compares shared observables, projecting partial masses by
+final/current unit count. This projection guides sampling only; final reports
+use actual product formulas. Chemically blocked growth can backtrack or restart.
+Composite additions reserve their actual unit count. Temporary beta-ether
+precursors may occur when spirodienone is allowed, but a retained candidate
+must satisfy every hard allowed-chemistry restriction in its final state.
+Each completed attempt contributes its best sampled completion. A sampled
+complete ensemble remains available as a fallback while guidance explores
+smaller additions, so two-unit motifs do not win merely by finishing sooner.
+
+Candidates meeting all tolerances rank first, followed by weighted normalized
+error. Deduplication compares chemical topology, final motif ownership and path
+designation, ignoring allocation IDs, construction history and strand order.
+The search returns the best candidates found within its budget, with no claim
+of global optimality or exhaustive coverage.
+
+``result.status`` is ``targets_met``, ``targets_not_met`` (valid exact-size
+candidates exist) or ``search_exhausted`` (none found, ``best`` is null).
+Exhaustion does not prove infeasibility. ``diagnostics`` records actual starts,
+restarts, trials, rejections, backtracks, completions, duplicates, largest partial
+size and the stopping limit. Stopping and fit success are separate: reaching
+the proposal limit can still leave successful candidates in the pool.
+
+Automatic ensemble replay, bounded geometry retries and fallback to the next
+ranked candidate are planned for step 6. Current search results are theoretical.
 
 .. [1] Rappé, A. K. et al. UFF, a full periodic table force field for molecular
        mechanics and molecular dynamics simulations. J. Am. Chem. Soc. 1992,

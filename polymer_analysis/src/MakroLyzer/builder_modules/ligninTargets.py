@@ -1,6 +1,6 @@
 """Validate ensemble targets and evaluate existing theoretical ensembles.
 
-This is the fitting interface for future bounded search, not a generator. JSON
+This is the fitting interface used by bounded search, not a generator. JSON
 mode lignin-targets/version 1 is separate from replayable lignin-plan files.
 Fractions, branching density, branch size and dispersity have absolute tolerances;
 Mn/Mw use relative tolerances. Priorities weight squared normalized deviations.

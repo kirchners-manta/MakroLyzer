@@ -2,7 +2,7 @@
 
 The chemical graph is authoritative. Paths and heads describe how to continue
 construction; they do not turn intrinsic motif rings into structural branches.
-Sampling and target fitting will build on this state in a later step.
+search_ensembles() exposes bounded target-guided sampling through ligninSearch.
 """
 
 from copy import deepcopy
@@ -124,7 +124,7 @@ class LigninStrand:
 
     @property
     def strand_id(self):
-        """Return the strand's identity within a future ensemble."""
+        """Return the strand's identity within an ensemble."""
         return self._strand_id
 
     @property
@@ -374,6 +374,18 @@ class LigninStrand:
         # atoms can extend allocation beyond all incoming templates.
         next_atom = max(next_atom, max(candidate) + 1)
         return candidate, incoming_ids, next_atom
+
+
+def search_ensembles(targets, **settings):
+    """Generate ranked ensembles through the growth model's search implementation.
+
+    targets is a LigninTargets or versioned request dictionary. Keyword settings
+    control seed, candidate/proposal/restart/backtrack limits, retained count,
+    trial batches, exploration and branch-depth preference. See ligninSearch's
+    search_ensembles() for defaults and units; returns its SearchResult.
+    """
+    from MakroLyzer.builder_modules.ligninSearch import search_ensembles as search
+    return search(targets, **settings)
 
 
 def _addition_input(linker, incoming_types):

@@ -15,6 +15,8 @@ flowchart LR
     Builder -->|"place=True"| Logic
     Growth --> Statistics["ligninStatistics: strand / ensemble measurements"]
     Statistics --> Targets["ligninTargets: constraint checks and fit score"]
+    Targets --> Search["ligninSearch: bounded ensemble search"]
+    Search --> Growth
 ```
 
 The growth model and the 3D builder use the same chemical operations. The builder
@@ -34,8 +36,33 @@ main and branch heads, path ancestry, motif instances and construction history.
 - `paths`, `motifs`, `history`, `whole_branches` and head properties expose the
   recorded state. Whole branches include nested descendants.
 - `describe()` delegates current strand measurements to `ligninStatistics`.
+- `search_ensembles()` exposes bounded ensemble generation through `ligninSearch`.
 - `save()`, `load()`, `to_dict()` and `from_dict()` delegate persistence to
   `ligninPlan`. Growth and availability queries run no geometry optimization.
+
+### [ligninSearch.py](ligninSearch.py) — sample and rank theoretical ensembles
+
+Implements the growth model's `search_ensembles()`: seeded randomized growth,
+small batches of chemically validated trials, partial-target guidance and
+bounded checkpoint backtracking/restarts. Every trial calls the production
+`LigninStrand.add()`; all trials, including rejected/unselected ones, count
+toward the proposal budget. Strands may have different sizes. Composite unit
+counts and temporary spirodienone precursors are accounted for explicitly.
+Each attempt remembers its best complete trial while exploring smaller
+additions, preserving a valid fallback without favoring early composites.
+
+Only complete, hard-valid ensembles enter the candidate pool. Final ranking
+uses `LigninTargets.evaluate()`, with all-tolerances-met first, then weighted
+error. Deduplication uses labeled graph isomorphism over chemistry, motif
+ownership and path designation, ignoring raw IDs, operation history and strand
+permutation. Hashes only prefilter exact comparisons.
+
+`SearchResult` exposes status, best-first `candidates`, `best`, normalized
+request/settings and actual effort/termination diagnostics. `EnsembleCandidate`
+exposes an ID, independent `strands` and a final `report` snapshot. Native strand
+plans can be saved/replayed already; search itself runs no geometry and does not
+persist an automatic ensemble result. Results are heuristic, bounded by the
+recorded budgets; exhaustion is not a proof of chemical infeasibility.
 
 ### [ligninStatistics.py](ligninStatistics.py) — measure strands and ensembles
 
@@ -60,7 +87,7 @@ It does not prove that every accepted request has a realizable chemical fit.
 values, hard failures, each tolerance result and weighted squared normalized
 error. An undefined requested metric fails explicitly. Two supplied mass moments
 derive the third for reporting without adding another objective. This module
-does not generate candidates or run 3D construction; search will consume it.
+does not generate candidates or run 3D construction; search consumes it.
 
 ### [ligninPlan.py](ligninPlan.py) — save, restore and validate strand plans
 
@@ -135,9 +162,8 @@ CLI dispatch starts in [MakroLyzer.py](../MakroLyzer.py), using arguments from
 
 ## Planned capabilities
 
-Automatic seeded search/ranking, persisted ensemble search results and candidate
-fallback remain planned. Search
-will belong to the growth model; the builder will orchestrate selected-candidate
+Automatic CLI requests, persisted ensemble search results and geometry candidate
+fallback remain planned. Search belongs to the growth model; the builder will orchestrate selected-candidate
 3D realization. Follow the [agreed implementation plan](../../../../.scratch/lignin-builder/automatic-builder-plan.md)
 for delivery order and [the user guide](../../../../docs/source/builders/01Lignin.rst)
 for usage. Keep planned features distinguished from implemented behavior here.
