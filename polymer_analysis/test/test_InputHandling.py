@@ -238,7 +238,7 @@ def test_entry_point_dispatches_builder(monkeypatch):
     args = {'lignin': 'recipe.json'}
     monkeypatch.setattr(MakroLyzer.inputHandlingMain, 'main',
                         lambda argv: (False, False, False, True, args))
-    run_builder = Mock()
+    run_builder = Mock(return_value={})  # BuilderMain returns a registry-keyed result dictionary.
     monkeypatch.setattr(MakroLyzer.BuilderMain, 'main', run_builder)
     MakroLyzer.main()
     run_builder.assert_called_once_with(args)

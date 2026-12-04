@@ -60,12 +60,12 @@ class Builder(ABC):
 
     @abstractmethod
     def build_structure(self):
-        """Construct and return the molecular graph from the stored recipe."""
+        """Return a graph or the builder's documented structured result."""
         pass
 
     @abstractmethod
     def render_output(self, data):
-        """Format and write the graph returned by build_structure()."""
+        """Format and write the result returned by build_structure()."""
         pass
 
     def run(self):

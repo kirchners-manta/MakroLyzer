@@ -17,6 +17,9 @@ flowchart LR
     Statistics --> Targets["ligninTargets: constraint checks and fit score"]
     Targets --> Search["ligninSearch: bounded ensemble search"]
     Search --> Growth
+    Builder --> Ensemble["ligninEnsemble: automatic orchestration / JSON results"]
+    Ensemble --> Search
+    Ensemble --> Geometry["ligninGeometry: retry torsions / acceptance checks"]
 ```
 
 The growth model and the 3D builder use the same chemical operations. The builder
@@ -61,7 +64,8 @@ permutation. Hashes only prefilter exact comparisons.
 request/settings and actual effort/termination diagnostics. `EnsembleCandidate`
 exposes an ID, independent `strands` and a final `report` snapshot. Native strand
 plans can be saved/replayed already; search itself runs no geometry and does not
-persist an automatic ensemble result. Results are heuristic, bounded by the
+persist an automatic ensemble result; `ligninEnsemble` handles that workflow.
+`normalize_search_settings()` validates configuration before generation. Results are heuristic, bounded by the
 recorded budgets; exhaustion is not a proof of chemical infeasibility.
 
 ### [ligninStatistics.py](ligninStatistics.py) — measure strands and ensembles
@@ -102,15 +106,44 @@ check 3D replay even when atom allocation differs.
 
 ### [ligninBuilder.py](ligninBuilder.py) — coordinate recipe validation and 3D replay
 
-`LigninBuilder` accepts native branched plans and legacy linear JSON recipes.
+`LigninBuilder` accepts native branched plans, legacy linear recipes and automatic
+target/envelope JSON, either as files or Python dictionaries.
 
 - `validate_recipe()` checks the appropriate input format and prerequisites.
 - `build_structure()` normalizes construction steps, loads fresh templates,
   invokes connectors at explicit target IDs and relaxes products with UFF.
+- Automatic inputs delegate to `ligninEnsemble`; they return a structured result.
+  Explicit inputs retain their single-graph return. `replay_plan()` is the shared
+  native replay entry point, with optional retry torsions before relaxation.
 - Native replay verifies chemistry and transfers coordinates onto saved atom IDs.
   Final nonconvergence raises without writing XYZ or changing the saved plan.
-- `render_output()` writes XYZ through the shared output handler. The returned
-  object is a molecular graph; native results retain plan/verification metadata.
+- `render_output()` writes explicit graphs as XYZ or delegates automatic
+  coordinate/report output to the structured result. Native graphs retain
+  plan/verification metadata.
+
+### [ligninEnsemble.py](ligninEnsemble.py) — automatic replay, fallback and result persistence
+
+`normalize_request()` validates plain `lignin-targets` or configurable
+`lignin-automatic` version 1 input before search/geometry. `build_ensemble()` runs
+the growth search, attempts complete ranked candidates with bounded fresh-strand
+retries, caches identical successful native plans and recomputes the selected
+ensemble's fit. Geometry success is independent of target-fit success.
+
+`LigninEnsembleResult` owns versioned `lignin-ensemble` JSON: requests, settings,
+effort, retained native plans/fit reports, selection, all geometry attempt records,
+selected verified coordinates, output paths and software provenance. `data` and
+`graphs` return independent snapshots. `save()/load()/from_dict()` preserve and
+validate chemistry, reports, references and geometry without running UFF.
+`render()` writes only verified successful XYZ files and a protected JSON report;
+failed runs retain theoretical plans/diagnostics. Loading is not checkpoint resume.
+
+### [ligninGeometry.py](ligninGeometry.py) — retry alternatives and geometry acceptance
+
+`vary_incoming_torsions()` rotates new components around interunit bridge bonds,
+preserving bond geometry and intrinsic closures while existing units stay fixed
+before UFF. `validate_geometry()` checks convergence, finite coordinates/energies,
+UFF-relative bond lengths and severe nonbonded clashes. Validation runs no
+optimization; passing it does not establish experimental structural accuracy.
 
 ### [ligninHelpers.py](ligninHelpers.py) — shared atom and geometry utilities
 
@@ -150,20 +183,22 @@ the resulting chemical structure independently of forward/reverse construction.
 | Module/resource | Responsibility in lignin building |
 | --- | --- |
 | [template_io.py](template_io.py) | Loads labeled templates with explicit bond tables. `load_lignin_monomer()` supplies fresh H/G/S units with IDs and optional coordinates to both growth and replay. |
-| [globalHelpers.py](globalHelpers.py) | Reads JSON recipes; `molecule_from_graph()` checks explicit chemistry without coordinates; `optimize_structure()` performs UFF and records convergence/energy diagnostics. |
+| [globalHelpers.py](globalHelpers.py) | Reads JSON with duplicate-field rejection; `molecule_from_graph()` checks explicit chemistry without coordinates. `optimize_structure()` performs UFF; `optimization_trace()`/`optimization_stage()` collect all replay calls, internal minimizations and failures with local retry noise seeds. Ordinary calls retain prior deterministic behavior. |
 | [BuilderBase.py](BuilderBase.py) | `Builder.run()` performs validation, construction and optional output. `BuilderOutputHandler` writes XYZ without overwriting existing files. |
-| [builder_registry.py](builder_registry.py) | Creates the selected lignin builder and its output/iteration settings from CLI arguments. |
+| [builder_registry.py](builder_registry.py) | Creates the selected lignin builder with coordinate/report output, topology-only and UFF iteration settings from CLI arguments. |
 | [BuilderMain.py](BuilderMain.py) | Runs registered builders and returns their results. |
 | [buildingBlocks/lignin/](buildingBlocks/lignin/) | H/G/S template data; `*-topo.xyz` and `bonding-info.txt` provide labeled atoms and explicit connectivity. Supported operations are catalogued in `LINKAGE_OPERATIONS`. |
 | [../graphs.py](../graphs.py) | Provides `GraphManager`, the underlying atom/bond graph representation. |
 
-CLI dispatch starts in [MakroLyzer.py](../MakroLyzer.py), using arguments from
+CLI dispatch starts in [MakroLyzer.py](../MakroLyzer.py), which signals automatic
+search/geometry failure after reports have been saved, using arguments from
 [input_handling/readInput.py](../input_handling/readInput.py).
 
-## Planned capabilities
+## Scope and follow-up
 
-Automatic CLI requests, persisted ensemble search results and geometry candidate
-fallback remain planned. Search belongs to the growth model; the builder will orchestrate selected-candidate
-3D realization. Follow the [agreed implementation plan](../../../../.scratch/lignin-builder/automatic-builder-plan.md)
-for delivery order and [the user guide](../../../../docs/source/builders/01Lignin.rst)
-for usage. Keep planned features distinguished from implemented behavior here.
+The agreed six-step automatic workflow is implemented. Search remains heuristic;
+geometry uses bounded alternatives rather than exhaustive conformer generation.
+GUI/manual editing, coupling independently grown strands, arbitrary loop closure
+and a general checkpoint/resume engine remain outside the agreed scope. Follow
+the [implementation plan](../../../../.scratch/lignin-builder/automatic-builder-plan.md)
+and [user guide](../../../../docs/source/builders/01Lignin.rst) for conventions and usage.

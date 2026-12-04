@@ -1,0 +1,447 @@
+"""Automatic search/replay orchestration and validated ensemble result files.
+
+Legacy builders still return a single graph. Automatic requests return a
+LigninEnsembleResult with retained plans, fit reports, geometry attempts and
+optional verified coordinate graphs. No failed geometry is exported as XYZ.
+"""
+
+from copy import deepcopy
+from importlib.metadata import version
+import json
+from pathlib import Path
+import platform
+import warnings
+
+from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.ligninGeometry import validate_geometry
+from MakroLyzer.builder_modules.ligninGrowth import LigninStrand, search_ensembles
+from MakroLyzer.builder_modules.ligninPlan import matching_atoms
+from MakroLyzer.builder_modules.ligninSearch import normalize_search_settings
+from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+
+
+GEOMETRY_DEFAULTS = {'enabled': True, 'attempts_per_strand': 3, 'max_candidates': 5, 'seed': 0}
+
+
+def _same_json(left, right):
+    """Compare JSON types as well as values (True must not stand in for ID 1)."""
+    return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
+
+
+def _fields(data, allowed, name, required=()):
+    """Reject wrong containers, unknown fields and missing mandatory fields."""
+    if (not isinstance(data, dict) or set(data) - set(allowed)
+            or not set(required) <= data.keys()):
+        raise ValueError(f'{name} requires {tuple(required)} and permits {tuple(allowed)}.')
+
+
+def _integer(value, name, minimum=0):
+    """Validate a nonboolean integer reference or budget."""
+    if type(value) is not int or value < minimum:
+        raise ValueError(f'{name} must be an integer >= {minimum}.')
+
+
+def _geometry_settings(data):
+    """Normalize replay budgets; UFF iterations come from the builder setting."""
+    _fields(data, GEOMETRY_DEFAULTS, 'Geometry settings')
+    result = dict(GEOMETRY_DEFAULTS, **data)
+    if type(result['enabled']) is not bool:
+        raise ValueError('Geometry enabled must be boolean.')
+    for key in ('attempts_per_strand', 'max_candidates'):
+        _integer(result[key], key, 1)
+    _integer(result['seed'], 'geometry seed')
+    return result
+
+
+def normalize_request(data, max_iterations=1500, *, topology_only=False):
+    """Validate automatic input completely before search or geometry starts.
+
+    Accept a plain lignin-targets/version 1 request with default budgets, or a
+    lignin-automatic/version 1 envelope containing request, search and geometry.
+    CLI topology_only overrides geometry.enabled; iteration limits are supplied
+    through the existing builder constructor/CLI option.
+    """
+    if not isinstance(data, dict):
+        raise ValueError('Automatic request must be an object.')
+    if type(topology_only) is not bool:
+        raise ValueError('topology_only must be boolean.')
+    _integer(max_iterations, 'max_iterations', 1)
+    if data.get('mode') == 'lignin-targets':
+        request, search, geometry = data, {}, {}
+    else:
+        _fields(data, ('mode', 'schema_version', 'request', 'search', 'geometry'),
+                'Automatic request', ('mode', 'schema_version', 'request'))
+        if data['mode'] != 'lignin-automatic' or type(data['schema_version']) is not int or data['schema_version'] != 1:
+            raise ValueError('Expected lignin-automatic/schema_version 1.')
+        request, search, geometry = data['request'], data.get('search', {}), data.get('geometry', {})
+    target = LigninTargets.from_dict(request)
+    search = normalize_search_settings(search)
+    geometry = _geometry_settings(geometry)
+    if topology_only:
+        geometry['enabled'] = False
+    geometry['max_iterations'] = max_iterations
+    return {'request': target.to_dict(), 'search': search, 'geometry': geometry}
+
+
+def build_ensemble(builder, config):
+    """Search, then realize whole ranked candidates with bounded strand retries.
+
+    Successful identical native strand plans are cached. A candidate is selected
+    only when all its strands pass; fallback switches to a whole candidate and
+    recomputes its ensemble fit. Partial successful geometries remain diagnostic.
+    """
+    target = LigninTargets.from_dict(config['request'])
+    search = search_ensembles(target, **config['search'])
+    data = {
+        'mode': 'lignin-ensemble', 'schema_version': 1,
+        'request': config['request'],
+        'search': {'settings': search.settings, 'diagnostics': search.diagnostics},
+        'geometry': {'settings': config['geometry'], 'status': 'not_run', 'attempts': []},
+        'status': 'search_exhausted', 'target_status': 'not_selected',
+        'selected_candidate_id': None, 'report': None,
+        'candidates': [{'id': candidate.id, 'plans': [s.to_dict() for s in candidate.strands],
+                        'report': candidate.report} for candidate in search.candidates],
+        'coordinates': [], 'outputs': {'report': None, 'xyz': []},
+        'provenance': {'MakroLyzer': version('MakroLyzer'), 'python': platform.python_version(),
+                       'networkx': version('networkx'), 'rdkit': version('rdkit')},
+    }
+    if not search.candidates:
+        return LigninEnsembleResult(data, {})
+    if not config['geometry']['enabled']:
+        candidate = search.best
+        data.update(status='topology_only', selected_candidate_id=candidate.id,
+                    target_status=candidate.report['status'], report=candidate.report)
+        data['geometry']['status'] = 'skipped'
+        return LigninEnsembleResult(data, {})
+
+    settings = config['geometry']
+    cache = {}
+    for candidate in search.candidates[:settings['max_candidates']]:
+        graphs = {}
+        for strand in candidate.strands:
+            key = json.dumps(strand.to_dict(), sort_keys=True, allow_nan=False)
+            if key in cache:
+                graph, source = cache[key]
+                graphs[strand.strand_id] = deepcopy(graph)
+                data['geometry']['attempts'].append({
+                    'candidate_id': candidate.id, 'strand_id': strand.strand_id,
+                    'status': 'cached', 'source_attempt': source})
+                continue
+            for attempt in range(settings['attempts_per_strand']):
+                identity = len(data['geometry']['attempts'])
+                seed = settings['seed'] + identity
+                record = {'candidate_id': candidate.id, 'strand_id': strand.strand_id,
+                          'attempt': attempt + 1, 'seed': seed, 'status': 'failed',
+                          'warnings': [], 'optimizations': []}
+                data['geometry']['attempts'].append(record)
+                with globalHelpers.optimization_trace(seed) as trace, warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always', RuntimeWarning)
+                    try:
+                        # A fresh worker prevents a failed attempt from carrying
+                        # mutated coordinates or replay state into the next one.
+                        worker = type(builder)(strand.to_dict(), max_iterations=settings['max_iterations'])
+                        graph = worker.replay_plan(strand, placement_seed=seed if attempt else None)
+                        matching_atoms(strand.graph, graph)
+                        validation = validate_geometry(graph)
+                        record['validation'] = validation
+                        if not validation['valid']:
+                            raise ValueError('; '.join(validation['reasons']))
+                    except (ValueError, RuntimeError) as error:
+                        record['error'] = str(error)
+                    else:
+                        record['status'] = 'succeeded'
+                        graphs[strand.strand_id] = graph
+                        cache[key] = (deepcopy(graph), identity)
+                    finally:
+                        record['warnings'] = [str(item.message) for item in caught]
+                        record['optimizations'] = deepcopy(trace['calls'])
+                if record['status'] == 'succeeded':
+                    break
+            if strand.strand_id not in graphs:
+                break  # This ensemble cannot be realized within its retry budget.
+        if len(graphs) == target.strand_count:
+            report = target.evaluate(candidate.strands)
+            data.update(status='complete', selected_candidate_id=candidate.id,
+                        target_status=report['status'], report=report)
+            data['geometry']['status'] = 'succeeded'
+            data['coordinates'] = _coordinate_records(graphs)
+            return LigninEnsembleResult(data, graphs)
+    data['status'] = 'geometry_failed'
+    data['geometry']['status'] = 'failed'
+    return LigninEnsembleResult(data, {})
+
+
+def _coordinate_records(graphs):
+    """Serialize positions against native atom IDs plus final replay diagnostics."""
+    return [{'strand_id': identity,
+             'atoms': [{'id': node, 'position': [data[key] for key in ('x', 'y', 'z')]}
+                       for node, data in graph.nodes(data=True)],
+             'optimization': deepcopy(graph.graph['uff_optimization']),
+             'replay': deepcopy(graph.graph['lignin_replay'])}
+            for identity, graph in sorted(graphs.items())]
+
+
+class LigninEnsembleResult:
+    """A structured automatic result, independent of legacy single-graph returns.
+
+    data/to_dict return independent JSON-compatible snapshots; graphs returns
+    independent verified coordinate graphs keyed by strand ID, or an empty dict.
+    Save/load retains native plans and verifies their reports and coordinate
+    references without UFF. Loading is validation, not search checkpoint resume.
+    """
+
+    def __init__(self, data, graphs):
+        self._data = deepcopy(data)
+        self._graphs = deepcopy(graphs)
+
+    @property
+    def status(self):
+        """Return complete, topology_only, geometry_failed or search_exhausted."""
+        return self._data['status']
+
+    @property
+    def data(self):
+        """Return an independent snapshot including reports and provenance."""
+        return deepcopy(self._data)
+
+    @property
+    def graphs(self):
+        """Return verified coordinate graphs, isolated from the saved result."""
+        return deepcopy(self._graphs)
+
+    def to_dict(self):
+        """Return the versioned result as strict JSON-compatible data."""
+        return json.loads(json.dumps(self._data, allow_nan=False))
+
+    def save(self, path, *, overwrite=False):
+        """Save all plans, fit/geometry reports and selected coordinates to JSON."""
+        path = Path(path)
+        data = self.to_dict()
+        data['outputs']['report'] = str(path)
+        with path.open('w' if overwrite else 'x', encoding='utf-8') as handle:
+            json.dump(data, handle, indent=2, allow_nan=False)
+            handle.write('\n')
+        self._data = data
+        return path
+
+    @classmethod
+    def load(cls, path):
+        """Load a result, rejecting inconsistent chemistry, reports or references."""
+        return cls.from_dict(globalHelpers.read_recipe(path))
+
+    @classmethod
+    def from_dict(cls, data):
+        """Validate persisted plans, selection, fit reports and geometry in place."""
+        try:
+            data = json.loads(json.dumps(data, allow_nan=False))
+        except (TypeError, ValueError) as error:
+            raise ValueError('Ensemble results require finite JSON data.') from error
+        fields = ('mode', 'schema_version', 'request', 'search', 'geometry', 'status',
+                  'target_status', 'selected_candidate_id', 'report', 'candidates',
+                  'coordinates', 'outputs', 'provenance')
+        _fields(data, fields, 'Ensemble result', fields)
+        if data['mode'] != 'lignin-ensemble' or type(data['schema_version']) is not int or data['schema_version'] != 1:
+            raise ValueError('Expected lignin-ensemble/schema_version 1.')
+        target = LigninTargets.from_dict(data['request'])
+        _fields(data['search'], ('settings', 'diagnostics'), 'Search record', ('settings', 'diagnostics'))
+        search_settings = normalize_search_settings(data['search']['settings'])
+        counters = ('starts', 'restarts', 'proposals', 'accepted_additions', 'chemistry_rejections',
+                    'precursor_rejections', 'backtracks', 'completed', 'duplicates', 'distinct',
+                    'largest_partial_units')
+        diagnostics = data['search']['diagnostics']
+        _fields(diagnostics, (*counters, 'stop_reason'), 'Search diagnostics', (*counters, 'stop_reason'))
+        for key in counters:
+            _integer(diagnostics[key], key)
+        if (diagnostics['stop_reason'] not in ('candidate_limit', 'proposal_limit', 'restart_limit')
+                or diagnostics['proposals'] > search_settings['proposal_limit']
+                or diagnostics['completed'] > search_settings['candidate_limit']
+                or diagnostics['restarts'] > search_settings['restart_limit']
+                or diagnostics['largest_partial_units'] > target.total_units
+                or diagnostics['proposals'] != sum(diagnostics[key] for key in
+                    ('accepted_additions', 'chemistry_rejections', 'precursor_rejections'))
+                or diagnostics['completed'] != diagnostics['duplicates'] + diagnostics['distinct']):
+            raise ValueError('Saved search diagnostics contradict their budgets or counts.')
+        geometry = data['geometry']
+        _fields(geometry, ('settings', 'status', 'attempts'), 'Geometry record', ('settings', 'status', 'attempts'))
+        setting_fields = (*GEOMETRY_DEFAULTS, 'max_iterations')
+        _fields(geometry['settings'], setting_fields, 'Saved geometry settings', setting_fields)
+        settings = dict(geometry['settings'])
+        _integer(settings.pop('max_iterations', None), 'max_iterations', 1)
+        _geometry_settings(settings)
+        if not isinstance(data['candidates'], list) or not isinstance(data['coordinates'], list):
+            raise ValueError('Candidates and coordinates must be lists.')
+        candidates = {}
+        for entry in data['candidates']:
+            _fields(entry, ('id', 'plans', 'report'), 'Candidate', ('id', 'plans', 'report'))
+            _integer(entry['id'], 'candidate ID', 1)
+            if entry['id'] in candidates or not isinstance(entry['plans'], list):
+                raise ValueError('Duplicate candidate ID or malformed strand plans.')
+            strands = tuple(LigninStrand.from_dict(plan) for plan in entry['plans'])
+            report = target.evaluate(strands)
+            if not report['hard_constraints_met'] or not _same_json(report, entry['report']):
+                raise ValueError('Saved candidate fit report or hard constraints are inconsistent.')
+            candidates[entry['id']] = (strands, report)
+        if (len(candidates) > search_settings['keep'] or len(candidates) > diagnostics['distinct']
+                or any(identity > diagnostics['completed'] for identity in candidates)):
+            raise ValueError('Saved candidates contradict the retained search pool.')
+        if not isinstance(geometry['attempts'], list):
+            raise ValueError('Geometry attempts must be a list.')
+        attempts_by_unit = {}
+        for index, record in enumerate(geometry['attempts']):
+            _fields(record, ('candidate_id', 'strand_id', 'status', 'source_attempt', 'attempt',
+                             'seed', 'warnings', 'optimizations', 'validation', 'error'),
+                    'Geometry attempt', ('candidate_id', 'strand_id', 'status'))
+            if type(record['candidate_id']) is not int or record['candidate_id'] not in candidates:
+                raise ValueError('Geometry attempt has an unknown candidate reference.')
+            strands = candidates[record['candidate_id']][0]
+            if type(record.get('strand_id')) is not int or record['strand_id'] not in {s.strand_id for s in strands}:
+                raise ValueError('Geometry attempt has an unknown strand reference.')
+            if record.get('status') not in ('failed', 'succeeded', 'cached'):
+                raise ValueError('Invalid geometry attempt status.')
+            key = (record['candidate_id'], record['strand_id'])
+            previous = attempts_by_unit.setdefault(key, [])
+            if previous and previous[-1]['status'] != 'failed':
+                raise ValueError('A successful/cached strand cannot be attempted again.')
+            if record['status'] == 'cached':
+                source = record.get('source_attempt')
+                if type(source) is not int or not 0 <= source < index or geometry['attempts'][source]['status'] != 'succeeded':
+                    raise ValueError('Invalid cached-geometry reference.')
+                source_record = geometry['attempts'][source]
+                source_strand = next(s for s in candidates[source_record['candidate_id']][0]
+                                     if s.strand_id == source_record['strand_id'])
+                target_strand = next(s for s in strands if s.strand_id == record['strand_id'])
+                if previous or not _same_json(source_strand.to_dict(), target_strand.to_dict()):
+                    raise ValueError('Cached geometry belongs to a different strand plan.')
+            else:
+                _integer(record.get('attempt'), 'geometry attempt', 1)
+                _integer(record.get('seed'), 'geometry seed')
+                if record['seed'] != settings['seed'] + index:
+                    raise ValueError('Geometry seed does not match the recorded attempt stream.')
+                if record['attempt'] > settings['attempts_per_strand'] or record['attempt'] != len(previous) + 1:
+                    raise ValueError('Geometry attempt exceeds its budget.')
+                if not isinstance(record.get('warnings'), list) or not isinstance(record.get('optimizations'), list):
+                    raise ValueError('Geometry attempt requires warnings and optimization records.')
+                if record['status'] == 'failed' and not isinstance(record.get('error'), str):
+                    raise ValueError('Failed geometry requires a diagnostic error.')
+                if record['status'] == 'succeeded' and (not isinstance(record.get('validation'), dict)
+                                                       or record['validation'].get('valid') is not True):
+                    raise ValueError('Successful geometry requires validation diagnostics.')
+            previous.append(record)
+        attempted_ids = {key[0] for key in attempts_by_unit}
+        allowed_ids = set(list(candidates)[:settings['max_candidates']])
+        if not attempted_ids <= allowed_ids:
+            raise ValueError('Geometry candidate references exceed the replay budget.')
+        if not settings['enabled'] and geometry['attempts']:
+            raise ValueError('Disabled geometry cannot contain replay attempts.')
+        selected = data['selected_candidate_id']
+        graphs = {}
+        if selected is not None:
+            if type(selected) is not int or selected not in candidates:
+                raise ValueError('Selected candidate does not exist.')
+            strands, report = candidates[selected]
+            if not _same_json(data['report'], report) or data['target_status'] != report['status']:
+                raise ValueError('Selected ensemble report is inconsistent.')
+            by_id = {strand.strand_id: strand for strand in strands}
+            for entry in data['coordinates']:
+                _fields(entry, ('strand_id', 'atoms', 'optimization', 'replay'), 'Coordinates',
+                        ('strand_id', 'atoms', 'optimization', 'replay'))
+                identity = entry['strand_id']
+                if type(identity) is not int or identity not in by_id or identity in graphs:
+                    raise ValueError('Coordinate strand reference is invalid or duplicated.')
+                graph = by_id[identity].graph
+                if not isinstance(entry['atoms'], list):
+                    raise ValueError('Coordinates require an atom list.')
+                seen = set()
+                for atom in entry['atoms']:
+                    _fields(atom, ('id', 'position'), 'Atom coordinates', ('id', 'position'))
+                    node, position = atom['id'], atom['position']
+                    if (type(node) is not int or node not in graph or node in seen
+                            or not isinstance(position, list) or len(position) != 3
+                            or any(type(value) not in (int, float) for value in position)):
+                        raise ValueError('Coordinate atom reference or position is invalid.')
+                    seen.add(node)
+                    graph.nodes[node].update(zip(('x', 'y', 'z'), position))
+                if seen != set(graph):
+                    raise ValueError('Coordinates do not cover the selected topology.')
+                graph.graph['uff_optimization'] = entry['optimization']
+                graph.graph['lignin_replay'] = entry['replay']
+                graph.graph['lignin_plan'] = by_id[identity].to_dict()
+                if not _same_json(entry['replay'], {'topology_verified': True}) or not validate_geometry(graph)['valid']:
+                    raise ValueError('Saved geometry failed validation.')
+                attempts = attempts_by_unit.get((selected, identity), [])
+                if not attempts or attempts[-1]['status'] not in ('succeeded', 'cached'):
+                    raise ValueError('Selected coordinates have no successful replay reference.')
+                graphs[identity] = graph
+        elif data['report'] is not None or data['target_status'] != 'not_selected':
+            raise ValueError('A result without selection cannot claim a final fit report.')
+        _validate_status(data, candidates, graphs)
+        _fields(data['provenance'], ('MakroLyzer', 'python', 'networkx', 'rdkit'), 'Provenance',
+                ('MakroLyzer', 'python', 'networkx', 'rdkit'))
+        if any(not isinstance(value, str) or not value for value in data['provenance'].values()):
+            raise ValueError('Software provenance must contain version strings.')
+        return cls(data, graphs)
+
+    def render(self, output_handler, *, report_file=None):
+        """Write verified per-strand XYZ files and a non-overwriting JSON report."""
+        if output_handler is not None and self.status == 'complete':
+            paths = []
+            for identity, graph in sorted(self._graphs.items()):
+                path = output_handler.write_output(
+                    f'{len(graph)}\nLignin candidate {self._data["selected_candidate_id"]}, strand {identity}',
+                    graph, ID=identity)
+                paths.append({'strand_id': identity, 'path': str(path)})
+            self._data['outputs']['xyz'] = paths
+        if report_file is None:
+            if output_handler is None:
+                raise ValueError('A report filename or output handler is required.')
+            report_file = Path(output_handler.file_path).with_suffix('.json')
+        path = _available_path(report_file)
+        self.save(path)
+        return path
+
+
+def _validate_status(data, candidates, graphs):
+    """Keep geometry/target success and exported-coordinate claims consistent."""
+    status, geometry = data['status'], data['geometry']['status']
+    selected = data['selected_candidate_id']
+    if status == 'complete':
+        if (geometry != 'succeeded' or selected is None or len(graphs) != len(candidates[selected][0])
+                or not data['geometry']['settings']['enabled']):
+            raise ValueError('Complete result requires all selected coordinate graphs.')
+    elif status == 'topology_only':
+        if geometry != 'skipped' or selected is None or graphs or data['geometry']['settings']['enabled']:
+            raise ValueError('Topology-only result has inconsistent geometry or selection.')
+    elif status == 'geometry_failed':
+        if (geometry != 'failed' or selected is not None or not candidates
+                or not data['geometry']['settings']['enabled'] or not data['geometry']['attempts']):
+            raise ValueError('Failed geometry cannot claim a selected realization.')
+    elif status == 'search_exhausted':
+        if candidates or geometry != 'not_run' or selected is not None:
+            raise ValueError('Exhausted search cannot claim successful candidates.')
+    else:
+        raise ValueError('Unknown ensemble result status.')
+    if status != 'complete' and data['coordinates']:
+        raise ValueError('Only a complete realization can retain coordinates.')
+    _fields(data['outputs'], ('report', 'xyz'), 'Outputs', ('report', 'xyz'))
+    if not isinstance(data['outputs']['xyz'], list) or (status != 'complete' and data['outputs']['xyz']):
+        raise ValueError('Unsuccessful geometry cannot claim XYZ exports.')
+    if data['outputs']['report'] is not None and not isinstance(data['outputs']['report'], str):
+        raise ValueError('Report output must be a filename or null.')
+    seen = set()
+    for record in data['outputs']['xyz']:
+        _fields(record, ('strand_id', 'path'), 'XYZ output', ('strand_id', 'path'))
+        identity = record['strand_id']
+        if (type(identity) is not int or identity not in graphs or identity in seen
+                or not isinstance(record['path'], str) or not record['path']):
+            raise ValueError('XYZ output has an invalid strand reference or filename.')
+        seen.add(identity)
+
+
+def _available_path(path):
+    """Choose an unused report name, matching coordinate output non-overwrite behavior."""
+    path = Path(path)
+    candidate, number = path, 1
+    while candidate.exists():
+        candidate = path.with_name(f'{path.stem}_{number}{path.suffix}')
+        number += 1
+    return candidate

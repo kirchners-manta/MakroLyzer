@@ -9,9 +9,8 @@ structure with RDKit's Universal Force Field (UFF) [1]_ [2]_.
 
    **Available now:** explicit strand growth, connection queries, branched-plan
    save/load, verified 3D replay, ensemble measurements, target evaluation and
-   bounded theoretical ensemble search.
-   **Planned:** automatic CLI requests, ensemble result files and geometry
-   fallback between candidate structures; see
+   bounded theoretical ensemble search, automatic 3D replay, candidate fallback
+   and versioned ensemble reports; see
    :ref:`lignin-automatic-generation`.
 
 Install the builder dependencies from ``polymer_analysis/`` in your MakroLyzer
@@ -303,8 +302,8 @@ no objective.
 For JSON input, add ``"mode": "lignin-targets"`` and ``"schema_version": 1``
 alongside the constructor fields, then call ``LigninTargets.load(path)`` or
 ``from_dict(data)``. ``to_dict()`` returns the normalized request. This format is
-for the Python API; the build CLI currently accepts explicit plans and legacy
-recipes. It does not yet accept automatic target requests.
+accepted directly by the build CLI with default search/geometry settings. Use
+the automatic envelope below to configure those settings.
 
 .. list-table:: Optional ensemble targets
    :header-rows: 1
@@ -400,8 +399,8 @@ Each candidate provides ``id``, independent strand copies in ``strands`` and a
 final fit-report snapshot in ``report``. Saved strands can already be reopened
 or replayed through the existing native-plan CLI. The search accepts a validated
 ``LigninTargets`` or a versioned target dictionary; use ``LigninTargets.load()``
-to supply a target file. A complete persisted ensemble-result format and direct
-automatic CLI requests remain planned.
+to supply a target file. The persisted ensemble-result format and automatic CLI
+workflow are described below.
 
 .. list-table:: Search settings
    :header-rows: 1
@@ -455,8 +454,111 @@ restarts, trials, rejections, backtracks, completions, duplicates, largest parti
 size and the stopping limit. Stopping and fit success are separate: reaching
 the proposal limit can still leave successful candidates in the pool.
 
-Automatic ensemble replay, bounded geometry retries and fallback to the next
-ranked candidate are planned for step 6. Current search results are theoretical.
+Automatic 3D construction and reports
+-------------------------------------
+
+Save the following as ``automatic.json``. The ``request`` is the same versioned
+target object used above. ``search`` and ``geometry`` are optional configuration
+sections in the ``lignin-automatic`` version 1 envelope.
+
+.. code-block:: json
+
+   {
+     "mode": "lignin-automatic",
+     "schema_version": 1,
+     "request": {
+       "mode": "lignin-targets",
+       "schema_version": 1,
+       "total_units": 6,
+       "strand_count": 2,
+       "allowed_monomers": ["G", "S"],
+       "allowed_motifs": ["beta-O-4"],
+       "targets": {
+         "composition": {"G": {"value": 0.5, "tolerance": 0.05}},
+         "Mn": {"value": 620, "tolerance": 0.1}
+       }
+     },
+     "search": {"seed": 42, "candidate_limit": 10, "keep": 3, "proposal_limit": 1000},
+     "geometry": {"enabled": true, "attempts_per_strand": 3, "max_candidates": 3, "seed": 0}
+   }
+
+.. code-block:: bash
+
+   MakroLyzer -buildLignin automatic.json --lignin-file lignin.xyz --lignin-report ensemble.json
+
+This writes ``ensemble.json`` and verified coordinates as
+``lignin_frag0.xyz``, ``lignin_frag1.xyz``, etc. Without ``--lignin-report``,
+the report uses the XYZ stem with ``.json``. Existing filenames are protected
+by adding numeric suffixes. For a theoretical result only, add
+``--lignin-topology-only`` or set ``geometry.enabled`` to false; no XYZ is written.
+A plain ``lignin-targets`` file is also accepted, using default budgets.
+
+Geometry defaults are enabled, three attempts per strand, at most five ranked
+candidates and seed zero. ``--builder-max-iterations`` controls each UFF
+minimization (default 1500), including internal placement trials. Each retry
+uses fresh templates and a recorded deterministic seed. Later attempts vary
+new components around interunit bridge bonds while keeping existing units fixed
+before relaxation. Intrinsic ring closures are preserved. UFF starting noise
+also varies. These are bounded alternatives, not an exhaustive conformer search.
+
+Every realized strand must match its theoretical topology, converge, have finite
+coordinates/energies, satisfy bond-length checks (within 25% of UFF equilibrium
+lengths), and pass severe-clash screening (nonbonded distances at least 60% of
+summed van der Waals radii, excluding bonded and 1–3 pairs). Passing these checks
+does not establish experimental accuracy. Placement warnings, all optimization
+calls and individual minimizations are retained in the attempt report, including
+discarded internal trials. A failed trial alone does not invalidate a later
+successful final geometry.
+
+If a strand fails within its retry budget, the builder tries the next complete
+ranked ensemble. Identical successful strand plans can reuse cached geometry.
+The selected ensemble's target report is recomputed; a fallback may miss targets
+that the first candidate met.
+
+``lignin-ensemble`` version 1 JSON stores the normalized request, search/replay
+budgets, effort and software provenance, all retained native plans and their fit
+reports, selection, geometry attempts, verified selected coordinates and output
+paths. It separates pipeline ``status`` from ``target_status``:
+
+.. list-table:: Automatic result statuses
+   :header-rows: 1
+   :widths: 25 75
+
+   * - ``status``
+     - Meaning
+   * - ``complete``
+     - Every selected strand has verified 3D coordinates. ``target_status`` separately says ``targets_met`` or ``targets_not_met``.
+   * - ``topology_only``
+     - The best theoretical candidate is selected; geometry is skipped.
+   * - ``geometry_failed``
+     - No candidate succeeded within the geometry budget. Plans and diagnostics are saved; no selected coordinates or XYZ exports are claimed.
+   * - ``search_exhausted``
+     - No complete hard-valid candidate was found. The report retains the request and actual search effort.
+
+The CLI exits nonzero after saving a search/geometry failure report. Unmet soft
+targets alone do not turn a successfully completed run into a CLI failure.
+Invalid input is rejected before generation.
+
+.. code-block:: python
+
+   from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+   from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
+
+   result = LigninBuilder("automatic.json", report_file="ensemble-python.json").run()
+   print(result.status, result.data["target_status"])
+   graphs = result.graphs  # Independent verified graphs keyed by strand ID.
+   restored = LigninEnsembleResult.load("ensemble-python.json")
+
+``LigninBuilder`` also accepts a request dictionary. Automatic requests return
+``LigninEnsembleResult``; legacy and native-plan requests retain their single
+graph return. Python calls without an output handler write no XYZ; an explicit
+``report_file`` writes JSON with embedded verified coordinates. ``data`` and
+``graphs`` are independent snapshots. ``save()`` protects an existing result file
+unless ``overwrite=True`` is explicit. Loading validates saved plans, reports,
+IDs, coordinate references and geometry without search or UFF optimization.
+Native plans in ``data["candidates"][i]["plans"]`` can be restored with
+``LigninStrand.from_dict()`` or passed individually to ``LigninBuilder``. Loading
+an ensemble result is inspection/validation, not automatic checkpoint resume.
 
 .. [1] Rappé, A. K. et al. UFF, a full periodic table force field for molecular
        mechanics and molecular dynamics simulations. J. Am. Chem. Soc. 1992,

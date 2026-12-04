@@ -1,69 +1,71 @@
 # Session summary
 
-Updated: 2026-12-04. Automatic lignin builder steps 1–5 implemented; step 6 remains.
+Updated: 2026-12-04. All six agreed automatic lignin builder steps are implemented.
 
 ## Latest request and completed work
 
-User authorized step 5 after agreeing on bounded randomized, target-guided
-ensemble optimization. No further user decisions were needed; conditional
-/grillme was not invoked.
+User authorized step 6: automatic 3D construction, retries/fallback, CLI and
+ensemble persistence. Added `ligninEnsemble.py` and `ligninGeometry.py`.
+`LigninBuilder` accepts file paths or dictionaries: legacy/native recipes still
+return one graph; automatic inputs return `LigninEnsembleResult`.
 
-Added `builder_modules/ligninSearch.py`, exposed through
-`ligninGrowth.search_ensembles(targets, **settings)`. Uses an isolated seeded RNG,
-variable strand lengths, random batches of transactional `LigninStrand.add()`
-trials, bounded checkpoint backtracking and failed-attempt restarts. Every
-chemical trial counts against the proposal budget, including invalid and
-unselected trials. Composite additions respect actual remaining units.
-Temporary beta ethers are permitted for allowed spirodienone, reserve completion
-units, and cannot remain forbidden final motifs.
+Input: plain `lignin-targets` version 1 uses defaults. Configurable envelope
+`lignin-automatic` version 1 contains `request` (the target object), optional
+`search` and `geometry`. All settings validate before generation. Search settings
+reuse `normalize_search_settings()` without running search. Geometry defaults:
+enabled=true, attempts_per_strand=3, max_candidates=5, seed=0. Existing constructor/
+CLI max_iterations (default 1500) bounds each minimization, including placement
+trials. No new dependencies.
 
-Search guidance uses shared descriptors/target checks; partial Mn/Mw are
-extrapolated by final/current unit count solely for guidance. Final ranking
-uses unmodified `LigninTargets.evaluate()`: complete hard-valid ensembles only,
-all tolerances met first, then weighted normalized error. Undefined scores rank
-last within their fit group. Deduplication uses WL hash prefilters plus exact
-labeled graph isomorphism over chemistry, motif ownership, paths and heads;
-allocation IDs, history and strand permutation do not create distinct results.
+Shared `replay_plan()` preserves native atom IDs/chemistry. Automatic retries use
+fresh templates, seeded optimizer noise and rotations of new components around
+interunit bridge bonds; existing units stay fixed before UFF and intrinsic
+closures are preserved. `globalHelpers.optimization_trace()/optimization_stage()`
+collect all calls, individual minimizations, discarded internal trials and errors.
+Ordinary optimizer calls retain prior deterministic behavior.
 
-`SearchResult` exposes status, candidates, best, diagnostics, settings and request.
-`EnsembleCandidate` exposes id, independent strand copies and final report
-snapshots. Status is targets_met, targets_not_met, or search_exhausted when no
-complete hard-valid ensemble was found; exhaustion is not proof of infeasibility.
-Termination reason is separate from target-fit success. Existing native strand
-save/load/3D replay works on returned plans. Search runs no geometry.
+Final acceptance checks convergence, finite coordinates/energies, bond lengths
+within 25% of UFF equilibrium values and severe contacts below 60% of summed
+van der Waals radii, excluding 1–2 and 1–3 pairs. These checks do not establish
+experimental accuracy. Identical successful native strand plans are cached.
+The driver selects only whole successful ensembles and recomputes their target
+reports after fallback. All-candidates-failed runs retain plans/diagnostics and
+export no XYZ; topology-only skips UFF.
 
-Defaults: seed=0, candidate_limit=20 completed attempts considered for retention
-(including duplicates), keep=5, proposal_limit=5000, restart_limit=20 failed
-attempts retried, backtrack_limit=50 returns per attempt, trials_per_step=6,
-exploration=0.2, branch_depth_factor=0.5. Depth factor weights branch starts by
-factor**attachment_path_depth; extensions have weight 1. This is a heuristic
-search without global optimality/exhaustive-coverage claims. Each attempt keeps
-its best sampled completion as fallback while exploring smaller additions;
-composites do not win merely by finishing sooner.
+Result `lignin-ensemble` version 1 stores request/budgets, provenance/search effort,
+all retained native plans/fit reports, selection, geometry attempts, verified
+selected coordinates and output paths. `data`/`graphs` are independent snapshots.
+Save/load validates chemistry, fit reports, budgets and cached/coordinate/output
+references without search or minimization. This is not checkpoint resume.
+Pipeline statuses: complete/topology_only/geometry_failed/search_exhausted;
+`target_status` independently reports fit. No selected realization means
+report=null and target_status=not_selected; candidate reports remain available.
+
+CLI: existing `-buildLignin` plus `--lignin-report` and `--lignin-topology-only`.
+Automatic XYZ uses strand-ID suffixes; JSON defaults to the XYZ stem. Numeric
+suffixes protect existing outputs. CLI search/geometry failures exit nonzero
+AFTER saving reports; unmet soft targets alone do not fail a completed run.
+Duplicate JSON fields are rejected. The dispatch test mock now returns the real
+registry-dictionary contract.
+
+## Verification and handoff
+
+**1380 tests passed**, four existing native-placement warnings, in 106.76s;
+66 new automatic-workflow tests cover real seven-motif and branched replay,
+retry/fallback/cache, unmet-target selection, all-failed/no-XYZ paths, actual CLI,
+iteration budgets, persistence/tampering, isolation and distorted geometry.
+Environment `/tmp/makrolyzer-warning-check/bin/python`; pytest cwd
+`polymer_analysis/`. Documented automatic CLI/save/load example passes. Sphinx
+build passes with only the existing Installation duplicate-target warning.
+Module-guide links/new-file whitespace and `git diff --check` pass. No commit
+made; preserve unrelated untracked examples/test.py.
 
 Updated [module guide](polymer_analysis/src/MakroLyzer/builder_modules/LIGNIN_MODULES.md),
 [user docs](docs/source/builders/01Lignin.rst) and
-[agreed plan](.scratch/lignin-builder/automatic-builder-plan.md).
-
-## Verification
-
-Added 49 realistic search tests: reproducibility/local RNG, priorities and
-ranking, H/G/S chemistry, exact/composite budgets, branches/depth preference,
-precursor absorption, real dead ends/backtracking/restarts, deduplication,
-isolation, native persistence, invalid inputs, extreme priorities and composite/
-partial-path competition. Final search tests: **49 passed**. Full backend suite:
-**1314 passed**, four existing placement warnings, in 99.33 seconds. Environment `/tmp/makrolyzer-warning-check/bin/python`; pytest cwd
-`polymer_analysis/`. Docs build offline (one existing Installation warning),
-search/save/reload example passes, module-guide links and whitespace checks pass.
-No commit made; preserve unrelated untracked examples/test.py.
-
-## Next task
-
-Step 6: automatic CLI requests, structured ensemble result persistence,
-selected-candidate replay, bounded geometry retries/fallback, and reports for the
-ensemble actually realized. Target JSON remains Python-API input; native replay
-uses `lignin-plan` version 1. Earlier four placement warnings passed final UFF/
-chemical-identity tests; that does not exclude every residual geometric issue.
+[agreed plan](.scratch/lignin-builder/automatic-builder-plan.md). No mandatory
+agreed implementation step remains. Search/conformer alternatives remain
+heuristic and bounded; GUI, strand coupling, arbitrary loop closure and general
+checkpoint resume remain outside scope.
 
 [Glossary](GLOSSARY.md); [interview](.scratch/lignin-builder/automatic-builder-interview.md);
 [historical proposal](.scratch/lignin-builder/spec.md) (partly superseded);

@@ -15,7 +15,13 @@ def main():
         
     try:
         if builder:
-            BuilderMain.main(args)
+            results = BuilderMain.main(args)
+            # Automatic failures have already saved their plans/diagnostics.
+            # Signal failure to shell workflows without losing those reports.
+            if any(getattr(result, 'status', None) in ('search_exhausted', 'geometry_failed')
+                   for result in results.values()):
+                print('Automatic lignin construction failed; see the ensemble JSON report.')
+                sys.exit(1)
 
         # Call the structure analysis of the polymer structure
         if analyzer:

@@ -9,6 +9,7 @@ from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass, field
 from itertools import product
+from inspect import signature
 from math import fsum, isfinite
 from numbers import Real
 from random import Random
@@ -142,6 +143,25 @@ def search_ensembles(targets, *, seed=0, candidate_limit=20, keep=5,
                     proposal_limit=proposal_limit, restart_limit=restart_limit,
                     backtrack_limit=backtrack_limit, trials_per_step=trials_per_step,
                     exploration=exploration, branch_depth_factor=branch_depth_factor)
+    settings = normalize_search_settings(settings)
+    # Normalize and isolate the caller's request, including mutable dictionaries.
+    if isinstance(targets, LigninTargets):
+        targets = targets.to_dict()
+    targets = LigninTargets.from_dict(targets)
+    return _Search(targets, settings).run()
+
+
+def normalize_search_settings(options):
+    """Validate settings without running search; fill defaults from its API."""
+    if not isinstance(options, dict):
+        raise ValueError('Search settings must be an object.')
+    try:
+        arguments = signature(search_ensembles).bind(None, **options)
+    except TypeError as error:
+        raise ValueError(f'Invalid search settings: {error}') from error
+    arguments.apply_defaults()
+    settings = dict(arguments.arguments)
+    del settings['targets']
     for name in ('seed', 'proposal_limit', 'restart_limit', 'backtrack_limit'):
         _integer(settings[name], name, 0)
     for name in ('candidate_limit', 'keep', 'trials_per_step'):
@@ -149,11 +169,7 @@ def search_ensembles(targets, *, seed=0, candidate_limit=20, keep=5,
     for name in ('exploration', 'branch_depth_factor'):
         _fraction(settings[name], name)
         settings[name] = float(settings[name])
-    # Normalize and isolate the caller's request, including mutable dictionaries.
-    if isinstance(targets, LigninTargets):
-        targets = targets.to_dict()
-    targets = LigninTargets.from_dict(targets)
-    return _Search(targets, settings).run()
+    return settings
 
 
 class _Search:

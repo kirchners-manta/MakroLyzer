@@ -449,11 +449,16 @@ def readCommandLine() -> dict:
 
     builder_group.add_argument('-buildLignin', '--buildLigninFile', '--lignin',
                         dest='lignin',
-                        help='Path to the .json file which specifies the monolignol- and linker sequences (currently implemented: 4-O-beta).',
+                        help='Lignin JSON: legacy sequence, native branched plan, or automatic target request.',
                         default=None)
 
     builder_group.add_argument('--lignin-file', dest='lignin_file', default='lignin.xyz',
                                help='Output XYZ filename for built lignin (default: lignin.xyz)')
+
+    builder_group.add_argument('--lignin-report', default=None,
+                               help='Automatic ensemble JSON report (default: XYZ stem with .json)')
+    builder_group.add_argument('--lignin-topology-only', action='store_true',
+                               help='Skip 3D replay for an automatic lignin request; save theoretical results')
 
     builder_group.add_argument('--builder-max-iterations', type=int, default=1500,
                                help='Maximum UFF optimization iterations after each monomer connection (default: 1500)')
@@ -461,6 +466,8 @@ def readCommandLine() -> dict:
     args = vars(parser.parse_args())
     if args['builder_max_iterations'] <= 0:
         parser.error('--builder-max-iterations must be a positive integer')
+    if args['lignin'] is None and (args['lignin_report'] is not None or args['lignin_topology_only']):
+        parser.error('--lignin-report and --lignin-topology-only require -buildLignin')
     if args['lignin'] is None and not any(
         args[action.dest] is not None for action in file_group._group_actions
     ):

@@ -1,7 +1,36 @@
 """Shared helpers for recipe-based structure builders."""
 
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
+from copy import deepcopy
 from pathlib import Path
+
+
+_OPTIMIZATION_CONTEXT = ContextVar('builder_optimization_context', default=None)
+
+
+@contextmanager
+def optimization_trace(seed=0):
+    """Collect every optimizer call, including calls inside placement routines.
+
+    The context is local to this replay. A deterministic noise stream provides
+    distinct minimization starts on retry, without changing ordinary callers.
+    Yields a record dictionary, retained even if a call raises an exception.
+    """
+    trace = {'seed': seed, 'stage': 'seed', 'step': None, 'calls': []}
+    token = _OPTIMIZATION_CONTEXT.set(trace)
+    try:
+        yield trace
+    finally:
+        _OPTIMIZATION_CONTEXT.reset(token)
+
+
+def optimization_stage(stage, step=None):
+    """Label subsequent optimizer calls in an active replay trace."""
+    trace = _OPTIMIZATION_CONTEXT.get()
+    if trace is not None:
+        trace.update(stage=stage, step=step)
 
 
 def read_recipe(recipe_file):
@@ -20,7 +49,7 @@ def read_recipe(recipe_file):
     path = Path(recipe_file)
     with path.open(encoding='utf-8') as file:
         try:
-            recipe = json.load(file)
+            recipe = json.load(file, object_pairs_hook=_unique_fields)
         except json.JSONDecodeError as exc:
             raise ValueError(
                 f"Invalid JSON in recipe '{path}' at line {exc.lineno}, "
@@ -30,6 +59,16 @@ def read_recipe(recipe_file):
     if not isinstance(recipe, dict):
         raise ValueError(f"Recipe '{path}' must contain a JSON object.")
     return recipe
+
+
+def _unique_fields(pairs):
+    """Reject duplicate JSON fields rather than silently changing user input."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f'Duplicate JSON field: {key}.')
+        result[key] = value
+    return result
 
 
 def molecule_from_graph(graph):
@@ -78,6 +117,33 @@ def molecule_from_graph(graph):
 
 
 def optimize_structure(graph, max_iterations=1500):
+    """Return a UFF-relaxed graph copy, with diagnostics in uff_optimization.
+
+    max_iterations bounds each minimization. Energies are in kcal/mol and
+    coordinates in angstrom. An active optimization_trace also collects internal
+    placement calls, selected results and individual minimization attempts.
+    Ordinary callers retain deterministic seed-zero noise and existing behavior.
+    """
+    trace = _OPTIMIZATION_CONTEXT.get()
+    record = None
+    noise_seed = 0
+    if trace is not None:
+        noise_seed = trace['seed'] + len(trace['calls'])
+        record = {'stage': trace['stage'], 'step': trace['step'],
+                  'atom_count': len(graph), 'max_iterations': max_iterations}
+        trace['calls'].append(record)
+    try:
+        result = _optimize_structure(graph, max_iterations, noise_seed=noise_seed)
+    except (ValueError, RuntimeError) as error:
+        if record is not None:
+            record.update(error=str(error), status='failed')
+        raise
+    if record is not None:
+        record.update(deepcopy(result.graph['uff_optimization']))
+    return result
+
+
+def _optimize_structure(graph, max_iterations=1500, *, noise_seed=0):
     """Return a UFF-relaxed graph copy, retaining IDs, attributes and bonds.
 
     Requires RDKit and explicit hydrogens. Small reproducible coordinate noise
@@ -108,7 +174,7 @@ def optimize_structure(graph, max_iterations=1500):
     # Add tiny displacements so exactly linear angles can bend. Keep the
     # original coordinates for a retry if this leaves severely strained bonds.
     starting_positions = positions.copy()
-    positions += np.random.default_rng(0).normal(0, 0.001, positions.shape)
+    positions += np.random.default_rng(noise_seed).normal(0, 0.001, positions.shape)
     # A conformer stores one set of 3D coordinates for the molecule's atoms.
     # Constructed geometry is used directly, rather than generating a new one.
     conformer = Chem.Conformer(len(nodes))
@@ -127,6 +193,7 @@ def optimize_structure(graph, max_iterations=1500):
     initial_energy = float(force_field.CalcEnergy())
     status = force_field.Minimize(maxIts=max_iterations)
     final_energy = float(force_field.CalcEnergy())
+    minimizations = [{'status': status, 'initial_energy': initial_energy, 'final_energy': final_energy}]
     optimized = molecule.GetConformer().GetPositions()
     if not np.isfinite(optimized).all() or not np.isfinite([initial_energy, final_energy]).all():
         raise RuntimeError("UFF produced nonfinite coordinates or energies.")
@@ -144,7 +211,7 @@ def optimize_structure(graph, max_iterations=1500):
             strained = True
             break
     if strained:
-        retry_positions = starting_positions + np.random.default_rng(0).normal(
+        retry_positions = starting_positions + np.random.default_rng(noise_seed).normal(
             0, 0.01, starting_positions.shape,
         )
         conformer = molecule.GetConformer()
@@ -154,6 +221,9 @@ def optimize_structure(graph, max_iterations=1500):
         retry_initial = float(retry_field.CalcEnergy())
         retry_status = retry_field.Minimize(maxIts=max_iterations)
         retry_energy = float(retry_field.CalcEnergy())
+        minimizations.append({'status': retry_status,
+                              'initial_energy': retry_initial if np.isfinite(retry_initial) else None,
+                              'final_energy': retry_energy if np.isfinite(retry_energy) else None})
         retry_optimized = molecule.GetConformer().GetPositions()
         if (np.isfinite(retry_optimized).all()
                 and np.isfinite([retry_initial, retry_energy]).all()
@@ -172,6 +242,7 @@ def optimize_structure(graph, max_iterations=1500):
         'converged': status == 0, 'status': status,
         'initial_energy': initial_energy, 'final_energy': final_energy,
         'max_iterations': max_iterations,
+        'minimizations': minimizations,
     }
     # A finite geometry may still be useful without convergence. Return it with
     # an explicit warning instead of silently treating the step as successful.

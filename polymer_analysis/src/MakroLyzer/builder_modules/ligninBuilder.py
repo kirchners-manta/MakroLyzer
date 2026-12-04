@@ -8,16 +8,22 @@ from dataclasses import asdict
 
 class LigninBuilder(Builder):
     """
-    Builds one lignin strand from a legacy linear recipe or a saved branched plan.
-    Inherits from Builder.
+    Build explicit strands or search and realize an automatic ensemble.
+
+    Legacy/native requests return one graph. Automatic requests return a
+    LigninEnsembleResult with independent target-fit and geometry statuses.
     """
     
-    def __init__(self, recipe_file, output_handler=None, max_iterations=1500):
+    def __init__(self, recipe_file, output_handler=None, max_iterations=1500,
+                 *, report_file=None, topology_only=False):
         super().__init__(output_handler)
         if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations <= 0:
             raise ValueError("max_iterations must be a positive integer.")
         self.max_iterations = max_iterations
-        self.recipe = globalHelpers.read_recipe(recipe_file) # globally for all builders
+        self.recipe = (deepcopy(recipe_file) if isinstance(recipe_file, dict)
+                       else globalHelpers.read_recipe(recipe_file))
+        self.report_file = report_file
+        self.topology_only = topology_only
         
     SUPPORTED_MONOMERS = frozenset(LIGNIN_MONOMERS)
     SUPPORTED_LINKERS = frozenset(ligninConnectionLogic.LINKAGE_OPERATIONS)
@@ -139,6 +145,15 @@ class LigninBuilder(Builder):
         if not isinstance(self.recipe, dict):
             raise ValueError("Recipe must be a dictionary.")
 
+        if self.recipe.get('mode') in ('lignin-targets', 'lignin-automatic'):
+            from MakroLyzer.builder_modules.ligninEnsemble import normalize_request
+            self._automatic = normalize_request(self.recipe, self.max_iterations,
+                                                 topology_only=self.topology_only)
+            return
+        if getattr(self, 'topology_only', False):
+            raise ValueError('topology_only requires an automatic lignin request.')
+        if getattr(self, 'report_file', None) is not None:
+            raise ValueError('report_file requires an automatic lignin request.')
         if 'mode' in self.recipe or 'schema_version' in self.recipe:
             # Native plans validate actual graph prerequisites and explicit targets,
             # rather than the legacy recipe's adjacent-linker exclusions.
@@ -257,30 +272,40 @@ class LigninBuilder(Builder):
         Native plans are checked against the theoretical graph before and after
         relaxation, and retain saved atom IDs, paths and motif metadata.
         """
+        if self.recipe.get('mode') in ('lignin-targets', 'lignin-automatic'):
+            from MakroLyzer.builder_modules.ligninEnsemble import build_ensemble
+            if not hasattr(self, '_automatic'):
+                self.validate_recipe()
+            return build_ensemble(self, self._automatic)
         native = 'mode' in self.recipe or 'schema_version' in self.recipe
         if native:
-            strand = LigninStrand.from_dict(self.recipe)
-            steps = [asdict(step) for step in strand.history]
-            chain = self._replay_steps(strand.seed, steps, verify=True)
-            theoretical = strand.graph
-            mapping = matching_atoms(theoretical, chain)
-            if not chain.graph['uff_optimization']['converged']:
-                raise RuntimeError(
-                    'Lignin plan replay did not converge; the saved theoretical plan is unchanged.'
-                )
-            # Copy coordinates onto the original topology. This preserves all
-            # saved atom IDs and annotations even if replay allocated new OH
-            # atoms differently after a tail removal or precursor completion.
-            for node, actual in mapping.items():
-                theoretical.nodes[node].update(
-                    (key, chain.nodes[actual][key]) for key in ('x', 'y', 'z')
-                )
-            theoretical.graph['uff_optimization'] = deepcopy(chain.graph['uff_optimization'])
-            theoretical.graph['lignin_plan'] = strand.to_dict()
-            theoretical.graph['lignin_replay'] = {'topology_verified': True}
-            return theoretical
-
+            return self.replay_plan(LigninStrand.from_dict(self.recipe))
         return self._replay_steps((0, self.recipe['monomer'][0]), self._linear_steps())
+
+    def replay_plan(self, strand, *, placement_seed=None):
+        """Replay a validated strand, preserving its original atom IDs and plan.
+
+        placement_seed optionally varies interunit bridge torsions for automatic
+        geometry retries. The default retains existing explicit-plan placement.
+        Returns a graph after convergence and chemical-identity checks.
+        """
+        steps = [asdict(step) for step in strand.history]
+        chain = self._replay_steps(strand.seed, steps, verify=True,
+                                   placement_seed=placement_seed)
+        theoretical = strand.graph
+        mapping = matching_atoms(theoretical, chain)
+        if not chain.graph['uff_optimization']['converged']:
+            raise RuntimeError(
+                'Lignin plan replay did not converge; the saved theoretical plan is unchanged.'
+            )
+        for node, actual in mapping.items():
+            theoretical.nodes[node].update(
+                (key, chain.nodes[actual][key]) for key in ('x', 'y', 'z')
+            )
+        theoretical.graph['uff_optimization'] = deepcopy(chain.graph['uff_optimization'])
+        theoretical.graph['lignin_plan'] = strand.to_dict()
+        theoretical.graph['lignin_replay'] = {'topology_verified': True}
+        return theoretical
 
     def _linear_steps(self):
         """Adapt legacy entries into explicit targets and ordered incoming IDs.
@@ -307,13 +332,16 @@ class LigninBuilder(Builder):
             next_id += len(kinds)
             index += consumed
 
-    def _replay_steps(self, seed, steps, *, verify=False):
+    def _replay_steps(self, seed, steps, *, verify=False, placement_seed=None):
         """Build normalized operations using existing placement and UFF logic.
 
         Native replay additionally checks each complete product before UFF and
         checks chemistry again after relaxation. Legacy calls retain their
         existing single-graph return and energy-selection behavior.
         """
+        import numpy as np
+        rng = np.random.default_rng(placement_seed) if placement_seed is not None else None
+        globalHelpers.optimization_stage('seed')
         chain = self.load_monomer(seed[1], monomer_id=seed[0])
         check = LigninStrand(seed[1], monomer_id=seed[0]) if verify else None
         count = 0
@@ -324,12 +352,17 @@ class LigninBuilder(Builder):
                 incoming.append(graph)
                 next_atom = max(graph) + 1
             monomer = incoming[0] if len(incoming) == 1 else tuple(incoming)
+            globalHelpers.optimization_stage('placement', count)
             chain = self._connect_monomers(chain, step['linker'], monomer,
                                            chain_monomer_id=step['target_id'])
             if verify:
                 check.add(step['linker'], tuple(kind for _, kind in step['incoming']),
                           target_id=step['target_id'], start_branch=step['start_branch'])
                 matching_atoms(check.graph, chain)
+            if rng is not None:
+                from MakroLyzer.builder_modules.ligninGeometry import vary_incoming_torsions
+                vary_incoming_torsions(chain, [identity for identity, _ in step['incoming']], rng)
+            globalHelpers.optimization_stage('relaxation', count)
             chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
             if verify:
                 matching_atoms(check.graph, chain)
@@ -343,6 +376,7 @@ class LigninBuilder(Builder):
 
         # Keep the existing final relaxation retry. Native plans prefer a
         # converged geometry, then lower energy; legacy selection is unchanged.
+        globalHelpers.optimization_stage('final')
         relaxed = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
         if verify:
             matching_atoms(check.graph, relaxed)
@@ -354,8 +388,24 @@ class LigninBuilder(Builder):
 
     def render_output(self, data):
         """Write the built lignin graph as XYZ and return the output path."""
+        from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
+        if isinstance(data, LigninEnsembleResult):
+            return data.render(self.output_handler, report_file=self.report_file)
         if self.output_handler is None:
             return None
         header = f"{data.number_of_nodes()}\nLignin structure"
         return self.output_handler.write_output(header, data)
     
+
+    def run(self):
+        """Return a graph for explicit recipes, or a structured automatic result.
+
+        Automatic reports can also be requested without coordinate output by
+        passing report_file. Ordinary Builder.run() output behavior is preserved.
+        """
+        result = super().run()
+        if self.output_handler is None and self.report_file is not None:
+            from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
+            if isinstance(result, LigninEnsembleResult):
+                result.render(None, report_file=self.report_file)
+        return result
