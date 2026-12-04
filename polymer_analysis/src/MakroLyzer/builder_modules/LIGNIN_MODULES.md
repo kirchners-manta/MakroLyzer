@@ -129,12 +129,13 @@ check 3D replay even when atom allocation differs.
 ### [ligninBuilder.py](ligninBuilder.py) — coordinate recipe validation and 3D replay
 
 `LigninBuilder` accepts commented automatic TOML settings, native branched plans,
-legacy linear recipes and automatic JSON, or Python request dictionaries.
+legacy linear recipes, automatic JSON and saved `lignin-ensemble` archives,
+or Python request dictionaries.
 
 - `validate_recipe()` checks the appropriate input format and prerequisites.
 - `build_structure()` normalizes construction steps, loads fresh templates,
   invokes connectors at explicit target IDs and relaxes products with UFF.
-- Automatic inputs delegate to `ligninEnsemble`; they return a structured result.
+- Automatic inputs and saved ensembles delegate to `ligninEnsemble`; they return a structured result.
   Explicit inputs retain their single-graph return. `replay_plan()` is the shared
   native replay entry point, with optional retry torsions before relaxation.
 - Native replay verifies chemistry and transfers coordinates onto saved atom IDs.
@@ -159,6 +160,14 @@ the conditional tomli backport.
 the growth search, attempts complete ranked candidates with bounded fresh-strand
 retries, caches identical successful native plans and recomputes the selected
 ensemble's fit. Geometry success is independent of target-fit success.
+`replay_ensemble()` takes a validated archive and builds its selected ensemble
+(or its best theoretical candidate after geometry failure) without search.
+Only that candidate enters the new result, with original search effort and fresh
+geometry/output records. `_realize_ensemble()` shares bounded retries and geometry
+validation between search results and archive replay. Empty or inconsistent
+archives are rejected before construction; source archives remain untouched.
+Saved retry settings are reused, geometry is enabled unless topology-only is
+requested, and the current builder supplies the UFF iteration limit.
 
 `LigninEnsembleResult` owns versioned `lignin-ensemble` JSON: requests, settings,
 effort, retained native plans/fit reports, selection, all geometry attempt records,
@@ -173,9 +182,18 @@ CLI runs use this path; existing low-level Python render/save behavior remains.
 ### [ligninOutput.py](ligninOutput.py) — readable run bundles and chemical SVGs
 
 `write_run()` creates a non-overwriting folder with `structures/`, `structure-vis/`,
-`report.md`, `info.txt` and the complete ensemble JSON archive. It uses existing
-fit reports/descriptors and native paths/motifs/history. The target comparison
-comes first, then ensemble/strand details and diagnostics. Missing measurements
+`report.md`, `info.txt` and `construction-histories/`. The latter contains the
+complete ensemble archive (default `ensemble.json`) and `strandX.json` native
+plans for each reported strand, replayable directly by the build CLI. After
+geometry failure these match the displayed theoretical candidate; exhausted
+search writes only the ensemble archive. Report links use these nested paths.
+Custom ensemble archive names cannot use the reserved `strandX.json` pattern.
+It uses existing fit reports/descriptors and saved plans. The target comparison comes first,
+then ensemble measurements, compact strand property tables and diagnostics.
+Strand tables show mass/formula, composition, present motif counts and branching;
+paths, heads, bond details and construction history remain in the JSON archive.
+Displayed measurements have at most three decimal places without changing saved
+precision; branching density explains the connections-beyond-two convention. Missing measurements
 remain undefined; after geometry failure, displayed plans/statistics are explicitly
 theoretical, with no failed XYZ export.
 
@@ -235,13 +253,14 @@ the resulting chemical structure independently of forward/reverse construction.
 | [template_io.py](template_io.py) | Loads labeled templates with explicit bond tables. `load_lignin_monomer()` supplies fresh H/G/S units with IDs and optional coordinates to both growth and replay. |
 | [globalHelpers.py](globalHelpers.py) | Reads JSON with duplicate-field rejection; `molecule_from_graph()` checks explicit chemistry without coordinates. `optimize_structure()` performs UFF; `optimization_trace()`/`optimization_stage()` collect all replay calls, internal minimizations and failures with local retry noise seeds. Ordinary calls retain prior deterministic behavior. |
 | [BuilderBase.py](BuilderBase.py) | `Builder.run()` performs validation, construction and optional output. `BuilderOutputHandler` writes XYZ without overwriting existing files. |
-| [builder_registry.py](builder_registry.py) | Creates the selected builder with output/iteration settings. Automatic CLI requests default to a run folder named after the XYZ stem; native/legacy output stays compatible. |
+| [builder_registry.py](builder_registry.py) | Creates the selected builder with output/iteration settings. Automatic and archive CLI requests default to a run folder named after the XYZ stem; native/legacy output stays compatible. |
 | [BuilderMain.py](BuilderMain.py) | Runs registered builders and returns their results. |
 | [buildingBlocks/lignin/](buildingBlocks/lignin/) | H/G/S template data; `*-topo.xyz` and `bonding-info.txt` provide labeled atoms and explicit connectivity. Supported operations are catalogued in `LINKAGE_OPERATIONS`. |
 | [../graphs.py](../graphs.py) | Provides `GraphManager`, the underlying atom/bond graph representation. |
 
-CLI dispatch starts in [MakroLyzer.py](../MakroLyzer.py), which signals automatic
-search/geometry failure after reports have been saved, using arguments from
+CLI dispatch starts in [MakroLyzer.py](../MakroLyzer.py), which prints the run
+folder above `construction-histories/` and signals automatic search/geometry
+failure after reports have been saved, using arguments from
 [input_handling/readInput.py](../input_handling/readInput.py).
 
 ## Scope and follow-up

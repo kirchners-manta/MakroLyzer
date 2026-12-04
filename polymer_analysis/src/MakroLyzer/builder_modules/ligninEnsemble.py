@@ -105,32 +105,73 @@ def build_ensemble(builder, config):
         'provenance': {'MakroLyzer': version('MakroLyzer'), 'python': platform.python_version(),
                        'networkx': version('networkx'), 'rdkit': version('rdkit')},
     }
-    if not search.candidates:
+    return _realize_ensemble(builder, data)
+
+
+def replay_ensemble(builder, saved, *, topology_only=False):
+    """Build the reported ensemble from a validated archive without searching.
+
+    saved is a LigninEnsembleResult. Replay its selected candidate, or the best
+    theoretical candidate after geometry failure. Return a new result with fresh
+    geometry diagnostics and output paths; preserve the saved plans, original
+    search effort and input archive. No fallback to a different ensemble occurs.
+    """
+    if type(topology_only) is not bool:
+        raise ValueError('topology_only must be boolean.')
+    data = saved.data
+    if not data['candidates']:
+        raise ValueError('The ensemble archive has no complete candidate to build.')
+    selected = data['selected_candidate_id']
+    candidate = (next(item for item in data['candidates'] if item['id'] == selected)
+                 if selected is not None else data['candidates'][0])
+    # Keep precisely the reported ensemble. Old optimizer attempts and coordinates
+    # belong to the source run, so the new replay starts with empty geometry.
+    data['candidates'] = [candidate]
+    settings = dict(data['geometry']['settings'], enabled=not topology_only,
+                    max_iterations=builder.max_iterations)
+    data['geometry'] = {'settings': settings, 'status': 'not_run', 'attempts': []}
+    data.update(status='search_exhausted', target_status='not_selected',
+                selected_candidate_id=None, report=None, coordinates=[],
+                outputs={'report': None, 'xyz': []})
+    data['provenance'] = {'MakroLyzer': version('MakroLyzer'), 'python': platform.python_version(),
+                          'networkx': version('networkx'), 'rdkit': version('rdkit')}
+    return _realize_ensemble(builder, data)
+
+
+def _realize_ensemble(builder, data):
+    """Realize saved candidate dictionaries using shared bounded geometry checks.
+
+    Both fresh search and archive replay use the same strand retries, chemistry
+    verification and geometry acceptance. data is an isolated result dictionary.
+    """
+    target = LigninTargets.from_dict(data['request'])
+    if not data['candidates']:
         return LigninEnsembleResult(data, {})
-    if not config['geometry']['enabled']:
-        candidate = search.best
-        data.update(status='topology_only', selected_candidate_id=candidate.id,
-                    target_status=candidate.report['status'], report=candidate.report)
+    if not data['geometry']['settings']['enabled']:
+        candidate = data['candidates'][0]
+        data.update(status='topology_only', selected_candidate_id=candidate['id'],
+                    target_status=candidate['report']['status'], report=candidate['report'])
         data['geometry']['status'] = 'skipped'
         return LigninEnsembleResult(data, {})
 
-    settings = config['geometry']
+    settings = data['geometry']['settings']
     cache = {}
-    for candidate in search.candidates[:settings['max_candidates']]:
+    for candidate in data['candidates'][:settings['max_candidates']]:
+        strands = tuple(LigninStrand.from_dict(plan) for plan in candidate['plans'])
         graphs = {}
-        for strand in candidate.strands:
+        for strand in strands:
             key = json.dumps(strand.to_dict(), sort_keys=True, allow_nan=False)
             if key in cache:
                 graph, source = cache[key]
                 graphs[strand.strand_id] = deepcopy(graph)
                 data['geometry']['attempts'].append({
-                    'candidate_id': candidate.id, 'strand_id': strand.strand_id,
+                    'candidate_id': candidate['id'], 'strand_id': strand.strand_id,
                     'status': 'cached', 'source_attempt': source})
                 continue
             for attempt in range(settings['attempts_per_strand']):
                 identity = len(data['geometry']['attempts'])
                 seed = settings['seed'] + identity
-                record = {'candidate_id': candidate.id, 'strand_id': strand.strand_id,
+                record = {'candidate_id': candidate['id'], 'strand_id': strand.strand_id,
                           'attempt': attempt + 1, 'seed': seed, 'status': 'failed',
                           'warnings': [], 'optimizations': []}
                 data['geometry']['attempts'].append(record)
@@ -160,8 +201,8 @@ def build_ensemble(builder, config):
             if strand.strand_id not in graphs:
                 break  # This ensemble cannot be realized within its retry budget.
         if len(graphs) == target.strand_count:
-            report = target.evaluate(candidate.strands)
-            data.update(status='complete', selected_candidate_id=candidate.id,
+            report = target.evaluate(strands)
+            data.update(status='complete', selected_candidate_id=candidate['id'],
                         target_status=report['status'], report=report)
             data['geometry']['status'] = 'succeeded'
             data['coordinates'] = _coordinate_records(graphs)

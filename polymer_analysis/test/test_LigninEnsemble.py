@@ -216,7 +216,7 @@ def test_actual_cli_accepts_automatic_requests_and_writes_ensemble_outputs(tmp_p
         argv.append('--lignin-topology-only')
     monkeypatch.setattr('sys.argv', argv)
     main()
-    result = LigninEnsembleResult.load(tmp_path/'out'/'report.json')
+    result = LigninEnsembleResult.load(tmp_path/'out'/'construction-histories'/'report.json')
     assert result.status == ('topology_only' if topology_only else 'complete')
     assert len(list((tmp_path/'out'/'structures').glob('*.xyz'))) == (0 if topology_only else 1)
     assert (tmp_path/'out'/'report.md').is_file()
@@ -233,7 +233,7 @@ def test_cli_failure_has_nonzero_exit_after_saving_failure_report(tmp_path, monk
     with pytest.raises(SystemExit) as exc:
         main()
     assert exc.value.code == 1
-    assert LigninEnsembleResult.load(tmp_path/'out'/'ensemble.json').status == 'search_exhausted'
+    assert LigninEnsembleResult.load(tmp_path/'out'/'construction-histories'/'ensemble.json').status == 'search_exhausted'
 
 
 @pytest.mark.parametrize('field,value', [
@@ -434,3 +434,99 @@ def test_uff_iteration_budget_reaches_internal_trials_and_is_persisted():
     assert any(call['stage'] == 'placement' for call in calls)
     assert all(call['max_iterations'] == 3 for call in calls)
     assert any(attempt['warnings'] for attempt in data['geometry']['attempts'])
+
+
+@pytest.mark.parametrize('source_status', ['topology_only', 'complete', 'geometry_failed'])
+def test_cli_replays_saved_ensemble_without_search(source_status, tmp_path, monkeypatch, capsys):
+    """The ensemble JSON is direct CLI input and preserves the original plans."""
+    request = automatic(4, 2, enabled=source_status != 'topology_only')
+    with monkeypatch.context() as source_patch:
+        if source_status == 'geometry_failed':
+            force_nonconvergence(source_patch, lambda context, graph: True)
+        saved = LigninBuilder(request, output_dir=tmp_path/'original').run()
+    assert saved.status == source_status
+    path = tmp_path/'original'/'construction-histories'/'ensemble.json'
+    original_bytes = path.read_bytes()
+    original = saved.data
+    candidate = next((item for item in original['candidates']
+                      if item['id'] == original['selected_candidate_id']), original['candidates'][0])
+
+    def no_search(*args, **kwargs):
+        pytest.fail('Archive replay started another theoretical search.')
+    monkeypatch.setattr('MakroLyzer.builder_modules.ligninEnsemble.search_ensembles', no_search)
+    monkeypatch.chdir(tmp_path)
+    # Use the exact simple command proposed by the user, with default outputs.
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin', str(path)])
+    main()
+    assert 'Lignin output: lignin\n' in capsys.readouterr().out
+    replayed = LigninEnsembleResult.load(tmp_path/'lignin'/'construction-histories'/'ensemble.json')
+    data = assert_result(replayed)
+    assert data['status'] == 'complete'
+    assert data['candidates'] == [candidate]
+    assert data['selected_candidate_id'] == candidate['id']
+    assert data['report'] == candidate['report']
+    assert data['search'] == original['search']
+    assert len(list((tmp_path/'lignin'/'structures').glob('*.xyz'))) == 2
+    assert path.read_bytes() == original_bytes
+
+
+def test_archive_replay_keeps_previously_selected_fallback_candidate(tmp_path, monkeypatch):
+    """A realized fallback must not silently revert to the first ranked plan."""
+    request = automatic(1, 1, kinds=('H', 'S'), targets={'Mn': {'value': 160, 'tolerance': .1}})
+    request['search'].update(candidate_limit=10, keep=3)
+    request['geometry']['attempts_per_strand'] = 1
+    with monkeypatch.context() as source_patch:
+        force_nonconvergence(source_patch, lambda context, graph: context['seed'] == 0)
+        source = LigninBuilder(request).run()
+    data = source.data
+    assert data['selected_candidate_id'] != data['candidates'][0]['id']
+    source.save(tmp_path/'source.json')
+    replayed = LigninBuilder(tmp_path/'source.json', max_iterations=1700).run()
+    result = assert_result(replayed)
+    assert replayed.status == 'complete'
+    assert result['selected_candidate_id'] == data['selected_candidate_id']
+    assert result['report'] == data['report']
+    assert result['geometry']['settings']['max_iterations'] == 1700
+
+
+def test_archive_replay_failure_saves_theory_and_no_xyz(tmp_path, monkeypatch):
+    """Replay failure retains diagnostics through the same CLI failure contract."""
+    source = LigninBuilder(automatic(2, 1, enabled=False)).run()
+    source.save(tmp_path/'theory.json')
+    force_nonconvergence(monkeypatch, lambda context, graph: True)
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin', str(tmp_path/'theory.json'),
+                                    '--lignin-output-dir', str(tmp_path/'failed')])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 1
+    saved = LigninEnsembleResult.load(tmp_path/'failed'/'construction-histories'/'ensemble.json')
+    assert saved.status == 'geometry_failed'
+    assert saved.data['candidates'] == [source.data['candidates'][0]]
+    assert not list((tmp_path/'failed'/'structures').iterdir())
+    assert (tmp_path/'failed'/'construction-histories'/'strand0.json').is_file()
+
+
+@pytest.mark.parametrize('invalid', ['no_candidates', 'inconsistent_report'])
+def test_unbuildable_archive_is_rejected_before_geometry_or_output(invalid, tmp_path, monkeypatch):
+    """Validate complete archive contents before replay, including empty searches."""
+    request = automatic(2, 1, enabled=False)
+    if invalid == 'no_candidates':
+        request['search']['proposal_limit'] = 0
+    data = LigninBuilder(request).run().data
+    if invalid == 'inconsistent_report':
+        data['candidates'][0]['report']['actual']['total_units'] += 1
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    with pytest.raises(ValueError):
+        LigninBuilder(data, output_dir=tmp_path/'invalid').run()
+    assert not (tmp_path/'invalid').exists()
+
+
+def test_archive_topology_only_never_optimizes(tmp_path, monkeypatch):
+    """The topology-only switch still overrides geometry for archived inputs."""
+    source = LigninBuilder(automatic(2, 1)).run()
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    result = LigninBuilder(source.data, topology_only=True, output_dir=tmp_path/'theory').run()
+    data = assert_result(result)
+    assert data['status'] == 'topology_only'
+    assert data['geometry']['attempts'] == []
+    assert not list((tmp_path/'theory'/'structures').iterdir())

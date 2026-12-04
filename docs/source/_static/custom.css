@@ -1,0 +1,17 @@
+/* Leave more space below figures explicitly marked with this class. */
+.rst-content .extra-space {
+    margin-bottom: 2rem;
+}
+
+/* Wrap long descriptions and input keys within the available page width. */
+.rst-content table.wrap-table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.rst-content table.wrap-table th,
+.rst-content table.wrap-table td,
+.rst-content table.wrap-table code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

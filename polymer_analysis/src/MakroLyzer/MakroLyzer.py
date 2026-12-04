@@ -24,7 +24,8 @@ def main():
             for result in results.values():
                 if getattr(result, 'status', None) is not None and result.data['outputs']['report']:
                     from pathlib import Path
-                    print(f"Lignin output: {Path(result.data['outputs']['report']).parent}")
+                    # Automatic CLI archives live one level below the readable report.
+                    print(f"Lignin output: {Path(result.data['outputs']['report']).parent.parent}")
             # Automatic failures have already saved their plans/diagnostics.
             # Signal failure to shell workflows without losing those reports.
             if any(getattr(result, 'status', None) in ('search_exhausted', 'geometry_failed')

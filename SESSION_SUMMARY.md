@@ -1,72 +1,86 @@
 # Session summary
 
-Updated: 2026-12-04. Automatic builder/usability and mixed-target search fixes implemented.
+Updated: 2026-12-04. Lignin docs/report cleanup, history exports and direct archive replay implemented.
 
-## Latest request: plain structure pictures
+## Latest request: inline linker structure references
 
-SVG rendering now omits monomer ID notes and strand captions; atom symbols,
-including oxygen/OH, are black. Yellow interunit highlights remain. Updated user
-docs/module guide and refreshed 22 existing SVGs from saved plans (no 3D rebuild).
-Checked that notes/captions/red styling are absent and yellow bonds remain.
-Focused output suite: 29 passed. Earlier search verification below remains valid.
+Moved all seven linker-reference rows from linker-references.rst into a final
+“Linker structure references” section in 01Lignin.rst. Removed the separate page
+and its toctree entry; the gallery now links to the local section anchor.
+The reference table uses the shared wrap-table class and 30/40/30 column widths.
+Sources and figure/model details are preserved. Sphinx HTML builds successfully;
+reference-table markup and internal links checked.
 
-## Previous request: fix poor fitting in ligninTests
+## Earlier presentation changes
 
-Diagnosed and reproduced poor fitting from the original inputs/results. Saved
-statistics were correct; proposal sampling favored catalogue representations
-(aliases and two-unit assignments), small mostly-invalid batches missed needed
-motifs, and completed candidates had no fitness refinement. Preserve the user's
-original `ligninTests/` inputs/results; they have not been overwritten.
+Both targets/output tables wrap descriptions and inline code within the page
+width using custom.css, producing taller rows instead of horizontal scrolling.
+“Counts and targets” is a standalone rubric above its table. The monolignol image
+has extra-space class with a 2rem bottom margin (user-adjusted). Preserve the
+user's installation-note move to the top. Sphinx builds verified these changes.
 
-Implemented `ligninSampling.py`: discrete origin/motif count preferences based on
-fractions, tolerances, priorities and composite unit costs. These guide remaining
-deficits before chemistry; they are soft preferences, not extra restrictions or
-proof of feasibility. `ligninSearch.py` normalizes canonical category probability,
-seeks six VALID alternatives by default (up to 8x attempted trials per batch),
-and alternates fresh attempts with suffix regrowth of an unmet retained candidate.
-Branched prefixes replay public additions, isolate parent state and charge every
-addition to the global proposal budget. New refinements/improvements diagnostics
-are optional when loading old version-1 archives. Existing hard chemistry,
-ranking and geometry acceptance remain authoritative. Search is bounded and
-heuristic, with no universal fit/global-optimum guarantee.
+## Prior request: build the whole saved ensemble from the CLI
 
-Both original TOMLs now meet ALL requested tolerances after real 3D construction,
-using unchanged inputs, seed and 5000-proposal budgets:
+`MakroLyzer -buildLignin my-lignin/construction-histories/ensemble.json` now
+validates the archive and builds its selected ensemble without searching. For a
+geometry-failed archive it retries the best theoretical candidate shown in the
+report. It builds exactly that ensemble, with saved retry settings and the current
+`--builder-max-iterations` limit; it does not switch to another candidate.
+Topology-only remains supported. Empty/inconsistent archives fail validation.
 
-| Case | Old beta-O-4 | New beta-O-4 | New G/S/H | New D |
-| --- | --- | --- | --- | --- |
-| 25 units / 4 strands | 38.89% | 57.895% | 48/32/20% | 1.30566 |
-| 78 units / 5 strands | 25% | 61.194% | 50/29.487/20.513% | 1.27421 |
+`ligninEnsemble.replay_ensemble()` and fresh search share `_realize_ensemble()`
+for bounded retries, chemistry checks and geometry acceptance. New results retain
+the replayed candidate and original search effort with fresh geometry/output
+records and current software provenance. The source archive stays unchanged.
+CLI defaults to a fresh `lignin/` run folder (numbered if needed); use
+`--lignin-output-dir` to choose another. Updated builder dispatch/registry, CLI
+help, info.txt, user docs, module guide and implementation plan. Replaced the
+long Python replay example in the docs with the simple CLI command.
 
-New readable reports, XYZs, SVGs and archives are under
-[validation outputs](.scratch/lignin-builder/search-quality-validation/), in
-`25-units/` and `78-units/`. Both realized archives load successfully; both older
-user archives also round-trip unchanged. Neither example needed refinement;
-separate reachable unmet-target coverage exercises that path.
+Verification: **132 focused tests passed**, including direct CLI replay of
+multi-strand theoretical, successful and geometry-failed archives without search;
+selected-fallback preservation; UFF-limit override; failure diagnostics/no XYZ;
+invalid archives and topology-only. Sphinx HTML succeeds (two unreachable
+external inventories). Full suite: **1424 passed, 2 failed**, four existing
+placement warnings, in 182.24 seconds. `git diff --check` passes.
+Both diol failures reproduce against committed HEAD: SS reverse-diolic bond
+length exceeds the test bound; an expected close-contact warning is absent.
+Baseline comparison in `/tmp/makrolyzer-archive-replay-baseline`: 17 passed, 2 failed.
 
-Verification: seven new regression cases passed (both target sets, category/
-direction probability, valid batch slots, composite counts, effort accounting,
-branched prefix isolation); existing search 49 passed and ensemble/output 95
-passed. Final full suite: **1416 passed**, four existing placement warnings, in 163.53s.
-Sphinx builds successfully with only the pre-existing duplicate "here" target
-warning. `git diff --check` passes. Updated user docs, template comments, module
-guide and implementation plan. No commit made; earlier usability changes remain
-uncommitted too.
+## Earlier requests in this session
 
-## Foundation and next task
+[User docs](docs/source/builders/01Lignin.rst) now follow the requested minimal
+layout: installation note, lignin definition, monolignols, linker gallery,
+capabilities, targets table, example command, outputs and theoretical-first workflow. Removed availability note and long API/directional/search sections.
 
-Steps 1–6, commented TOML template/--lignin-example and per-run report.md/info.txt/
-structures/structure-vis/ensemble.json are implemented. Explicit/native and
-low-level Python output compatibility remains. Next: review the validated reports
-with the user; further optimization changes depend on observed failures.
+Automatic folders contain report.md, info.txt, structures/, structure-vis/ and
+construction-histories/. The latter holds ensemble.json and individual native
+strandX.json plans for reported strands. Plans preserve chemistry/branches/history
+and work directly as builder input. Exhausted searches have only the archive.
+Custom archive names also live here; strandX.json is reserved. Report links and
+CLI folder messages match the layout. Existing user outputs remain untouched.
 
-[Module guide](polymer_analysis/src/MakroLyzer/builder_modules/LIGNIN_MODULES.md);
-[user docs](docs/source/builders/01Lignin.rst);
-[plan](.scratch/lignin-builder/automatic-builder-plan.md);
-[glossary](GLOSSARY.md); [interview](.scratch/lignin-builder/automatic-builder-interview.md);
-[historical proposal](.scratch/lignin-builder/spec.md) (partly superseded);
-[beta-1 sources](.scratch/lignin-builder/beta-1-nomenclature.md);
-[linker references](docs/source/builders/linker-references.rst);
-[drawing instructions](docs/source/builders/linkerVisualization/README.rst);
-[Ralph Fig5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9)
-(dibenzodioxocin connectivity).
+Readable reports have at most three decimal places, retaining archive precision.
+Each strand has its drawing/XYZ link and compact properties: units, formula,
+mass, H/G/S composition, present motifs and branching. Heads, paths, atom-level
+bonds and history remain in JSON. Branching density explains connections beyond
+two per junction after contracting cyclic regions, per 100 original units.
+Prior cleanup/export verification: 97 tests passed. No commit made.
+
+## Continuity and next task
+
+Automatic workflow steps 1–6, target-guided sampling/refinement and plain SVGs
+are implemented. Preserve original ligninTests/ inputs/results; successful fits:
+[validation outputs](.scratch/lignin-builder/search-quality-validation/).
+Next: user review; no unresolved design decision.
+
+[Module guide](polymer_analysis/src/MakroLyzer/builder_modules/LIGNIN_MODULES.md),
+[plan](.scratch/lignin-builder/automatic-builder-plan.md), [glossary](GLOSSARY.md),
+[interview](.scratch/lignin-builder/automatic-builder-interview.md),
+[historical proposal](.scratch/lignin-builder/spec.md) (partly superseded),
+[beta-1 sources](.scratch/lignin-builder/beta-1-nomenclature.md),
+[linker references](docs/source/builders/01Lignin.rst#lignin-linker-references),
+[drawing instructions](docs/source/builders/linkerVisualization/README.rst).
+[Ralph Fig. 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9)
+(dibenzodioxocin), [Rappé et al.](https://doi.org/10.1021/ja00051a040)
+(UFF), [RDKit](https://www.rdkit.org) (chemistry/depictions).

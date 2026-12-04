@@ -19,7 +19,7 @@ INFO_TEXT = """MakroLyzer lignin builder output
 Start with report.md. Open it in a Markdown viewer or a text editor.
 Its first table compares your targets with the achieved values and deviations.
 It then gives ensemble statistics and each strand's composition, mass, motifs,
-branches, monomer IDs, paths and construction history, with links to its files.
+and branching in compact summaries, with links to its files.
 
 structures/
     Verified 3D XYZ coordinates, one file per strand. XYZ stores positions only;
@@ -29,17 +29,29 @@ structures/
 structure-vis/
     SVG chemical drawings, one per reported strand. Open in a browser or vector
     graphics editor. These are schematic 2D depictions, not projections of the
-    final 3D conformation. Labels such as G3 identify monomer origin and unit ID;
-    yellow bonds connect different units. No stereochemistry is inferred from 3D.
+    final 3D conformation. Atom symbols are black and yellow bonds connect
+    different units. No stereochemistry is inferred from 3D.
     Drawings can also describe theoretical candidates without valid 3D coordinates;
     report.md states explicitly when that is the case.
 
-{archive}
+construction-histories/{archive}
     Complete machine-readable archive for MakroLyzer: normalized parameters,
     retained candidate plans with atoms/bonds, statistics, selected coordinates,
     search effort, software versions and detailed geometry/retry diagnostics.
     You do not need to read or edit it to review a normal run. Keep it if you want
-    to load/validate the result later. It is not a checkpoint/resume file.
+    to load/validate the result or build the saved ensemble in 3D later:
+    MakroLyzer -buildLignin construction-histories/{archive}
+    Run this from the run folder, or supply the full archive path. This creates
+    a new run from the reported ensemble without repeating the search.
+    Plans include construction history; loading in Python alone does not run
+    optimization or resume a search.
+
+construction-histories/strandX.json
+    One native construction plan per reported strand (X is its strand ID).
+    Includes atoms/bonds, motifs, branches and ordered construction steps.
+    Use directly with MakroLyzer -buildLignin to build 3D coordinates later.
+    After geometry failure these describe the reported theoretical candidate;
+    an exhausted search has no individual strand plans.
 
 Geometry success and target fit are separate: a valid 3D ensemble may miss a
 requested statistical target. If 3D construction fails, report.md instead labels
@@ -56,11 +68,15 @@ def write_run(result, directory, *, xyz_name='lignin.xyz', archive_name='ensembl
     directory is a preferred folder name; existing folders/files cause a numeric
     suffix to be added. Filenames are basenames inside that folder. Returns the
     actual folder. Every run, including failed search/geometry, gets a report
-    and guide. XYZ is exported only through the result's validated renderer.
+    and guide. Archives and replayable per-strand plans go in
+    construction-histories/. XYZ uses the result's validated renderer.
     """
     archive_name, xyz_name = Path(archive_name).name, Path(xyz_name).name
     if Path(archive_name).suffix.lower() != '.json':
         raise ValueError('The complete ensemble archive filename must end in .json.')
+    # Keep the configurable ensemble archive distinct from individual plans.
+    if Path(archive_name).stem.startswith('strand') and Path(archive_name).stem[6:].isdigit():
+        raise ValueError('Archive names strandX.json are reserved for individual strand plans.')
     preferred = Path(directory)
     if not preferred.name or preferred.name in ('.', '..'):
         raise ValueError('Output directory must name a run folder, such as my-lignin.')
@@ -74,8 +90,10 @@ def write_run(result, directory, *, xyz_name='lignin.xyz', archive_name='ensembl
             number += 1
     (folder/'structures').mkdir()
     (folder/'structure-vis').mkdir()
+    histories = folder/'construction-histories'
+    histories.mkdir()
     (folder/'info.txt').write_text(INFO_TEXT.format(archive=archive_name), encoding='utf-8')
-    result.render(BuilderOutputHandler(folder/'structures'/xyz_name), report_file=folder/archive_name)
+    result.render(BuilderOutputHandler(folder/'structures'/xyz_name), report_file=histories/archive_name)
     data = result.data
     candidate = _reported_candidate(data)
     images = {}
@@ -83,6 +101,8 @@ def write_run(result, directory, *, xyz_name='lignin.xyz', archive_name='ensembl
     if candidate is not None:
         for plan in candidate['plans']:
             strand = LigninStrand.from_dict(plan)
+            # Save the same candidate shown in the report, including failure fallback.
+            strand.save(histories/f'strand{strand.strand_id}.json')
             image = folder/'structure-vis'/f'strand_{strand.strand_id}.svg'
             try:
                 draw_strand(strand, image)
@@ -148,7 +168,8 @@ def _number(value):
     """Format numerical display only; all comparisons use the existing exact report."""
     if value is None:
         return 'not defined'
-    return f'{value:.6g}'
+    # Round display values only and avoid a misleading negative zero.
+    return '0' if abs(value) < 0.0005 else f'{value:.3f}'.rstrip('0').rstrip('.')
 
 
 def _table(headers, rows):
@@ -175,7 +196,7 @@ def _target_rows(data, report):
         fractional = name in ('composition', 'motif_ratios')
         label = f"{'Origin' if name == 'composition' else 'Motif'}: {category}" if fractional else {
             'Mn': 'Mn (g/mol)', 'Mw': 'Mw (g/mol)', 'dispersity': 'Dispersity (Mw/Mn)',
-            'branching_density': 'Extra arms / 100 monomer units',
+            'branching_density': 'Branching density (per 100 units)',
             'mean_branch_size': 'Mean whole side-branch size (units)'}[name]
         wanted, measured, deviation = check['value'], check['actual'], check['deviation']
         if fractional:
@@ -216,11 +237,11 @@ def _formula(formula):
 
 
 def format_report(data, images, folder):
-    """Format target comparison first, then all recorded strand-level information.
+    """Format target comparison first, then compact chemical strand summaries.
 
     For geometry failure, report the best theoretical candidate with an explicit
     label; never call its values realized. Undefined observations stay undefined.
-    This formats existing descriptors, paths and history without new chemistry.
+    Detailed paths, bonds and construction history remain in the JSON archive.
     """
     candidate = _reported_candidate(data)
     report = data['report'] if data['report'] is not None else (candidate['report'] if candidate else None)
@@ -234,7 +255,7 @@ def format_report(data, images, folder):
     lines += _table(('Target', 'Requested', 'Actual', 'Deviation (actual − target)',
                      'Tolerance', 'Met?', 'Priority'), _target_rows(data, report))
     lines += ['Fractions use percentages; **pp** means percentage points. Mass tolerances are relative.',
-              'Values are displayed to six significant digits; the JSON archive retains full precision.', '']
+              'Values have at most three decimal places; the JSON archive retains full precision.', '']
     if report is not None:
         for check in report['targets']:
             if check.get('reason'):
@@ -245,13 +266,13 @@ def format_report(data, images, folder):
             ('Formula summed across strands', _formula(actual['formula'])),
             ('Mn (g/mol)', _number(actual['Mn'])), ('Mw (g/mol)', _number(actual['Mw'])),
             ('Dispersity', _number(actual['dispersity'])),
-            ('Extra arms', actual['extra_arms']),
-            ('Extra arms / 100 original units', _number(actual['branching_density'])),
+            ('Branching density (per 100 units)', _number(actual['branching_density'])),
             ('Whole side-branch sizes', ', '.join(map(str, actual['whole_branch_sizes'])) or 'none'),
             ('Mean whole side-branch size', _number(actual['mean_branch_size'])),
             ('Fit score', _number(report['score']))])
-        lines += ['Branch density contracts intrinsic cyclic regions. Whole side-branch sizes include nested',
-                  'descendants and depend on the designated main path; heads describe continuation points.', '']
+        lines += ['Branching density counts connections beyond two at each junction, per 100 units:',
+                  'three connections contribute one, four contribute two. Cyclic regions are treated as single regions.',
+                  'Whole side-branch sizes include nested descendants and depend on the designated main path.', '']
         lines += _composition_lines(actual)
         if report['hard_failures']:
             lines += ['Hard constraints: ' + '; '.join(report['hard_failures']), '']
@@ -274,8 +295,10 @@ def format_report(data, images, folder):
     if warnings:
         lines += ['### Placement / optimization warnings', '']
         lines += _table(('Warning', 'Occurrences'), warnings.items())
-    archive = Path(data['outputs']['report']).name
-    lines += [f'Full plans, atom/bond data and all optimizer traces: [{archive}]({quote(archive)}).',
+    archive_path = Path(data['outputs']['report'])
+    archive = archive_path.name
+    archive_link = archive_path.relative_to(folder).as_posix()
+    lines += [f'Full plans, atom/bond data and all optimizer traces: [{archive}]({quote(archive_link)}).',
               'See [info.txt](info.txt) for the output guide.', '']
     return '\n'.join(lines)
 
@@ -292,43 +315,27 @@ def _composition_lines(record):
 
 
 def _strand_lines(strand, record, images, files, folder):
-    """Show chemical statistics, monomer identities, branches, motifs and steps."""
+    """Show a structure and one compact property table for a saved strand.
+
+    Origins include counts and percentages; only present motifs are listed.
+    Atom-level detail and growth bookkeeping remain in the ensemble archive.
+    """
     identity = strand.strand_id
-    graph = strand.graph
-    lines = [f'## Strand {identity}', '']
+    plan_link = f'construction-histories/strand{identity}.json'
+    lines = [f'## Strand {identity}', '', f'[Construction plan (JSON)]({quote(plan_link)})', '']
     if identity in files:
         relative = Path(files[identity]).relative_to(folder).as_posix()
         lines += [f'[3D XYZ coordinates]({quote(relative)})', '']
     if identity in images:
         lines += [f'![Strand {identity}: schematic chemical structure]({quote(images[identity])})', '']
+    origins = '; '.join(f"{kind}: {count} ({_fraction(record['composition'][kind])})"
+                        for kind, count in record['composition_counts'].items())
+    motifs = '; '.join(f'{name}: {count}' for name, count in record['motif_counts'].items() if count)
     lines += _table(('Property', 'Value'), [
         ('Monomer units', record['total_units']), ('Formula', _formula(record['formula'])),
-        ('Atoms (including hydrogens)', len(graph)),
         ('Molar mass (g/mol)', _number(record['molar_mass'])),
-        ('Extra arms', record['extra_arms']), ('Extra arms / 100 units', _number(record['branching_density'])),
-        ('Whole side-branch sizes', ', '.join(map(str, record['whole_branch_sizes'])) or 'none'),
-        ('Mean whole side-branch size', _number(record['mean_branch_size'])),
-        ('Main head (unit ID)', strand.main_head),
-        ('Branch heads (unit IDs)', ', '.join(map(str, strand.branch_heads)) or 'none')])
-    lines += _composition_lines(record)
-    paths = {unit: path.id for path in strand.paths for unit in path.monomer_ids}
-    lines += ['### Monomers and paths', '']
-    lines += _table(('Unit ID', 'Origin', 'Path ID'), [(unit, kind, paths[unit])
-                                                     for unit, kind in strand.monomers.items()])
-    lines += _table(('Path', 'Parent', 'Attachment unit', 'Depth', 'Units', 'Head'), [
-        (path.id, path.parent_id if path.parent_id is not None else 'main',
-         path.attachment_id if path.attachment_id is not None else 'seed', path.depth,
-         ', '.join(map(str, path.monomer_ids)), path.head) for path in strand.paths])
-    def atom(node):
-        data = graph.nodes[node]
-        return f"{data['monomer_id']}:{data['template_label']}"
-    lines += ['### Motif instances and interunit bonds', '']
-    lines += _table(('ID', 'Motif', 'Units', 'Interunit bonds'), [
-        (motif.id, motif.name, ', '.join(map(str, dict.fromkeys(unit for _, unit in motif.participants))),
-         '; '.join(f'{atom(a)} — {atom(b)}' for a, b in motif.interunit_bonds)) for motif in strand.motifs])
-    lines += ['### Construction history', '']
-    lines += _table(('Step', 'Linker', 'Existing unit', 'Added units', 'New head', 'New branch?', 'Absorbed motifs'), [
-        (step.id, step.linker, step.target_id, ', '.join(f'{kind}{unit}' for unit, kind in step.incoming),
-         step.new_head, 'yes' if step.start_branch else 'no', ', '.join(map(str, step.consumed_motif_ids)) or 'none')
-        for step in strand.history])
+        ('H/G/S composition', origins), ('Motifs (counts)', motifs or 'none'),
+        ('Branching density (per 100 units)', _number(record['branching_density'])),
+        ('Whole side-branch sizes (units)', ', '.join(map(str, record['whole_branch_sizes'])) or 'none'),
+        ('Mean whole side-branch size (units)', _number(record['mean_branch_size']))])
     return lines

@@ -1,6 +1,7 @@
 # MakroLyzer automatic lignin builder: copy this file and edit the values.
 # Run: MakroLyzer -buildLignin lignin.toml --lignin-output-dir my-lignin
-# Results: my-lignin/report.md, structures/, structure-vis/, ensemble.json, info.txt.
+# Results: my-lignin/report.md, structures/, structure-vis/, construction-histories/, info.txt.
+# construction-histories/ contains ensemble.json and individual strandX.json plans.
 # Repeated runs create a new numbered folder; existing results are preserved.
 
 [request]

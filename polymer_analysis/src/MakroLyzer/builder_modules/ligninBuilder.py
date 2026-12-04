@@ -10,7 +10,7 @@ class LigninBuilder(Builder):
     """
     Build explicit strands or search and realize an automatic ensemble.
 
-    Legacy/native requests return one graph. Automatic requests return a
+    Legacy/native requests return one graph. Automatic and archive inputs return a
     LigninEnsembleResult with independent target-fit and geometry statuses.
     """
     
@@ -143,10 +143,18 @@ class LigninBuilder(Builder):
         }
         
     def validate_recipe(self):
-        """Validate a native branched plan or legacy linear recipe before geometry."""
+        """Validate automatic inputs, ensemble archives or explicit plans before geometry."""
         if not isinstance(self.recipe, dict):
             raise ValueError("Recipe must be a dictionary.")
 
+        if self.recipe.get('mode') == 'lignin-ensemble':
+            from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
+            self._saved_ensemble = LigninEnsembleResult.from_dict(self.recipe)
+            if not self._saved_ensemble.data['candidates']:
+                raise ValueError('The ensemble archive has no complete candidate to build.')
+            if type(self.topology_only) is not bool:
+                raise ValueError('topology_only must be boolean.')
+            return
         if self.recipe.get('mode') in ('lignin-targets', 'lignin-automatic'):
             from MakroLyzer.builder_modules.ligninEnsemble import normalize_request
             self._automatic = normalize_request(self.recipe, self.max_iterations,
@@ -270,12 +278,17 @@ class LigninBuilder(Builder):
                 )
         
     def build_structure(self):
-        """Replay a saved branched plan or normalized legacy recipe into 3D.
+        """Search automatic inputs or replay saved ensemble/strand plans into 3D.
 
         Incoming roles and target unit IDs are explicit for every replay step.
         Native plans are checked against the theoretical graph before and after
         relaxation, and retain saved atom IDs, paths and motif metadata.
         """
+        if self.recipe.get('mode') == 'lignin-ensemble':
+            from MakroLyzer.builder_modules.ligninEnsemble import replay_ensemble
+            if not hasattr(self, '_saved_ensemble'):
+                self.validate_recipe()
+            return replay_ensemble(self, self._saved_ensemble, topology_only=self.topology_only)
         if self.recipe.get('mode') in ('lignin-targets', 'lignin-automatic'):
             from MakroLyzer.builder_modules.ligninEnsemble import build_ensemble
             if not hasattr(self, '_automatic'):

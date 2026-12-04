@@ -26,7 +26,7 @@ strand_count = 1
 allowed_monomers = ["G"]
 allowed_motifs = ["beta-O-4"]
 [request.targets]
-Mn = { value = 560, tolerance = 0.05, priority = 2 }
+Mn = { value = 560, tolerance = 0.05, priority = 2.123456 }
 [request.targets.composition]
 G = { value = 1, tolerance = 0.05 }
 [search]
@@ -54,10 +54,22 @@ def positions(graph):
 
 
 def assert_links(folder):
-    """Every generated report file/image link must resolve within the run folder."""
+    """Check report links and that exported strand plans match the reported candidate."""
     text = (folder/'report.md').read_text()
     for link in re.findall(r'\]\(([^)]+)\)',text):
         assert (folder/unquote(link)).is_file(), link
+    histories = folder/'construction-histories'
+    archive_path = next(path for path in histories.glob('*.json') if not path.stem.startswith('strand'))
+    data = LigninEnsembleResult.load(archive_path).data
+    selected = data['selected_candidate_id']
+    candidate = (next(item for item in data['candidates'] if item['id'] == selected)
+                 if selected is not None else next(iter(data['candidates']), None))
+    plans = candidate['plans'] if candidate else []
+    assert {path.name for path in histories.glob('strand*.json')} == {
+        f"strand{plan['strand_id']}.json" for plan in plans}
+    for plan in plans:
+        restored = LigninStrand.load(histories/f"strand{plan['strand_id']}.json")
+        assert restored.to_dict() == plan
 
 
 def test_packaged_commented_example_is_valid_and_protected(tmp_path):
@@ -94,22 +106,34 @@ def test_real_cli_example_generation_and_toml_run(tmp_path, monkeypatch, capsys)
     monkeypatch.setattr('sys.argv',['MakroLyzer','-buildLignin','lignin.toml',
                                     '--lignin-output-dir','my-run'])
     main()
+    assert 'Lignin output: my-run\n' in capsys.readouterr().out
     folder = tmp_path/'my-run'
     assert {p.name for p in folder.iterdir()} == {
-        'structures','structure-vis','report.md','info.txt','ensemble.json'}
-    result = LigninEnsembleResult.load(folder/'ensemble.json')
+        'structures','structure-vis','report.md','info.txt','construction-histories'}
+    result = LigninEnsembleResult.load(folder/'construction-histories'/'ensemble.json')
     assert result.status == 'complete'
     assert len(list((folder/'structures').glob('*.xyz'))) == 1
     assert len(list((folder/'structure-vis').glob('*.svg'))) == 1
     text = (folder/'report.md').read_text()
     assert text.index('| Target |') < text.index('## Strand 0')
     assert '| Origin: G | 100% | 100% | 0 pp | ±5 pp | yes |' in text
-    assert '| Mn (g/mol) | 560 | 572.607 | 12.607 | ±5% | yes | 2 |' in text
-    for label in ('Origin composition','Motif composition','Monomers and paths',
-                  'Motif instances and interunit bonds','Construction history','Main head'):
+    assert '| Mn (g/mol) | 560 | 572.607 | 12.607 | ±5% | yes | 2.123 |' in text
+    for label in ('H/G/S composition', 'Motifs (counts)', 'Branching density'):
         assert label in text
+    for label in ('Monomers and paths', 'Motif instances and interunit bonds',
+                  'Construction history', 'Main head', 'Extra arms'):
+        assert label not in text
+    assert not re.search(r'\d+\.\d{4,}', text)
+    # Compact display must preserve the complete plan and unrounded parameters.
+    assert result.data['request']['targets']['Mn']['priority'] == 2.123456
+    assert LigninStrand.from_dict(result.data['candidates'][0]['plans'][0]).history
     assert 'machine-readable archive' in (folder/'info.txt').read_text()
     assert_links(folder)
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin',
+                                    str(folder/'construction-histories'/'strand0.json'),
+                                    '--lignin-file', str(tmp_path/'rebuilt.xyz')])
+    main()
+    assert (tmp_path/'rebuilt.xyz').is_file()
 
 
 def test_cli_example_copy_never_overwrites_a_user_file(tmp_path, monkeypatch):
@@ -128,8 +152,8 @@ def test_repeated_runs_preserve_the_entire_previous_folder(tmp_path):
     before = {p.relative_to(folder):p.read_bytes() for p in folder.rglob('*') if p.is_file()}
     second = LigninBuilder(request(1), output_dir=folder).run()
     assert {p.relative_to(folder):p.read_bytes() for p in folder.rglob('*') if p.is_file()} == before
-    assert Path(first.data['outputs']['report']).parent == folder
-    assert Path(second.data['outputs']['report']).parent == tmp_path/'my-run_1'
+    assert Path(first.data['outputs']['report']).parent == folder/'construction-histories'
+    assert Path(second.data['outputs']['report']).parent == tmp_path/'my-run_1'/'construction-histories'
     assert_links(tmp_path/'my-run_1')
 
 
@@ -190,7 +214,7 @@ def test_depictions_do_not_change_realized_coordinates_or_native_plans(tmp_path)
     np.testing.assert_array_equal(positions(result.graphs[0]),xyz)
     assert result.data['candidates'] == before['candidates']
     assert result.data['coordinates'] == before['coordinates']
-    assert LigninEnsembleResult.load(folder/'ensemble.json').data['coordinates'] == before['coordinates']
+    assert LigninEnsembleResult.load(folder/'construction-histories'/'ensemble.json').data['coordinates'] == before['coordinates']
 
 
 @pytest.mark.parametrize('linker',tuple(LINKAGE_OPERATIONS))
@@ -233,6 +257,25 @@ def test_invalid_toml_is_rejected_before_outputs_or_geometry(text,tmp_path,monke
 
 def test_custom_archive_name_stays_inside_run_folder(tmp_path):
     result=LigninBuilder(request(1),output_dir=tmp_path/'run',report_file='details.json').run()
-    assert Path(result.data['outputs']['report'])==tmp_path/'run'/'details.json'
+    assert Path(result.data['outputs']['report'])==tmp_path/'run'/'construction-histories'/'details.json'
     assert 'details.json' in (tmp_path/'run'/'info.txt').read_text()
     assert_links(tmp_path/'run')
+
+
+def test_multiple_theoretical_strands_have_individual_construction_plans(tmp_path):
+    """Each molecule gets its own replayable plan even when geometry is skipped."""
+    data = request(4, enabled=False)
+    data['request']['strand_count'] = 2
+    result = LigninBuilder(data, output_dir=tmp_path/'theory').run()
+    assert result.status == 'topology_only'
+    histories = tmp_path/'theory'/'construction-histories'
+    assert {path.name for path in histories.iterdir()} == {'ensemble.json', 'strand0.json', 'strand1.json'}
+    assert_links(tmp_path/'theory')
+
+
+def test_custom_archive_cannot_overwrite_an_individual_plan(tmp_path):
+    """Reject the reserved strand filename before creating a partial run folder."""
+    result = LigninBuilder(request(1, enabled=False)).run()
+    with pytest.raises(ValueError, match='reserved'):
+        result.write_run(tmp_path/'run', archive_name='strand0.json')
+    assert not (tmp_path/'run').exists()

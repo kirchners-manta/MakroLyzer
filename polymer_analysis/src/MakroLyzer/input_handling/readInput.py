@@ -449,20 +449,20 @@ def readCommandLine() -> dict:
 
     builder_group.add_argument('-buildLignin', '--buildLigninFile', '--lignin',
                         dest='lignin',
-                        help='Lignin input: commented TOML settings or an existing JSON recipe/plan.',
+                        help='Lignin input: commented TOML settings or a JSON recipe, plan or ensemble archive.',
                         default=None)
 
     builder_group.add_argument('--lignin-file', dest='lignin_file', default='lignin.xyz',
                                help='Output XYZ filename for built lignin (default: lignin.xyz)')
 
     builder_group.add_argument('--lignin-report', default=None,
-                               help='JSON archive filename inside the automatic run folder (default: ensemble.json)')
+                               help='JSON archive filename inside construction-histories/ in the automatic run folder (default: ensemble.json)')
     builder_group.add_argument('--lignin-output-dir', default=None,
                                help='Automatic run folder (default: XYZ stem); existing folders get a numbered suffix')
     builder_group.add_argument('--lignin-example', nargs='?', const='lignin.toml', default=None,
                                help='Create an editable commented TOML example (default: lignin.toml) and exit')
     builder_group.add_argument('--lignin-topology-only', action='store_true',
-                               help='Skip 3D replay for an automatic lignin request; save theoretical results')
+                               help='Skip 3D replay for an automatic lignin request or ensemble archive; save theoretical results')
 
     builder_group.add_argument('--builder-max-iterations', type=int, default=1500,
                                help='Maximum UFF optimization iterations after each monomer connection (default: 1500)')
