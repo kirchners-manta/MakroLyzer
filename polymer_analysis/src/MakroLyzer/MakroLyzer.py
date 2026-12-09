@@ -1,4 +1,5 @@
 import sys
+from pathlib import Path
 
 from MakroLyzer.input_handling import inputHandlingMain
 from MakroLyzer.builder_modules import BuilderMain
@@ -14,6 +15,11 @@ def main():
     analyzer, dynamic_analyzer, modifier, builder, args = inputHandlingMain.main(sys.argv)
         
     try:
+        if args.get('output_dir') is not None and (analyzer or dynamic_analyzer or modifier):
+            output_dir = Path(args['output_dir']).expanduser()
+            output_dir.mkdir(parents=True, exist_ok=True)
+            args['output_dir'] = output_dir
+
         if args.get('lignin_example') is not None:
             from MakroLyzer.builder_modules.lignin.input import write_example
             path = write_example(args['lignin_example'])
@@ -23,7 +29,6 @@ def main():
             results = BuilderMain.main(args)
             for result in results.values():
                 if getattr(result, 'status', None) is not None and result.data['outputs']['report']:
-                    from pathlib import Path
                     # Automatic CLI archives live one level below the readable report.
                     print(f"Lignin output: {Path(result.data['outputs']['report']).parent.parent}")
             # Automatic failures have already saved their plans/diagnostics.

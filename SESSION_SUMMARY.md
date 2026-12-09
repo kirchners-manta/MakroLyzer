@@ -2,52 +2,45 @@
 
 Updated: 2026-12-09.
 
-## Latest work: document strand and ensemble algorithms in both languages
+## Latest work: merge master into Builder
 
-Extended the matching [German](docs/source/builders/02LigninCode.rst) and
-[English](docs/source/builders/02LigninCodeEN.rst) code overviews. New sections
-explain transactional strand growth/branches, jointly grown ensembles, sampling,
-scoring, backtracking, suffix refinement, deduplication/budgets, 3D replay/retries
-and whole-candidate fallback. Explain heuristic limits and archive replay without
-search. Checked against source. Both pages are standalone (orphan metadata); preserve
-the user's removal from the main navigation. Module guide links both.
-Sphinx HTML builds successfully; two external inventories remain unreachable.
-git diff --check passes. No production changes.
+Fetched origin successfully. Integrated origin/master aede54a into Builder
+(previous HEAD c928088), preserving both histories and all automatically merged
+changes. Resolved the single CLI conflict in MakroLyzer.py by keeping both general
+output_dir initialization and lignin example/builder dispatch, output reporting
+and failure signaling. Path is imported once at module level; removed the local
+import that would shadow it in analysis-only output-directory runs.
+Cleaned four inherited trailing-whitespace lines in DistanceFromCOM.py.
 
-## Previous work: diol warning expectation
+Verification on the actual merged source: **1439 tests passed**, no warnings,
+201.28 seconds in Python 3.12 Makro (PYTHONPATH=src; cwd polymer_analysis).
+Sphinx HTML succeeds with only the two known unreachable external inventories.
+Staged/unstaged whitespace checks pass; no unresolved files. Merge commit includes
+this refreshed summary. No push performed. Next: user review/push of Builder;
+master has been integrated, but the master branch itself is unchanged.
 
-Renamed the obsolete warning-expecting test to
-`test_diol_beta_ether_builds_without_placement_warnings`; it now fails on the
-warning and retains connectivity, convergence and final-contact checks.
-All 80 diol tests pass with warnings as errors in Python 3.12 (6.71 seconds).
-The earlier SS bond-length failure occurs in the Python 3.10 environment only.
+## Documentation and completed behavior
 
-## Prior work: remove avoidable placement warnings
+Matching [German](docs/source/builders/02LigninCode.rst) and
+[English](docs/source/builders/02LigninCodeEN.rst) standalone overviews cover
+modules, transactional strand growth/branches, joint ensemble sampling/scoring,
+backtracking/refinement, deduplication/budgets, 3D retries and whole-candidate
+fallback. Preserve user removal from navigation; module guide links both.
 
-Root cause: beta-O-4 and reverse diaryl-ether placement only sampled rigid twists
-about one axis. Added shared `lignin.helpers.attachment_tilts()` and bounded
-30/60-degree tilts in six directions around the existing attachment atom, after
-trying the entire original twist search. New bond lengths and incoming internal
-distances stay fixed; chain coordinates stay fixed. UFF determines final angles.
-Warnings remain when all sampled placements clash; no production suppression.
-Updated connector docstrings/module guide and a reverse-spirodienone test that
-previously required a warning. Regression tests check actual unrelaxed branch
-contacts, including new alpha OH, and validated final geometry.
-All 67 plan/replay tests and 104 reverse-spirodienone tests pass with warnings as
-errors in Python 3.12. Last Python 3.10 full run: 1425 passed, 3 failed; two
-obsolete warning expectations are now corrected, leaving the known SS diol
-bond-length failure in that environment. Python 3.10 venv: /tmp/makrolyzer-diagnostics-venv. User's installed
-site-packages need reinstalling for source changes. No commit made.
+## Committed implementation
 
-## Earlier work: lignin package organization
+Lignin code/resources live in builder_modules/lignin/ with connections/, templates/
+and examples/; shared infrastructure remains in the parent. Imports, packaging,
+tests and guides are updated; CLI/JSON formats are unchanged. Clean installed-wheel
+checks covered H/G/S templates, example CLI, theoretical search and 3D replay.
 
-Lignin code now lives in `builder_modules/lignin/` with short module names
-(builder, growth, plan, statistics, targets, search, sampling, ensemble, geometry,
-input, output, helpers, monomers) and connections/, templates/, examples/.
-Shared infrastructure and generic template parsing remain in the parent.
-Updated imports/tests/packaging/instructions/guide/plan. CLI commands and JSON schemas remain unchanged. Clean installed-wheel
-checks covered H/G/S templates, CLI example, topology-only search and 3D archive
-replay.
+Placement tries bounded 30/60-degree attachment tilts after the original twists.
+Bond lengths, incoming internal distances and chain coordinates stay fixed;
+UFF sets final angles. Warnings remain for unresolved overlaps. Branch regression
+tests measure seeds and final geometry; obsolete diol/spiro warning expectations
+now fail on returning warnings. Prior Python 3.10 SS diol failure is environment-
+specific; that environment has not been rerun. Temporary editable venv:
+/tmp/makrolyzer-diagnostics-venv.
 
 ## Earlier completed work and continuity
 
@@ -65,7 +58,7 @@ extra-space class (2rem).
 Automatic workflow steps 1–6 and target-guided sampling/refinement are implemented.
 Preserve original ligninTests inputs/results; successful fits are in
 [validation outputs](.scratch/lignin-builder/search-quality-validation/).
-Next: user review; no unresolved design decision.
+No unresolved scientific design decision.
 
 [Module guide](polymer_analysis/src/MakroLyzer/builder_modules/LIGNIN_MODULES.md),
 [plan](.scratch/lignin-builder/automatic-builder-plan.md), [glossary](GLOSSARY.md),
