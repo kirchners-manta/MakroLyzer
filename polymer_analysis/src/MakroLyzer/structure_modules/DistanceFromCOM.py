@@ -40,7 +40,7 @@ class DistanceFromCOMAnalyzer(StructureAnalyzer):
         self.solvent_nodes = None
         self._molecule_columns = None
         self._header = None
-     
+
     @staticmethod
     def _normalize_box_size(box_size):
         box_size = np.asarray(box_size, dtype=float)
@@ -66,7 +66,7 @@ class DistanceFromCOMAnalyzer(StructureAnalyzer):
         shifted = np.mod(coords + shifts, box_size)
 
         return shifted, shifts
-    
+
     def _shift_solvent_coordinates(self, coords: np.ndarray, shifts: np.ndarray, box_size):
         """
         Shift solvent coordinates based on the shifts applied to the particle selection.
@@ -112,7 +112,7 @@ class DistanceFromCOMAnalyzer(StructureAnalyzer):
         Args:
             solvent_subgraph (GraphManager): The subgraph representing a solvent molecule.
             shifted_coords_by_node (dict): Mapping from node ID to shifted coordinates.
-            
+
         Returns:
             np.ndarray: The center of mass coordinates of the solvent molecule, shape (3,).
         """
@@ -130,7 +130,7 @@ class DistanceFromCOMAnalyzer(StructureAnalyzer):
         total_mass = np.sum(masses)
         if total_mass == 0:
             raise ValueError("Total mass of the solvent molecule is zero, cannot compute center of mass.")
-        
+
         # Calculate the center of mass
         com = np.sum(coords * masses[:, np.newaxis], axis=0) / total_mass
         return np.mod(com, self._normalize_box_size(self.box_size))

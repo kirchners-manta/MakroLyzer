@@ -1,0 +1,317 @@
+# Lignin modules
+
+Current responsibilities and main entry points. A strand is one connected lignin
+molecule, including its branches. Topology means atoms, bonds and bond orders;
+coordinates are added during 3D replay.
+
+A code overview with strand-growth and ensemble-search algorithms is available in
+[English](../../../../docs/source/builders/02LigninCodeEN.rst) and
+[German](../../../../docs/source/builders/02LigninCode.rst).
+
+## Overall workflow
+
+```mermaid
+flowchart LR
+    Growth["lignin.growth: theoretical strand"] <-->|"save / load"| Plan["lignin.plan: native JSON"]
+    Plan --> Builder["lignin.builder: 3D replay"]
+    Builder --> XYZ["XYZ coordinates"]
+    Growth -->|"place=False"| Logic["lignin.connections"]
+    Builder -->|"place=True"| Logic
+    Growth --> Statistics["lignin.statistics: strand / ensemble measurements"]
+    Statistics --> Targets["lignin.targets: constraint checks and fit score"]
+    Targets --> Search["lignin.search: bounded ensemble search"]
+    Search --> Growth
+    Builder --> Ensemble["lignin.ensemble: automatic orchestration / JSON results"]
+    Ensemble --> Search
+    Ensemble --> Geometry["lignin.geometry: retry torsions / acceptance checks"]
+    Input["lignin.input: editable TOML / JSON"] --> Builder
+    Ensemble --> Output["lignin.output: run folder / Markdown / SVG"]
+```
+
+The growth model and the 3D builder use the same chemical operations. The builder
+also runs UFF and verifies the realized chemistry against the saved topology.
+
+## Package layout
+
+```text
+builder_modules/
+    BuilderBase.py, BuilderMain.py, builder_registry.py
+    globalHelpers.py, template_io.py      # shared builder infrastructure
+    lignin/
+        builder.py                       # registered entry point
+        growth.py, plan.py               # theoretical strands and persistence
+        statistics.py, targets.py        # measurements and target validation
+        search.py, sampling.py           # bounded ensemble generation
+        ensemble.py, geometry.py         # 3D orchestration and acceptance
+        input.py, output.py              # user inputs and run bundles
+        helpers.py, monomers.py          # lignin atom utilities and H/G/S loader
+        connections/                     # chemical operations and placement
+        templates/                       # labeled monolignol data
+        examples/                        # editable TOML input
+```
+
+Each builder owns its chemistry, templates and examples in its own package.
+To add a builder, implement the existing `Builder` interface in a sibling
+package and register its factory in `builder_registry.py`; add its CLI arguments
+and package-data patterns as needed. Shared infrastructure stays in the parent.
+Python imports now use `MakroLyzer.builder_modules.lignin`, for example
+`from MakroLyzer.builder_modules.lignin.builder import LigninBuilder`.
+CLI commands and saved plan/ensemble JSON formats are unchanged.
+
+## Main modules
+
+### [lignin/growth.py](lignin/growth.py) — construct and manage the theoretical strand
+
+`LigninStrand` owns the current coordinate-free graph, monomer/atom identities,
+main and branch heads, path ancestry, motif instances and construction history.
+
+- `availability()` and `eligible_additions()` trial complete chemical operations
+  on private copies and return compatible sites, linkers and incoming types.
+- `add()` commits an eligible addition and updates heads/history; failure leaves
+  the previous state intact. `copy()` makes an independent candidate.
+- `paths`, `motifs`, `history`, `whole_branches` and head properties expose the
+  recorded state. Whole branches include nested descendants.
+- `describe()` delegates current strand measurements to `lignin.statistics`.
+- `search_ensembles()` exposes bounded ensemble generation through `lignin.search`.
+- `save()`, `load()`, `to_dict()` and `from_dict()` delegate persistence to
+  `lignin.plan`. Growth and availability queries run no geometry optimization.
+
+### [lignin/search.py](lignin/search.py) — sample and rank theoretical ensembles
+
+Implements the growth model's `search_ensembles()`: seeded randomized growth,
+small batches of chemically validated trials, partial-target guidance and
+bounded checkpoint backtracking/restarts. Every trial calls the production
+`LigninStrand.add()`; all trials, including rejected/unselected ones, count
+toward the proposal budget. Strands may have different sizes. Composite unit
+counts and temporary spirodienone precursors are accounted for explicitly.
+`lignin.sampling` biases proposals by remaining count deficits before chemistry;
+canonical categories and directional operations do not gain probability from
+extra type combinations. Batches seek the requested number of valid alternatives
+under a local trial cap of eight times that number and the global trial budget.
+Unmet fits alternate fresh attempts with suffix regrowth of a retained strand;
+prefix replay uses the same public additions and counts toward the global budget.
+`refinements`/`improvements` record that effort. Older archives without these
+counters still load.
+Each attempt remembers its best complete trial while exploring smaller
+additions, preserving a valid fallback without favoring early composites.
+
+Only complete, hard-valid ensembles enter the candidate pool. Final ranking
+uses `LigninTargets.evaluate()`, with all-tolerances-met first, then weighted
+error. Deduplication uses labeled graph isomorphism over chemistry, motif
+ownership and path designation, ignoring raw IDs, operation history and strand
+permutation. Hashes only prefilter exact comparisons.
+
+`SearchResult` exposes status, best-first `candidates`, `best`, normalized
+request/settings and actual effort/termination diagnostics. `EnsembleCandidate`
+exposes an ID, independent `strands` and a final `report` snapshot. Native strand
+plans can be saved/replayed already; search itself runs no geometry and does not
+persist an automatic ensemble result; `lignin.ensemble` handles that workflow.
+`normalize_search_settings()` validates configuration before generation. Results are heuristic, bounded by the
+recorded budgets; exhaustion is not a proof of chemical infeasibility.
+
+### [lignin/sampling.py](lignin/sampling.py) — discrete count preferences for proposals
+
+`SamplingGuide` computes preferred origin and final canonical motif counts,
+fitting tolerance intervals and weighted errors with small convex integer
+allocations. It accounts for motif denominators and one-/two-unit stoichiometry
+using the shared operation catalogue. These counts guide sampling only; they
+do not establish chemical feasibility or replace final descriptor evaluation.
+`origin_weights()` handles ordered incoming assignments without multiplication
+of sampling probability for composite representations. `motif_weights()` favors
+remaining deficits while allowing temporary spirodienone ether precursors.
+Small positive weights keep chemically necessary soft-count alternatives reachable.
+
+### [lignin/statistics.py](lignin/statistics.py) — measure strands and ensembles
+
+`describe_strand()` and `describe_ensemble()` provide the single implementation
+of formula/mass, H/G/S origin fractions, final canonical motif ratios,
+cycle-aware branching density and whole-side-branch sizes. Ensemble moments
+are Mn, Mw (g/mol) and dispersity. Counts and whole branches are pooled rather
+than averaging strand percentages or means. Missing motifs/branches give null
+fractions/mean sizes. These functions read validated growth state without UFF.
+Ensembles require distinct strand IDs and represent each molecule once.
+
+### [lignin/targets.py](lignin/targets.py) — validate requests and evaluate fit
+
+`LigninTargets` owns exact unit/strand counts, hard allowed chemistry, optional
+ensemble targets, tolerances and priorities. `from_dict()`/`load()` validate
+`lignin-targets` version 1 input; `to_dict()` returns normalized JSON data.
+Validation checks integer compositions, ratio/mass interval consistency,
+one-strand dispersity and conservative composition/stoichiometry mass bounds.
+It does not prove that every accepted request has a realizable chemical fit.
+
+`evaluate(strands)` calls the shared statistics and reports requested/actual
+values, hard failures, each tolerance result and weighted squared normalized
+error. An undefined requested metric fails explicitly. Two supplied mass moments
+derive the third for reporting without adding another objective. This module
+does not generate candidates or run 3D construction; search consumes it.
+
+### [lignin/plan.py](lignin/plan.py) — save, restore and validate strand plans
+
+Defines native JSON mode `lignin-plan`, schema version 1. Stores the explicit
+graph as well as IDs, paths, heads, motifs, operation history and allocation
+counters. Loading checks their consistency without running UFF, then restores
+the saved graph and additional attributes. Saves protect existing files by default.
+
+`matching_atoms()` verifies formula, unit/site identities, connectivity and bond
+orders, mapping theoretical atom IDs to replayed IDs. The builder uses it to
+check 3D replay even when atom allocation differs.
+
+### [lignin/builder.py](lignin/builder.py) — coordinate recipe validation and 3D replay
+
+`LigninBuilder` accepts commented automatic TOML settings, native branched plans,
+legacy linear recipes, automatic JSON and saved `lignin-ensemble` archives,
+or Python request dictionaries.
+
+- `validate_recipe()` checks the appropriate input format and prerequisites.
+- `build_structure()` normalizes construction steps, loads fresh templates,
+  invokes connectors at explicit target IDs and relaxes products with UFF.
+- Automatic inputs and saved ensembles delegate to `lignin.ensemble`; they return a structured result.
+  Explicit inputs retain their single-graph return. `replay_plan()` is the shared
+  native replay entry point, with optional retry torsions before relaxation.
+- Native replay verifies chemistry and transfers coordinates onto saved atom IDs.
+  Final nonconvergence raises without writing XYZ or changing the saved plan.
+- `render_output()` writes explicit graphs as XYZ or delegates automatic
+  run-folder/coordinate/report output to the structured result. Native graphs retain
+  plan/verification metadata.
+
+### [lignin/input.py](lignin/input.py) — editable input and packaged example
+
+`read_lignin_input()` parses commented TOML and adds version/mode fields before
+the existing automatic-request validation. JSON delegates to the existing reader.
+`write_example()` copies [examples/lignin.toml](lignin/examples/lignin.toml) without
+overwriting a user file. The template is packaged and exposed through
+`--lignin-example`. Python 3.11+ uses tomllib; older builder installations use
+the conditional tomli backport.
+
+### [lignin/ensemble.py](lignin/ensemble.py) — automatic replay, fallback and result persistence
+
+`normalize_request()` validates plain `lignin-targets` or configurable
+`lignin-automatic` version 1 input before search/geometry. `build_ensemble()` runs
+the growth search, attempts complete ranked candidates with bounded fresh-strand
+retries, caches identical successful native plans and recomputes the selected
+ensemble's fit. Geometry success is independent of target-fit success.
+`replay_ensemble()` takes a validated archive and builds its selected ensemble
+(or its best theoretical candidate after geometry failure) without search.
+Only that candidate enters the new result, with original search effort and fresh
+geometry/output records. `_realize_ensemble()` shares bounded retries and geometry
+validation between search results and archive replay. Empty or inconsistent
+archives are rejected before construction; source archives remain untouched.
+Saved retry settings are reused, geometry is enabled unless topology-only is
+requested, and the current builder supplies the UFF iteration limit.
+
+`LigninEnsembleResult` owns versioned `lignin-ensemble` JSON: requests, settings,
+effort, retained native plans/fit reports, selection, all geometry attempt records,
+selected verified coordinates, output paths and software provenance. `data` and
+`graphs` return independent snapshots. `save()/load()/from_dict()` preserve and
+validate chemistry, reports, references and geometry without running UFF.
+`render()` writes only verified successful XYZ files and a protected JSON report;
+failed runs retain theoretical plans/diagnostics. Loading is not checkpoint resume.
+`write_run()` delegates a fresh complete run folder to `lignin.output`. Automatic
+CLI runs use this path; existing low-level Python render/save behavior remains.
+
+### [lignin/output.py](lignin/output.py) — readable run bundles and chemical SVGs
+
+`write_run()` creates a non-overwriting folder with `structures/`, `structure-vis/`,
+`report.md`, `info.txt` and `construction-histories/`. The latter contains the
+complete ensemble archive (default `ensemble.json`) and `strandX.json` native
+plans for each reported strand, replayable directly by the build CLI. After
+geometry failure these match the displayed theoretical candidate; exhausted
+search writes only the ensemble archive. Report links use these nested paths.
+Custom ensemble archive names cannot use the reserved `strandX.json` pattern.
+It uses existing fit reports/descriptors and saved plans. The target comparison comes first,
+then ensemble measurements, compact strand property tables and diagnostics.
+Search diagnostics include brief explanations of each counter and the stopping reason.
+Strand tables show mass/formula, composition, present motif counts and branching;
+paths, heads, bond details and construction history remain in the JSON archive.
+Displayed measurements have at most three decimal places without changing saved
+precision; branching density explains the connections-beyond-two convention. Missing measurements
+remain undefined; after geometry failure, displayed plans/statistics are explicitly
+theoretical, with no failed XYZ export.
+
+`draw_strand()` converts saved chemistry directly to an isolated RDKit molecule
+and draws plain 2D SVGs with black atom symbols, no unit labels or caption,
+and yellow highlights on interunit bonds.
+No XYZ bond inference, stereochemistry inference or UFF is used, and saved 3D
+coordinates stay unchanged. `format_report()` handles readable units, fractions,
+deviations and relative file links. `info.txt` explains each artifact, including
+the JSON archive's role for programmatic loading rather than everyday review.
+
+### [lignin/geometry.py](lignin/geometry.py) — retry alternatives and geometry acceptance
+
+`vary_incoming_torsions()` rotates new components around interunit bridge bonds,
+preserving bond geometry and intrinsic closures while existing units stay fixed
+before UFF. `validate_geometry()` checks convergence, finite coordinates/energies,
+UFF-relative bond lengths and severe nonbonded clashes. Validation runs no
+optimization; passing it does not establish experimental structural accuracy.
+
+### [lignin/helpers.py](lignin/helpers.py) — shared atom and geometry utilities
+
+Finds labeled atoms within selected monomer IDs, reads coordinates, computes ring
+centres/normals, aligns or rotates groups, and scores nonbonded clashes.
+`attachment_tilts()` supplies bounded 30/60-degree cone alternatives after the original twist search fails; beta-O-4 and reverse
+diaryl-ether placement pivot the incoming monomer around the existing attachment
+atom, preserving the new bond length and incoming internal distances. Clear
+original placements are unchanged; UFF determines final angles. Warnings remain
+when all sampled placements clash.
+`branch_nodes()` isolates a group across a noncyclic bond for movement or removal;
+head/branch bookkeeping belongs to `lignin.growth`.
+
+## [lignin/connections/](lignin/connections/) — linker chemistry and placement
+
+| Module | Responsibility |
+| --- | --- |
+| [operations.py](lignin/connections/operations.py) | `LinkageOperation` and `LINKAGE_OPERATIONS` describe directional provider roles, incoming-unit counts, participating sites and shared motif categories. `apply_linkage()` validates identities, isolates inputs, dispatches the connector and sanitizes the complete chemical product. |
+| [__init__.py](lignin/connections/__init__.py) | Exports shared operation entry points and individual connectors for callers. |
+| [beta_O_4.py](lignin/connections/beta_O_4.py) | Beta-O-4 and reverse 4-O-beta chemistry, placement and alpha-OH creation/seeding. Forward placement tries bounded attachment tilts when twists clash. |
+| [phenylcoumaran_beta_5.py](lignin/connections/phenylcoumaran_beta_5.py) | Beta-5 and reverse 5-beta coupling with the cyclic ether closure. |
+| [resinol_beta_beta.py](lignin/connections/resinol_beta_beta.py) | Beta-beta coupling and both cyclic ether closures. |
+| [biphenyl_ether_5_O_4.py](lignin/connections/biphenyl_ether_5_O_4.py) | Diaryl ether 5-O-4 and reverse 4-O-5 coupling. Reverse placement tries bounded attachment tilts when twists clash. |
+| [spirodienone_beta_1.py](lignin/connections/spirodienone_beta_1.py) | Forward/reverse spirodienone, beta-ether precursor checks, dienone formation and cyclic ether closure. |
+| [diarylpropane_diol_beta_1.py](lignin/connections/diarylpropane_diol_beta_1.py) | Forward/reverse retained acyclic diol construction, isolated-tail removal and alpha-OH creation. Coproducts are omitted. |
+| [dibenzodioxocin_5_5_4_O_beta.py](lignin/connections/dibenzodioxocin_5_5_4_O_beta.py) | Both dibenzodioxocin directions: two new units, C5–C5 coupling and both ether closures. |
+
+Within each chemistry module:
+
+- `connect_*()` assembles the complete product, including interunit bonds, on
+  copies of its inputs. `place=False` skips geometry.
+- `edit_*_topology()` performs local atom/bond edits in place. Where OH creation
+  supports coordinate seeding, theoretical callers disable that seeding.
+- `place_*()` seeds coordinates and searches suitable orientations; some routines
+  relax trial products internally. Geometry changes are enabled in 3D mode.
+
+A directional **linker name** selects the operation. Its **motif** field groups
+the resulting chemical structure independently of forward/reverse construction.
+
+### [lignin/monomers.py](lignin/monomers.py) — H/G/S template loading
+
+`LIGNIN_MONOMERS` lists supported origins; `load_lignin_monomer()` supplies fresh
+labeled H/G/S graphs with IDs and optional coordinates to growth and replay.
+It selects packaged `templates/` data and delegates parsing to shared
+`template_io.load_template_graph()`.
+
+## Shared builder infrastructure
+
+| Module/resource | Responsibility in lignin building |
+| --- | --- |
+| [template_io.py](template_io.py) | Loads labeled XYZ templates and explicit bond tables through `load_template_graph()`; contains no lignin-specific templates or chemistry. |
+| [globalHelpers.py](globalHelpers.py) | Reads JSON with duplicate-field rejection; `molecule_from_graph()` checks explicit chemistry without coordinates. `optimize_structure()` performs UFF; `optimization_trace()`/`optimization_stage()` collect all replay calls, internal minimizations and failures with local retry noise seeds. Ordinary calls retain prior deterministic behavior. |
+| [BuilderBase.py](BuilderBase.py) | `Builder.run()` performs validation, construction and optional output. `BuilderOutputHandler` writes XYZ without overwriting existing files. |
+| [builder_registry.py](builder_registry.py) | Creates the selected builder with output/iteration settings. Automatic and archive CLI requests default to a run folder named after the XYZ stem; native/legacy output stays compatible. |
+| [BuilderMain.py](BuilderMain.py) | Runs registered builders and returns their results. |
+| [lignin/templates/](lignin/templates/) | H/G/S template data; `*-topo.xyz` and `bonding-info.txt` provide labeled atoms and explicit connectivity. Supported operations are catalogued in `LINKAGE_OPERATIONS`. |
+| [../graphs.py](../graphs.py) | Provides `GraphManager`, the underlying atom/bond graph representation. |
+
+CLI dispatch starts in [MakroLyzer.py](../MakroLyzer.py), which prints the run
+folder above `construction-histories/` and signals automatic search/geometry
+failure after reports have been saved, using arguments from
+[input_handling/readInput.py](../input_handling/readInput.py).
+
+## Scope and follow-up
+
+The agreed six-step automatic workflow is implemented. Search remains heuristic;
+geometry uses bounded alternatives rather than exhaustive conformer generation.
+GUI/manual editing, coupling independently grown strands, arbitrary loop closure
+and a general checkpoint/resume engine remain outside the agreed scope. Follow
+the [implementation plan](../../../../.scratch/lignin-builder/automatic-builder-plan.md)
+and [user guide](../../../../docs/source/builders/01Lignin.rst) for conventions and usage.

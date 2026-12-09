@@ -86,7 +86,7 @@ def readCommandLine() -> dict:
     input_group = parser.add_argument_group(
         format_header("Arguments for specifying input files and settings")
     )
-    file_group = input_group.add_mutually_exclusive_group(required=True)
+    file_group = input_group.add_mutually_exclusive_group(required=False)
     
     file_group.add_argument('-xyz', '--xyzFile', 
                         help='Path to the XYZ-trajectory file', 
@@ -457,8 +457,44 @@ def readCommandLine() -> dict:
                     help='Write the wrapped graph coordinates. Requires a box size.\n'
                     'Optionally provide an output filename (default: wrappedGraph.xyz)')
 
-    
+    # Builder Group # ---------------------------------------------------------------------------------------
+    builder_group = parser.add_argument_group(
+        title = format_header("Arguments for builders"),
+        description = 'This module currently only includes the lignin builder.'
+    )
+
+    builder_group.add_argument('-buildLignin', '--buildLigninFile', '--lignin',
+                        dest='lignin',
+                        help='Lignin input: commented TOML settings or a JSON recipe, plan or ensemble archive.',
+                        default=None)
+
+    builder_group.add_argument('--lignin-file', dest='lignin_file', default='lignin.xyz',
+                               help='Output XYZ filename for built lignin (default: lignin.xyz)')
+
+    builder_group.add_argument('--lignin-report', default=None,
+                               help='JSON archive filename inside construction-histories/ in the automatic run folder (default: ensemble.json)')
+    builder_group.add_argument('--lignin-output-dir', default=None,
+                               help='Automatic run folder (default: XYZ stem); existing folders get a numbered suffix')
+    builder_group.add_argument('--lignin-example', nargs='?', const='lignin.toml', default=None,
+                               help='Create an editable commented TOML example (default: lignin.toml) and exit')
+    builder_group.add_argument('--lignin-topology-only', action='store_true',
+                               help='Skip 3D replay for an automatic lignin request or ensemble archive; save theoretical results')
+
+    builder_group.add_argument('--builder-max-iterations', type=int, default=1500,
+                               help='Maximum UFF optimization iterations after each monomer connection (default: 1500)')
+
     args = vars(parser.parse_args())
+    if args['builder_max_iterations'] <= 0:
+        parser.error('--builder-max-iterations must be a positive integer')
+    if args['lignin_example'] is not None and args['lignin'] is not None:
+        parser.error('--lignin-example cannot be combined with -buildLignin')
+    if args['lignin'] is None and (args['lignin_report'] is not None or args['lignin_topology_only']
+                                   or args['lignin_output_dir'] is not None):
+        parser.error('--lignin-report, --lignin-topology-only and --lignin-output-dir require -buildLignin')
+    if args['lignin'] is None and args['lignin_example'] is None and not any(
+        args[action.dest] is not None for action in file_group._group_actions
+    ):
+        parser.error('a structure/trajectory input file is required unless a builder is selected')
     if args['MSD'] is not None and args['timestep'] is None:
         parser.error("--timestep is required when using --MSD")
     

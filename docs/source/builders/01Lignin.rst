@@ -1,0 +1,286 @@
+Lignin Builder
+==============
+
+.. note::
+
+   Install MakroLyzer with all builder dependencies, including RDKit, from
+   ``polymer_analysis/`` in your activated environment:
+
+   .. code-block:: bash
+
+      python -m pip install -e ".[builder]"
+
+Lignins are complex organic polymers that form structural components of the
+supportive tissues of most plants. They provide rigidity and resistance to decay
+in plant cell walls. Chemically, lignins are formed by connecting phenolic
+precursors called **monolignols**: p-coumaryl alcohol (H), coniferyl alcohol (G)
+and sinapyl alcohol (S).
+
+.. figure:: ../figures/builders/01monolignols.png
+   :width: 500
+   :align: center
+   :figclass: extra-space
+   :alt: H, G and S monolignols.
+
+Linkers connect monolignol-derived units through covalent bonds at specific
+atomic positions, such as beta and O4. Some form cyclic structures with several
+interunit bonds. The gallery shows the seven supported structural motifs.
+
+Linker gallery
+--------------
+
+Monolignol A is pink, B purple and C orange.
+The H/G/S ticks indicate compatible origins when the required sites
+are free. Yellow highlights mark the motif. See :ref:`lignin-linker-references` for
+structural sources.
+
+.. container:: linker-gallery
+
+   .. raw:: html
+
+      <div class="linker-gallery-controls" hidden>
+        <button type="button" class="linker-previous" aria-label="Previous linker">&#8592;</button>
+        <span class="linker-current" role="status" aria-live="polite" aria-atomic="true"></span>
+        <button type="button" class="linker-next" aria-label="Next linker">&#8594;</button>
+      </div>
+
+   .. figure:: linkerVisualization/pics/linkers-overview.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: All seven motifs: beta-O-4, phenylcoumaran, resinol, spirodienone, acyclic diarylpropane diol, diaryl ether and dibenzodioxocin.
+
+      All linker motifs
+
+   .. figure:: linkerVisualization/pics/beta-O-4.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: Beta-O-4: A supplies phenolic O4; B supplies beta. Both permit H/G/S.
+
+      ``beta-O-4``
+
+   .. figure:: linkerVisualization/pics/phenylcoumaran-beta-5.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: Phenylcoumaran: A needs C5-H and free phenolic OH and permits H/G; B supplies alpha/beta and permits H/G/S.
+
+      ``phenylcoumaran-beta-5``
+
+   .. figure:: linkerVisualization/pics/resinol-beta-beta.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: Resinol: A and B permit H/G/S and each need an alpha-beta double bond and a free gamma OH.
+
+      ``resinol-beta-beta``
+
+   .. figure:: linkerVisualization/pics/beta-O-4_spirodienone-beta-1.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: Spirodienone trimer: A is the dienone precursor, B supplies alpha/beta, and C is A's beta-O-4 partner. All permit H/G/S.
+
+      ``spirodienone-beta-1``
+
+   .. figure:: linkerVisualization/pics/1,2-diarylpropane-1,3-diol-beta-1.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: Acyclic diarylpropane diol: A supplies C1 and loses its isolated tail; B supplies the diol backbone. Both permit H/G/S.
+
+      ``1,2-diarylpropane-1,3-diol-beta-1``
+
+   .. figure:: linkerVisualization/pics/biphenyl-ether-5-O-4.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: Diaryl ether: A supplies phenolic O4 and permits H/G/S; B supplies C5-H and permits H/G.
+
+      ``biphenyl-ether-5-O-4``
+
+   .. figure:: linkerVisualization/pics/dibenzodioxocin-5-5_4-O-beta.svg
+      :figclass: linker-slide
+      :width: 100%
+      :alt: Dibenzodioxocin: A and C supply C5-H and phenolic OH and permit H/G; B supplies the alpha/beta bridge and permits H/G/S.
+
+      ``dibenzodioxocin-5-5/4-O-beta``
+
+.. _lignin-automatic-generation:
+
+Build a lignin ensemble
+-----------------------
+
+The builder generates a collection (**ensemble**) of H/G/S lignin molecules.
+Each **strand** is one connected molecule, including its branches. It searches
+for chemically valid structures matching your requested counts and optional
+targets, then constructs 3D coordinates and relaxes them with RDKit's Universal
+Force Field (UFF) [1]_ [2]_. You can also save theoretical structures first and
+build their coordinates later.
+
+Targets describe the whole ensemble; individual strands may differ. The search
+is bounded, so a run may miss targets. The report shows which tolerances were met.
+
+.. rubric:: Counts and targets
+
+.. list-table::
+   :class: wrap-table
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Input key
+     - Meaning
+   * - ``total_units``
+     - Required exact total number of monolignol-derived units across all strands.
+   * - ``strand_count``
+     - Required exact number of molecules, with at least one unit each.
+   * - ``composition.H``, ``composition.G``, ``composition.S``
+     - Fractions of all units derived from each monolignol (0-1).
+   * - ``motif_ratios``
+     - Fractions of all final motifs (0-1), using any of the seven gallery names. Each complete motif counts once; forward and reverse names share a category.
+   * - ``branching_density``
+     - Branch connections beyond a linear chain, per 100 units. After treating cyclic regions as single regions, a junction with three connections contributes one, four contributes two, etc.
+   * - ``mean_branch_size``
+     - Mean number of units in a primary side branch, including all its nested branches. Depends on the designated main path; undefined without side branches.
+   * - ``Mn``
+     - Number-average molar mass in g/mol: sum of strand masses divided by strand count.
+   * - ``Mw``
+     - Weight-average molar mass in g/mol: sum of squared strand masses divided by sum of strand masses.
+   * - ``dispersity``
+     - Dimensionless ratio Mw/Mn. Only two of Mn, Mw and dispersity are independent.
+
+Optional targets use ``value``, positive ``tolerance`` and optional ``priority``
+(default 1; larger values give a deviation more weight). Composition and motif
+tolerances are absolute fractions: ``0.05`` means five percentage points.
+Mn/Mw tolerances are relative: ``0.05`` means 5% of the requested mass.
+Other tolerances are absolute in the target's units. Motif fractions are
+undefined without motifs. An undefined requested measurement cannot meet a target.
+
+Obtain the commented example input, edit it, then run:
+
+.. code-block:: bash
+
+   MakroLyzer --lignin-example
+   # Edit lignin.toml.
+   MakroLyzer -buildLignin lignin.toml --lignin-output-dir my-lignin
+
+``--lignin-example`` creates ``lignin.toml`` without overwriting an existing file;
+use ``--lignin-example other.toml`` to choose another name. Delete or comment out
+optional targets to leave them unconstrained. ``allowed_monomers`` and
+``allowed_motifs`` forbid excluded chemistry completely. The ``search`` section
+controls the seed and search budgets; larger ensembles or tighter targets may
+need larger budgets. ``--builder-max-iterations`` sets the UFF iteration limit
+per minimization (default 1500).
+
+Output
+------
+
+.. list-table:: Files in ``my-lignin/``
+   :class: wrap-table
+   :header-rows: 1
+   :widths: 30 70
+
+   * - File or folder
+     - Contents
+   * - ``report.md``
+     - Target comparison, ensemble measurements and compact strand summaries with structures, masses, composition and branching. Displayed values have at most three decimal places.
+   * - ``structures/``
+     - Verified 3D XYZ coordinates, one file per selected strand. XYZ does not store bonds or motif assignments.
+   * - ``structure-vis/``
+     - Schematic 2D SVG structures with black atom symbols and yellow interunit bonds. These also exist for theoretical runs.
+   * - ``construction-histories/ensemble.json``
+     - Complete archive with saved atom/bond plans, construction history, targets, statistics, selected coordinates and detailed search/geometry diagnostics. Keep it for later loading or 3D construction.
+   * - ``construction-histories/strandX.json``
+     - One native construction plan per reported strand (X is its ID), with atoms/bonds, branches, motifs and ordered construction steps. Use directly as builder input.
+   * - ``info.txt``
+     - Short guide to the output files.
+
+Existing output folders are preserved using numbered suffixes. Without
+``--lignin-output-dir``, the default folder is ``lignin``. The report distinguishes
+verified 3D results from theoretical structures. A valid 3D result can still miss
+a target. Failed geometry writes no XYZ; an exhausted search may have no complete
+structures. The CLI saves diagnostics before exiting with an error for these failures.
+
+Save theoretical structures and build 3D later
+----------------------------------------------
+
+Skip coordinate construction with:
+
+.. code-block:: bash
+
+   MakroLyzer -buildLignin lignin.toml --lignin-topology-only --lignin-output-dir theory
+
+Alternatively, set ``enabled = false`` in the input's ``[geometry]`` section.
+This produces ``report.md``, SVG drawings and ``construction-histories/``
+containing ``ensemble.json`` and each strand's ``strandX.json``, with no XYZ files.
+
+Build one saved strand directly:
+
+.. code-block:: bash
+
+   MakroLyzer -buildLignin theory/construction-histories/strand0.json --lignin-file strand0.xyz
+
+Build the whole saved ensemble with the same command:
+
+.. code-block:: bash
+
+   MakroLyzer -buildLignin theory/construction-histories/ensemble.json
+
+Add ``--lignin-output-dir built-3d`` to choose the new run folder (default
+``lignin``). This builds the saved selected ensemble without repeating the
+search. For an archive from a failed 3D run, it retries the best theoretical
+ensemble shown in its report. It uses the saved geometry retry settings and
+accepts ``--builder-max-iterations`` to change the UFF iteration limit.
+
+The new folder contains verified XYZ files, drawings, a report and construction
+histories. Existing folders receive numbered suffixes; the input archive is
+preserved. Coordinate construction can still fail, in which case diagnostics
+are saved without XYZ files. Archives without a complete candidate cannot be
+built. Loading an archive in Python alone still performs validation only.
+
+.. _lignin-linker-references:
+
+Linker structure references
+---------------------------
+
+Structural sources for the seven motifs shown in the gallery.
+
+.. list-table::
+   :class: wrap-table
+   :header-rows: 1
+   :widths: 30 40 30
+
+   * - Linker name
+     - Paper
+     - Structure shown
+   * - ``beta-O-4``
+     - `Abu-Omar et al. (2021), Guidelines for performing lignin-first biorefining
+       <https://pubs.rsc.org/ee/article/14/1/262/685503/Guidelines-for-performing-lignin-first-biorefining>`_
+     - Figure 1: beta-aryl ether connections in model lignins.
+   * - ``phenylcoumaran-beta-5``
+     - `Abu-Omar et al. (2021), Guidelines for performing lignin-first biorefining
+       <https://pubs.rsc.org/ee/article/14/1/262/685503/Guidelines-for-performing-lignin-first-biorefining>`_
+     - Figure 1: phenylcoumaran (beta-5) units.
+   * - ``resinol-beta-beta``
+     - `Abu-Omar et al. (2021), Guidelines for performing lignin-first biorefining
+       <https://pubs.rsc.org/ee/article/14/1/262/685503/Guidelines-for-performing-lignin-first-biorefining>`_
+     - Figure 1: resinol (beta-beta) units.
+   * - ``spirodienone-beta-1``
+     - `Elder et al. (2017), Density Functional Theory Study of Spirodienone
+       Stereoisomers in Lignin
+       <https://research.fs.usda.gov/download/treesearch/54786.pdf#page=1>`_
+     - Figure 1: guaiacyl-spirodienone trimer model.
+   * - ``biphenyl-ether-5-O-4``
+     - `Abu-Omar et al. (2021), Guidelines for performing lignin-first biorefining
+       <https://pubs.rsc.org/ee/article/14/1/262/685503/Guidelines-for-performing-lignin-first-biorefining>`_
+     - Figure 1, E: diaryl ether (4-O-5) connection between oligomer units.
+   * - ``1,2-diarylpropane-1,3-diol-beta-1``
+     - `Kuroda et al. (2007), Thermal Behavior of beta-1 Subunits in Lignin:
+       Pyrolysis of 1,2-Diarylpropane-1,3-diol-type Lignin Model Compounds
+       <https://pubs.acs.org/jafcau/article/55/8/2770/3555743/Thermal-Behavior-of-1-Subunits-in-Lignin-Pyrolysis>`_
+     - Diol model compounds 1 and 2; DOI: 10.1021/jf0628126.
+   * - ``dibenzodioxocin-5-5/4-O-beta``
+     - `Ralph et al. (2004), Lignins: Natural polymers from oxidative coupling
+       of 4-hydroxyphenylpropanoids
+       <https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9>`_
+     - Figure 5 (printed p. 37): 5-5 coupling followed by beta-O-4 coupling
+       and alpha-O-4 closure to form the eight-membered dibenzodioxocin ring.
+
+.. [1] Rappé, A. K. et al. UFF, a full periodic table force field for molecular
+       mechanics and molecular dynamics simulations. J. Am. Chem. Soc. 1992,
+       114, 10024–10035. https://doi.org/10.1021/ja00051a040.
+.. [2] RDKit: Open-source cheminformatics. https://www.rdkit.org.

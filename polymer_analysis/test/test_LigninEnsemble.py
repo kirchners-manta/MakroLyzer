@@ -1,0 +1,532 @@
+"""Automatic CLI/Python workflows, real UFF replay and persisted-result boundaries."""
+
+from copy import deepcopy
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.BuilderBase import BuilderOutputHandler
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
+from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.plan import matching_atoms
+from MakroLyzer.builder_modules.lignin.targets import LigninTargets
+from MakroLyzer.MakroLyzer import main
+
+
+ETHER = 'beta-O-4'
+
+
+def automatic(units=3, strands=1, *, enabled=True, motifs=(ETHER,), kinds=('G',), targets=None):
+    """Small real automatic input with bounded search/replay work."""
+    return {'mode': 'lignin-automatic', 'schema_version': 1,
+            'request': LigninTargets(units, strands, allowed_monomers=list(kinds),
+                                    allowed_motifs=list(motifs), targets=targets).to_dict(),
+            'search': {'seed': 7, 'candidate_limit': 4, 'keep': 4, 'proposal_limit': 200},
+            'geometry': {'enabled': enabled, 'attempts_per_strand': 2, 'max_candidates': 4}}
+
+
+def forbid_uff(*args, **kwargs):
+    pytest.fail('A topology-only/save/load/validation workflow entered UFF.')
+
+
+def force_nonconvergence(monkeypatch, predicate):
+    """Inject documented optimizer nonconvergence while retaining real chemistry.
+
+    This is the actual UFF boundary; every trial still relaxes a valid product.
+    Only convergence metadata is altered, matching iteration-limit behavior.
+    """
+    original = globalHelpers._optimize_structure
+    def optimize(graph, max_iterations=1500, **kwargs):
+        result = original(graph, max_iterations, **kwargs)
+        context = globalHelpers._OPTIMIZATION_CONTEXT.get()
+        if predicate(context, graph):
+            result.graph['uff_optimization'].update(converged=False, status=1)
+        return result
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', optimize)
+
+
+def assert_result(result):
+    """Round-trip output through strict validation, without invoking geometry."""
+    data = result.to_dict()
+    json.dumps(data, allow_nan=False)
+    restored = LigninEnsembleResult.from_dict(data)
+    assert restored.to_dict() == data
+    assert restored.status == result.status
+    if result.status == 'complete':
+        selected = next(c for c in data['candidates'] if c['id'] == data['selected_candidate_id'])
+        for plan in selected['plans']:
+            strand = LigninStrand.from_dict(plan)
+            graph = restored.graphs[strand.strand_id]
+            assert matching_atoms(strand.graph, graph) == {node: node for node in graph}
+            assert validate_geometry(graph)['valid']
+    return data
+
+
+def test_topology_only_never_optimizes_and_persists_all_ranked_plans(tmp_path, monkeypatch):
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    request = automatic(6, 2, enabled=False, kinds=('G', 'S'))
+    before = deepcopy(request)
+    result = LigninBuilder(request, BuilderOutputHandler(tmp_path/'sample.xyz')).run()
+    assert request == before
+    assert result.status == 'topology_only'
+    assert result.graphs == {}
+    assert not list(tmp_path.glob('*.xyz'))
+    data = assert_result(result)
+    assert len(data['candidates']) > 1
+    assert data['geometry']['attempts'] == []
+    assert data['geometry']['status'] == 'skipped'
+    assert data['report']['hard_constraints_met']
+    assert LigninEnsembleResult.load(tmp_path/'sample.json').to_dict() == data
+    with pytest.raises(FileExistsError):
+        result.save(tmp_path/'sample.json')
+
+
+@pytest.mark.parametrize('units,strands', [(1, 1), (3, 1), (4, 2)])
+def test_real_automatic_replay_with_verified_product_geometry(units, strands, tmp_path):
+    result = LigninBuilder(automatic(units, strands),
+                           BuilderOutputHandler(tmp_path/'sample.xyz')).run()
+    assert result.status == 'complete'
+    assert len(result.graphs) == strands
+    data = assert_result(result)
+    assert data['target_status'] == 'targets_met'
+    assert len(data['outputs']['xyz']) == strands
+    assert len(list(tmp_path.glob('*.xyz'))) == strands
+    assert all(record['optimizations'] for record in data['geometry']['attempts']
+               if record['status'] != 'cached')
+    assert all('minimizations' in call for record in data['geometry']['attempts']
+               for call in record.get('optimizations', []))
+    assert LigninEnsembleResult.load(tmp_path/'sample.json').status == 'complete'
+
+
+def test_real_composite_replay_records_internal_placement_optimizations():
+    request = automatic(3, 1, motifs=('spirodienone-beta-1',))
+    request['search'].update(candidate_limit=1, keep=1)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    calls = result.data['geometry']['attempts'][0]['optimizations']
+    assert any(call['stage'] == 'placement' for call in calls)
+    assert any(call['stage'] == 'relaxation' for call in calls)
+    assert any(call['stage'] == 'final' for call in calls)
+    assert_result(result)
+
+
+def test_retry_from_fresh_templates_succeeds_after_optimizer_failure(monkeypatch):
+    force_nonconvergence(monkeypatch, lambda context, graph: context['seed'] == 0)
+    request = automatic(2, 1)
+    request['search'].update(candidate_limit=1, keep=1)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    attempts = result.data['geometry']['attempts']
+    assert [record['status'] for record in attempts] == ['failed', 'succeeded']
+    assert [record['seed'] for record in attempts] == [0, 1]
+    assert attempts[0]['optimizations'] and attempts[1]['optimizations']
+    assert not attempts[0]['optimizations'][-1]['converged']
+    assert_result(result)
+
+
+def test_next_candidate_fallback_reports_the_ensemble_actually_realized(monkeypatch):
+    force_nonconvergence(monkeypatch, lambda context, graph: context['seed'] == 0)
+    request = automatic(1, 1, kinds=('H', 'S'), targets={
+        'Mn': {'value': 160, 'tolerance': .1}})
+    request['search'].update(candidate_limit=10, keep=3)
+    request['geometry']['attempts_per_strand'] = 1
+    result = LigninBuilder(request).run()
+    data = assert_result(result)
+    assert result.status == 'complete'
+    assert data['selected_candidate_id'] == data['candidates'][1]['id']
+    assert data['report'] == data['candidates'][1]['report']
+    assert data['candidates'][0]['report']['targets_met']
+    assert data['target_status'] == 'targets_not_met'
+    assert data['report']['actual']['composition'] != data['candidates'][0]['report']['actual']['composition']
+    assert [record['status'] for record in data['geometry']['attempts']] == ['failed', 'succeeded']
+
+
+def test_all_candidates_failed_save_diagnostics_and_export_no_xyz(tmp_path, monkeypatch):
+    force_nonconvergence(monkeypatch, lambda context, graph: True)
+    request = automatic(1, 1, kinds=('H', 'S'))
+    request['search'].update(candidate_limit=10, keep=3)
+    result = LigninBuilder(request, BuilderOutputHandler(tmp_path/'failed.xyz')).run()
+    data = assert_result(result)
+    assert result.status == 'geometry_failed'
+    assert result.graphs == {}
+    assert data['selected_candidate_id'] is None
+    assert data['report'] is None
+    assert data['target_status'] == 'not_selected'
+    assert all(record['status'] == 'failed' for record in data['geometry']['attempts'])
+    assert len(data['geometry']['attempts']) == 4  # Two candidates, two retries each.
+    assert not list(tmp_path.glob('*.xyz'))
+    assert LigninEnsembleResult.load(tmp_path/'failed.json').status == 'geometry_failed'
+
+
+def test_unmet_targets_can_still_have_successful_geometry():
+    request = automatic(2, 1, motifs=(ETHER, 'biphenyl-ether-5-O-4'), targets={
+        'motif_ratios': {ETHER: {'value': .8, 'tolerance': .31},
+                        'biphenyl-ether-5-O-4': {'value': .8, 'tolerance': .31}}})
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    assert result.data['geometry']['status'] == 'succeeded'
+    assert result.data['target_status'] == 'targets_not_met'
+    assert_result(result)
+
+
+def test_exhausted_search_writes_report_without_entering_geometry(monkeypatch, tmp_path):
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    request = automatic(3, 1)
+    request['search']['proposal_limit'] = 0
+    result = LigninBuilder(request, BuilderOutputHandler(tmp_path/'empty.xyz')).run()
+    assert result.status == 'search_exhausted'
+    assert not list(tmp_path.glob('*.xyz'))
+    assert result.data['geometry']['attempts'] == []
+    assert_result(result)
+
+
+def test_reports_and_xyz_files_do_not_overwrite_prior_outputs(tmp_path):
+    request = automatic(1, 1)
+    old_xyz = tmp_path/'sample_frag0.xyz'
+    old_xyz.write_text('existing coordinates')
+    old_json = tmp_path/'sample.json'
+    old_json.write_text('existing report')
+    result = LigninBuilder(request, BuilderOutputHandler(tmp_path/'sample.xyz')).run()
+    assert old_xyz.read_text() == 'existing coordinates'
+    assert old_json.read_text() == 'existing report'
+    assert Path(result.data['outputs']['report']).name == 'sample_1.json'
+    assert Path(result.data['outputs']['xyz'][0]['path']).name == 'sample_frag0_1.xyz'
+
+
+def test_plain_target_json_and_report_only_python_output(tmp_path):
+    request = LigninTargets(1, 1, allowed_monomers=['G']).to_dict()
+    result = LigninBuilder(request, report_file=tmp_path/'result.json', topology_only=True).run()
+    assert result.status == 'topology_only'
+    assert LigninEnsembleResult.load(tmp_path/'result.json').status == 'topology_only'
+    assert not list(tmp_path.glob('*.xyz'))
+
+
+@pytest.mark.parametrize('topology_only', [False, True])
+def test_actual_cli_accepts_automatic_requests_and_writes_ensemble_outputs(tmp_path, monkeypatch, topology_only):
+    request = tmp_path/'request.json'
+    request.write_text(json.dumps(automatic(2, 1)))
+    argv = ['MakroLyzer', '-buildLignin', str(request), '--lignin-file', str(tmp_path/'out.xyz'),
+            '--lignin-report', str(tmp_path/'report.json')]
+    if topology_only:
+        argv.append('--lignin-topology-only')
+    monkeypatch.setattr('sys.argv', argv)
+    main()
+    result = LigninEnsembleResult.load(tmp_path/'out'/'construction-histories'/'report.json')
+    assert result.status == ('topology_only' if topology_only else 'complete')
+    assert len(list((tmp_path/'out'/'structures').glob('*.xyz'))) == (0 if topology_only else 1)
+    assert (tmp_path/'out'/'report.md').is_file()
+    assert (tmp_path/'out'/'info.txt').is_file()
+
+
+def test_cli_failure_has_nonzero_exit_after_saving_failure_report(tmp_path, monkeypatch):
+    request = automatic(3, 1)
+    request['search']['proposal_limit'] = 0
+    path = tmp_path/'request.json'
+    path.write_text(json.dumps(request))
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin', str(path),
+                                    '--lignin-file', str(tmp_path/'out.xyz')])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 1
+    assert LigninEnsembleResult.load(tmp_path/'out'/'construction-histories'/'ensemble.json').status == 'search_exhausted'
+
+
+@pytest.mark.parametrize('field,value', [
+    ('schema_version', True), ('schema_version', 2), ('request', {}), ('search', []),
+    ('geometry', []), ('unknown', 1), ('search', {'keep': 0}), ('search', {'unknown': 1}),
+    ('geometry', {'enabled': 1}), ('geometry', {'attempts_per_strand': 0}),
+    ('geometry', {'max_candidates': False}), ('geometry', {'seed': -1}),
+    ('geometry', {'unknown': 1}),
+])
+def test_automatic_validation_precedes_search_and_geometry(field, value, monkeypatch):
+    request = automatic()
+    request[field] = value
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    with pytest.raises(ValueError):
+        LigninBuilder(request).run()
+
+
+@pytest.mark.parametrize('kwargs', [{'topology_only': True}, {'report_file': 'result.json'}])
+def test_automatic_only_options_reject_explicit_recipes(kwargs):
+    with pytest.raises(ValueError):
+        LigninBuilder({'monomer': ['G'], 'linker': []}, **kwargs).run()
+
+
+def test_result_views_are_isolated_and_load_runs_no_uff(monkeypatch):
+    result = LigninBuilder(automatic(1, 1)).run()
+    before = result.to_dict()
+    result.graphs[0].nodes[0]['x'] += 100
+    result.data['request']['total_units'] = 999
+    assert result.to_dict() == before
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    assert LigninEnsembleResult.from_dict(before).to_dict() == before
+
+
+@pytest.mark.parametrize('mutation', [
+    lambda d: d.update(schema_version=True),
+    lambda d: d.update(selected_candidate_id=999),
+    lambda d: d.update(target_status='targets_not_met'),
+    lambda d: d['candidates'][0]['report']['actual'].update(Mn=1),
+    lambda d: d['candidates'].append(deepcopy(d['candidates'][0])),
+    lambda d: d['coordinates'][0]['atoms'].pop(),
+    lambda d: d['coordinates'][0]['atoms'][0].update(id=9999),
+    lambda d: d['coordinates'][0]['atoms'][0].update(position=[True, 0, 0]),
+    lambda d: d['coordinates'][0]['atoms'][0].update(position=[100, 100, 100]),
+    lambda d: d['geometry']['attempts'][0].update(candidate_id=9999),
+    lambda d: d['geometry']['attempts'][0].update(strand_id=9999),
+    lambda d: d.update(status='geometry_failed'),
+])
+def test_inconsistent_persisted_results_are_rejected(mutation):
+    result = LigninBuilder(automatic(1, 1)).run().to_dict()
+    mutation(result)
+    with pytest.raises(ValueError):
+        LigninEnsembleResult.from_dict(result)
+
+
+def test_duplicate_json_input_fields_are_rejected(tmp_path):
+    path = tmp_path/'duplicate.json'
+    path.write_text('{"mode":"lignin-targets","mode":"lignin-automatic"}')
+    with pytest.raises(ValueError, match='Duplicate JSON'):
+        LigninBuilder(path)
+
+
+@pytest.mark.parametrize('motif,units', [
+    ('phenylcoumaran-beta-5', 2), ('resinol-beta-beta', 2),
+    ('biphenyl-ether-5-O-4', 2), ('1,2-diarylpropane-1,3-diol-beta-1', 2),
+    ('dibenzodioxocin-5-5/4-O-beta', 3),
+])
+def test_other_real_motif_geometries_pass_automatic_acceptance(motif, units):
+    request = automatic(units, 1, motifs=(motif,))
+    request['search'].update(candidate_limit=2, keep=2)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    assert_result(result)
+
+
+def test_convergence_flag_alone_does_not_accept_distorted_final_geometry(monkeypatch, tmp_path):
+    original = globalHelpers._optimize_structure
+    def distorted(graph, max_iterations=1500, **kwargs):
+        result = original(graph, max_iterations, **kwargs)
+        result.nodes[next(iter(result))]['x'] += 100
+        return result
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', distorted)
+    request = automatic(1, 1)
+    request['search'].update(candidate_limit=1, keep=1)
+    result = LigninBuilder(request, BuilderOutputHandler(tmp_path/'bad.xyz')).run()
+    assert result.status == 'geometry_failed'
+    assert not list(tmp_path.glob('*.xyz'))
+    assert all(not a['validation']['valid'] for a in result.data['geometry']['attempts'])
+    assert any('bond' in reason for a in result.data['geometry']['attempts']
+               for reason in a['validation']['reasons'])
+    assert_result(result)
+
+
+def test_successful_strands_are_reused_when_falling_back(monkeypatch):
+    # Let single units converge, but fail the first dimer attempts. Later
+    # candidates can reuse identical successful single-strand realizations.
+    force_nonconvergence(monkeypatch, lambda context, graph: len(graph) > 25 and context['seed'] < 4)
+    request = automatic(3, 2)
+    request['search'].update(candidate_limit=30, keep=10, proposal_limit=300)
+    request['geometry'].update(attempts_per_strand=1, max_candidates=10)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    assert any(a['status'] == 'cached' for a in result.data['geometry']['attempts'])
+    assert_result(result)
+
+
+def test_retry_torsions_preserve_bonds_ring_closures_and_existing_units():
+    from MakroLyzer.builder_modules.lignin.geometry import vary_incoming_torsions
+    request = automatic(2, 1)
+    result = LigninBuilder(request).run()
+    graph = result.graphs[0]
+    original = deepcopy(graph)
+    incoming_id = max(data['monomer_id'] for _, data in graph.nodes(data=True))
+    vary_incoming_torsions(graph, [incoming_id], np.random.default_rng(42))
+    changed = False
+    for node, data in graph.nodes(data=True):
+        point = np.array([data[key] for key in ('x', 'y', 'z')])
+        before = np.array([original.nodes[node][key] for key in ('x', 'y', 'z')])
+        if data['monomer_id'] != incoming_id:
+            np.testing.assert_array_equal(point, before)
+        changed |= not np.allclose(point, before)
+    assert changed
+    for left, right in graph.edges:
+        distance = lambda g: np.linalg.norm([g.nodes[left][key]-g.nodes[right][key]
+                                             for key in ('x', 'y', 'z')])
+        assert distance(graph) == pytest.approx(distance(original))
+    matching_atoms(original, graph)
+
+
+@pytest.mark.parametrize('mutation', [
+    lambda d: d['geometry']['attempts'].clear(),
+    lambda d: d['geometry']['attempts'][0].update(candidate_id=True),
+    lambda d: d['geometry']['attempts'][0].update(attempt=999),
+    lambda d: d['geometry']['settings'].pop('enabled'),
+    lambda d: d['geometry']['settings'].update(max_candidates=0),
+    lambda d: d['outputs'].update(xyz=[{'strand_id':999,'path':'wrong.xyz'}]),
+    lambda d: d['provenance'].update(python=None),
+    lambda d: d['report']['actual'].update(total_units=True),
+    lambda d: d['coordinates'][0].update(optimization={'converged':True, 'status':0}),
+])
+def test_saved_geometry_metadata_and_output_references_are_validated(mutation):
+    data = LigninBuilder(automatic(1, 1)).run().to_dict()
+    mutation(data)
+    with pytest.raises(ValueError):
+        LigninEnsembleResult.from_dict(data)
+
+
+def test_optimizer_exceptions_are_recorded_and_retried(monkeypatch):
+    original = globalHelpers._optimize_structure
+    def fail_first(graph, max_iterations=1500, **kwargs):
+        if globalHelpers._OPTIMIZATION_CONTEXT.get()['seed'] == 0:
+            raise RuntimeError('Force-field construction failed in the first attempt.')
+        return original(graph, max_iterations, **kwargs)
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', fail_first)
+    request = automatic(1, 1)
+    request['search'].update(candidate_limit=1, keep=1)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    failed = result.data['geometry']['attempts'][0]
+    assert failed['status'] == 'failed'
+    assert failed['optimizations'][0]['status'] == 'failed'
+    assert 'Force-field' in failed['optimizations'][0]['error']
+    assert_result(result)
+
+
+def test_real_automatic_branched_ensemble_replay():
+    request = automatic(6, 1, motifs=(ETHER, 'biphenyl-ether-5-O-4'), targets={
+        'branching_density': {'value': 100/6, 'tolerance': 1},
+        'mean_branch_size': {'value': 2, 'tolerance': 1}})
+    request['search'].update(seed=5, candidate_limit=5, keep=3, proposal_limit=300)
+    request['geometry'].update(attempts_per_strand=2, max_candidates=3)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    assert result.data['target_status'] == 'targets_met'
+    assert result.data['report']['actual']['extra_arms'] == 1
+    assert_result(result)
+
+
+@pytest.mark.parametrize('flag', ['--lignin-topology-only', '--lignin-report'])
+def test_automatic_cli_options_require_a_lignin_request(flag, monkeypatch):
+    from MakroLyzer.input_handling.readInput import readCommandLine
+    argv = ['MakroLyzer', flag]
+    if flag == '--lignin-report':
+        argv.append('result.json')
+    monkeypatch.setattr('sys.argv', argv)
+    with pytest.raises(SystemExit) as exc:
+        readCommandLine()
+    assert exc.value.code == 2
+
+
+def test_uff_iteration_budget_reaches_internal_trials_and_is_persisted():
+    request = automatic(3, 1, motifs=('spirodienone-beta-1',))
+    request['search'].update(candidate_limit=1, keep=1)
+    request['geometry'].update(attempts_per_strand=1, max_candidates=1)
+    result = LigninBuilder(request, max_iterations=3).run()
+    data = assert_result(result)
+    assert data['geometry']['settings']['max_iterations'] == 3
+    calls = [call for attempt in data['geometry']['attempts'] for call in attempt['optimizations']]
+    assert any(call['stage'] == 'placement' for call in calls)
+    assert all(call['max_iterations'] == 3 for call in calls)
+    assert any(attempt['warnings'] for attempt in data['geometry']['attempts'])
+
+
+@pytest.mark.parametrize('source_status', ['topology_only', 'complete', 'geometry_failed'])
+def test_cli_replays_saved_ensemble_without_search(source_status, tmp_path, monkeypatch, capsys):
+    """The ensemble JSON is direct CLI input and preserves the original plans."""
+    request = automatic(4, 2, enabled=source_status != 'topology_only')
+    with monkeypatch.context() as source_patch:
+        if source_status == 'geometry_failed':
+            force_nonconvergence(source_patch, lambda context, graph: True)
+        saved = LigninBuilder(request, output_dir=tmp_path/'original').run()
+    assert saved.status == source_status
+    path = tmp_path/'original'/'construction-histories'/'ensemble.json'
+    original_bytes = path.read_bytes()
+    original = saved.data
+    candidate = next((item for item in original['candidates']
+                      if item['id'] == original['selected_candidate_id']), original['candidates'][0])
+
+    def no_search(*args, **kwargs):
+        pytest.fail('Archive replay started another theoretical search.')
+    monkeypatch.setattr('MakroLyzer.builder_modules.lignin.ensemble.search_ensembles', no_search)
+    monkeypatch.chdir(tmp_path)
+    # Use the exact simple command proposed by the user, with default outputs.
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin', str(path)])
+    main()
+    assert 'Lignin output: lignin\n' in capsys.readouterr().out
+    replayed = LigninEnsembleResult.load(tmp_path/'lignin'/'construction-histories'/'ensemble.json')
+    data = assert_result(replayed)
+    assert data['status'] == 'complete'
+    assert data['candidates'] == [candidate]
+    assert data['selected_candidate_id'] == candidate['id']
+    assert data['report'] == candidate['report']
+    assert data['search'] == original['search']
+    assert len(list((tmp_path/'lignin'/'structures').glob('*.xyz'))) == 2
+    assert path.read_bytes() == original_bytes
+
+
+def test_archive_replay_keeps_previously_selected_fallback_candidate(tmp_path, monkeypatch):
+    """A realized fallback must not silently revert to the first ranked plan."""
+    request = automatic(1, 1, kinds=('H', 'S'), targets={'Mn': {'value': 160, 'tolerance': .1}})
+    request['search'].update(candidate_limit=10, keep=3)
+    request['geometry']['attempts_per_strand'] = 1
+    with monkeypatch.context() as source_patch:
+        force_nonconvergence(source_patch, lambda context, graph: context['seed'] == 0)
+        source = LigninBuilder(request).run()
+    data = source.data
+    assert data['selected_candidate_id'] != data['candidates'][0]['id']
+    source.save(tmp_path/'source.json')
+    replayed = LigninBuilder(tmp_path/'source.json', max_iterations=1700).run()
+    result = assert_result(replayed)
+    assert replayed.status == 'complete'
+    assert result['selected_candidate_id'] == data['selected_candidate_id']
+    assert result['report'] == data['report']
+    assert result['geometry']['settings']['max_iterations'] == 1700
+
+
+def test_archive_replay_failure_saves_theory_and_no_xyz(tmp_path, monkeypatch):
+    """Replay failure retains diagnostics through the same CLI failure contract."""
+    source = LigninBuilder(automatic(2, 1, enabled=False)).run()
+    source.save(tmp_path/'theory.json')
+    force_nonconvergence(monkeypatch, lambda context, graph: True)
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin', str(tmp_path/'theory.json'),
+                                    '--lignin-output-dir', str(tmp_path/'failed')])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 1
+    saved = LigninEnsembleResult.load(tmp_path/'failed'/'construction-histories'/'ensemble.json')
+    assert saved.status == 'geometry_failed'
+    assert saved.data['candidates'] == [source.data['candidates'][0]]
+    assert not list((tmp_path/'failed'/'structures').iterdir())
+    assert (tmp_path/'failed'/'construction-histories'/'strand0.json').is_file()
+
+
+@pytest.mark.parametrize('invalid', ['no_candidates', 'inconsistent_report'])
+def test_unbuildable_archive_is_rejected_before_geometry_or_output(invalid, tmp_path, monkeypatch):
+    """Validate complete archive contents before replay, including empty searches."""
+    request = automatic(2, 1, enabled=False)
+    if invalid == 'no_candidates':
+        request['search']['proposal_limit'] = 0
+    data = LigninBuilder(request).run().data
+    if invalid == 'inconsistent_report':
+        data['candidates'][0]['report']['actual']['total_units'] += 1
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    with pytest.raises(ValueError):
+        LigninBuilder(data, output_dir=tmp_path/'invalid').run()
+    assert not (tmp_path/'invalid').exists()
+
+
+def test_archive_topology_only_never_optimizes(tmp_path, monkeypatch):
+    """The topology-only switch still overrides geometry for archived inputs."""
+    source = LigninBuilder(automatic(2, 1)).run()
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    result = LigninBuilder(source.data, topology_only=True, output_dir=tmp_path/'theory').run()
+    data = assert_result(result)
+    assert data['status'] == 'topology_only'
+    assert data['geometry']['attempts'] == []
+    assert not list((tmp_path/'theory'/'structures').iterdir())
