@@ -11,9 +11,9 @@ from itertools import product
 from typing import Optional, Tuple
 
 from MakroLyzer.builder_modules.globalHelpers import molecule_from_graph
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS, apply_linkage
-from MakroLyzer.builder_modules.ligninHelpers import _find_attachment_atom
-from MakroLyzer.builder_modules.template_io import LIGNIN_MONOMERS, load_lignin_monomer
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS, apply_linkage
+from MakroLyzer.builder_modules.lignin.helpers import _find_attachment_atom
+from MakroLyzer.builder_modules.lignin.monomers import LIGNIN_MONOMERS, load_lignin_monomer
 
 
 @dataclass(frozen=True)
@@ -198,29 +198,29 @@ class LigninStrand:
         Returns JSON-compatible data through the shared characterization module;
         the same definitions are used for ensemble target evaluation.
         """
-        from MakroLyzer.builder_modules.ligninStatistics import describe_strand
+        from MakroLyzer.builder_modules.lignin.statistics import describe_strand
         return describe_strand(self)
 
     def to_dict(self):
         """Return a versioned JSON-compatible plan with topology and history."""
-        from MakroLyzer.builder_modules.ligninPlan import strand_to_dict
+        from MakroLyzer.builder_modules.lignin.plan import strand_to_dict
         return strand_to_dict(self)
 
     @classmethod
     def from_dict(cls, data):
         """Validate and restore a native plan without calculating coordinates."""
-        from MakroLyzer.builder_modules.ligninPlan import strand_from_dict
+        from MakroLyzer.builder_modules.lignin.plan import strand_from_dict
         return strand_from_dict(data)
 
     def save(self, path, *, overwrite=False):
         """Save the native JSON plan; existing files are protected by default."""
-        from MakroLyzer.builder_modules.ligninPlan import save_plan
+        from MakroLyzer.builder_modules.lignin.plan import save_plan
         return save_plan(self, path, overwrite=overwrite)
 
     @classmethod
     def load(cls, path):
         """Read a native JSON plan and restore its validated growth state."""
-        from MakroLyzer.builder_modules.ligninPlan import load_plan
+        from MakroLyzer.builder_modules.lignin.plan import load_plan
         return load_plan(path)
 
     def add(self, linker, incoming_types, *, target_id=None, start_branch=False):
@@ -384,7 +384,7 @@ def search_ensembles(targets, **settings):
     trial batches, exploration and branch-depth preference. See ligninSearch's
     search_ensembles() for defaults and units; returns its SearchResult.
     """
-    from MakroLyzer.builder_modules.ligninSearch import search_ensembles as search
+    from MakroLyzer.builder_modules.lignin.search import search_ensembles as search
     return search(targets, **settings)
 
 

@@ -11,8 +11,8 @@ from math import fsum
 import networkx as nx
 
 from MakroLyzer.dictionaries import dictMass
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
-from MakroLyzer.builder_modules.template_io import LIGNIN_MONOMERS
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.lignin.monomers import LIGNIN_MONOMERS
 
 
 MOTIFS = tuple(dict.fromkeys(op.motif for op in LINKAGE_OPERATIONS.values()))
@@ -37,7 +37,7 @@ def describe_strand(strand):
     Counts reflect its current product, not the number of historical additions.
     This reads an isolated graph snapshot and never places or optimizes atoms.
     """
-    from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
+    from MakroLyzer.builder_modules.lignin.growth import LigninStrand
 
     if not isinstance(strand, LigninStrand):
         raise ValueError('Expected a LigninStrand.')

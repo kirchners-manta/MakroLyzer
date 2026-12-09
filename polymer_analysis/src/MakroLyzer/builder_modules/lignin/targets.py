@@ -12,9 +12,9 @@ from math import ceil, floor, fsum, isclose, isfinite
 from numbers import Real
 from pathlib import Path
 
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
-from MakroLyzer.builder_modules.ligninStatistics import DESCRIPTOR_UNITS, MOTIFS, describe_ensemble
-from MakroLyzer.builder_modules.template_io import LIGNIN_MONOMERS, load_lignin_monomer
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.lignin.statistics import DESCRIPTOR_UNITS, MOTIFS, describe_ensemble
+from MakroLyzer.builder_modules.lignin.monomers import LIGNIN_MONOMERS, load_lignin_monomer
 from MakroLyzer.dictionaries import dictMass
 
 

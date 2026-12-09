@@ -5,7 +5,7 @@ Phenylcoumaran beta-5 and reverse 5-beta connectors, topology edits and placemen
 import numpy as np
 from scipy.spatial.transform import Rotation
 import networkx as nx
-from MakroLyzer.builder_modules.ligninHelpers import (
+from MakroLyzer.builder_modules.lignin.helpers import (
     _coordinates,
     _find_attachment_atom,
     alignment_rotation,

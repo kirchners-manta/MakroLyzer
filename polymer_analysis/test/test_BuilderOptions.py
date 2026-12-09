@@ -8,7 +8,7 @@ import pytest
 
 from MakroLyzer.builder_modules import builder_registry, globalHelpers
 from MakroLyzer.input_handling import readInput
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
 
 
 @pytest.mark.parametrize('monomers,linkers,blocked', [

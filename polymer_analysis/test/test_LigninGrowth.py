@@ -6,8 +6,8 @@ import networkx as nx
 import pytest
 
 from MakroLyzer.builder_modules import globalHelpers
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
 
 
 ETHER = 'beta-O-4'

@@ -9,12 +9,12 @@ import pytest
 
 from MakroLyzer.builder_modules import globalHelpers
 from MakroLyzer.builder_modules.BuilderBase import BuilderOutputHandler
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
-from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
-from MakroLyzer.builder_modules.ligninGeometry import validate_geometry
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
-from MakroLyzer.builder_modules.ligninPlan import matching_atoms
-from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
+from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.plan import matching_atoms
+from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 from MakroLyzer.MakroLyzer import main
 
 
@@ -340,7 +340,7 @@ def test_successful_strands_are_reused_when_falling_back(monkeypatch):
 
 
 def test_retry_torsions_preserve_bonds_ring_closures_and_existing_units():
-    from MakroLyzer.builder_modules.ligninGeometry import vary_incoming_torsions
+    from MakroLyzer.builder_modules.lignin.geometry import vary_incoming_torsions
     request = automatic(2, 1)
     result = LigninBuilder(request).run()
     graph = result.graphs[0]
@@ -453,7 +453,7 @@ def test_cli_replays_saved_ensemble_without_search(source_status, tmp_path, monk
 
     def no_search(*args, **kwargs):
         pytest.fail('Archive replay started another theoretical search.')
-    monkeypatch.setattr('MakroLyzer.builder_modules.ligninEnsemble.search_ensembles', no_search)
+    monkeypatch.setattr('MakroLyzer.builder_modules.lignin.ensemble.search_ensembles', no_search)
     monkeypatch.chdir(tmp_path)
     # Use the exact simple command proposed by the user, with default outputs.
     monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin', str(path)])

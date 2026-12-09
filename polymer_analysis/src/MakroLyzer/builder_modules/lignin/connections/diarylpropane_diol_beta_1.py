@@ -7,7 +7,7 @@ import networkx as nx
 from scipy.spatial.transform import Rotation
 from MakroLyzer import dictionaries
 from .beta_O_4 import seed_alpha_hydroxyl
-from MakroLyzer.builder_modules.ligninHelpers import (
+from MakroLyzer.builder_modules.lignin.helpers import (
     _coordinates,
     _find_attachment_atom,
     alignment_rotation,

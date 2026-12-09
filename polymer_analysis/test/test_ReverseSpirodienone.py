@@ -1,7 +1,6 @@
 """Check reverse spirodienone placement and paired recipes through real workflows."""
 
 import json
-from contextlib import nullcontext
 from collections import Counter
 from itertools import product
 
@@ -9,9 +8,9 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
-from MakroLyzer.builder_modules.ligninConnectionLogic import spirodienone_beta_1 as logic
-from MakroLyzer.builder_modules.ligninHelpers import clash_score
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.connections import spirodienone_beta_1 as logic
+from MakroLyzer.builder_modules.lignin.helpers import clash_score
 
 
 REVERSE = 'spirodienone-1-beta'
@@ -257,15 +256,13 @@ def test_reverse_uff_receives_only_complete_products(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('following', ['4-O-beta', 'biphenyl-ether-4-O-5'])
+@pytest.mark.filterwarnings('error:All 4-O-5 placements have close nonbonded contacts:RuntimeWarning')
 def test_paired_steps_skip_duplicate_ether_and_continue_on_last_unit(tmp_path, following):
     """Build and extend paired entries without reapplying their ether step."""
     builder = builder_for(tmp_path, ['G', 'S', 'G', 'H'], [REVERSE, '4-O-beta', following])
-    # This 4-O-5 seed has a warned nonbonded contact. Require the exact
-    # warning and verify that the normal builder relaxation resolves it.
-    expected_warning = (pytest.warns(RuntimeWarning, match='^All 4-O-5 placements have close nonbonded contacts;')
-                        if following == 'biphenyl-ether-4-O-5' else nullcontext())
-    with expected_warning:
-        graph = builder.run()
+    # Attachment tilts now avoid the old crowded 4-O-5 seed. Treat recurrence
+    # as a failure while still checking the relaxed chemistry and geometry.
+    graph = builder.run()
     find = logic._find_attachment_atom
     assert nx.is_connected(graph)
     assert {d['monomer_id'] for _, d in graph.nodes(data=True)} == {0, 1, 2, 3}

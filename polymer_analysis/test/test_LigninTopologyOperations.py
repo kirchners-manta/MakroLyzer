@@ -8,9 +8,10 @@ import json
 import networkx as nx
 import pytest
 
-from MakroLyzer.builder_modules import globalHelpers, ligninConnectionLogic as logic
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
-from MakroLyzer.builder_modules.ligninHelpers import _find_attachment_atom
+from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.lignin import connections as logic
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.helpers import _find_attachment_atom
 
 
 FORMULAS = {
@@ -73,7 +74,7 @@ def templates(tmp_path):
 @pytest.fixture
 def no_geometry(monkeypatch):
     """Fail if theoretical construction reaches geometry or optimization."""
-    from MakroLyzer.builder_modules.ligninConnectionLogic import (
+    from MakroLyzer.builder_modules.lignin.connections import (
         beta_O_4, biphenyl_ether_5_O_4, diarylpropane_diol_beta_1,
         dibenzodioxocin_5_5_4_O_beta, phenylcoumaran_beta_5,
         resinol_beta_beta, spirodienone_beta_1,

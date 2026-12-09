@@ -7,9 +7,9 @@ import networkx as nx
 import pytest
 
 from MakroLyzer.builder_modules import globalHelpers
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand, search_ensembles
-from MakroLyzer.builder_modules.ligninSearch import _identity_graph, _same_ensemble
-from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand, search_ensembles
+from MakroLyzer.builder_modules.lignin.search import _identity_graph, _same_ensemble
+from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 
 
 ETHER = 'beta-O-4'

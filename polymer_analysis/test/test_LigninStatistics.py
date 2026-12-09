@@ -6,9 +6,9 @@ from math import fsum
 import pytest
 
 from MakroLyzer.builder_modules import globalHelpers
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
-from MakroLyzer.builder_modules.ligninStatistics import describe_ensemble
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.statistics import describe_ensemble
 
 
 ETHER = 'beta-O-4'

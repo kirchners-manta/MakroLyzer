@@ -8,9 +8,9 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from MakroLyzer.builder_modules.ligninConnectionLogic import diarylpropane_diol_beta_1 as logic
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
-from MakroLyzer.builder_modules.ligninHelpers import clash_score
+from MakroLyzer.builder_modules.lignin.connections import diarylpropane_diol_beta_1 as logic
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.helpers import clash_score
 
 
 DIOL = '1,2-diarylpropane-1,3-diol-beta-1'
@@ -87,13 +87,13 @@ def test_placement_follows_requested_vectors_without_changing_chain(tmp_path):
                               - logic._coordinates(incoming, gamma)) == pytest.approx(length)
 
 
-def test_diol_beta_ether_relaxes_close_initial_contacts(tmp_path):
-    """Check that UFF resolves the warned contacts when growing a G/G/G diol."""
+@pytest.mark.filterwarnings('error:All beta-O-4 placements have close nonbonded contacts:RuntimeWarning')
+def test_diol_beta_ether_builds_without_placement_warnings(tmp_path):
+    """Grow a G/G/G diol without placement warnings or final close contacts."""
     builder = builder_for(tmp_path, ['G'] * 3, [DIOL, 'beta-O-4'])
-    # This recipe starts with a close H--H contact before UFF relaxation.
-    # Expect the specific placement warning, while keeping other warnings visible.
-    with pytest.warns(RuntimeWarning, match='^All beta-O-4 placements have close nonbonded contacts;'):
-        graph = builder.run()
+    # Clear placements need no warning. Fail if that diagnostic returns, and
+    # independently verify convergence and the relaxed contacts below.
+    graph = builder.run()
     assert nx.is_connected(graph)
     assert {data['monomer_id'] for _, data in graph.nodes(data=True)} == {0, 1, 2}
     assert graph.graph['uff_optimization']['converged']

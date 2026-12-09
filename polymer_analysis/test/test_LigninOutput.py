@@ -10,13 +10,13 @@ import pytest
 
 from MakroLyzer.MakroLyzer import main
 from MakroLyzer.builder_modules import globalHelpers
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
-from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
-from MakroLyzer.builder_modules.ligninInput import EXAMPLE_FILE, read_lignin_input, write_example
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
-from MakroLyzer.builder_modules.ligninOutput import draw_strand
-from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
+from MakroLyzer.builder_modules.lignin.input import EXAMPLE_FILE, read_lignin_input, write_example
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.output import draw_strand
+from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 
 
 TOML_INPUT = '''# A small runnable input, with scientific targets and no JSON boilerplate.

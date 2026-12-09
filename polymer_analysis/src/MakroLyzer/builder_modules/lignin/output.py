@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 from MakroLyzer.builder_modules.BuilderBase import BuilderOutputHandler
 from MakroLyzer.builder_modules.globalHelpers import molecule_from_graph
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
 
 
 INFO_TEXT = """MakroLyzer lignin builder output
@@ -284,8 +284,33 @@ def format_report(data, images, folder):
             strand = LigninStrand.from_dict(plan)
             lines += _strand_lines(strand, records[strand.strand_id], images, files, folder)
     lines += ['## Search and geometry diagnostics', '',
-              f"Geometry: **{data['geometry']['status']}**. Seed: {data['search']['settings']['seed']}.", '']
-    lines += _table(('Search counter', 'Value'), data['search']['diagnostics'].items())
+              f"Geometry: **{data['geometry']['status']}**. Seed: {data['search']['settings']['seed']}.", '',
+              'Geometry reports the outcome of 3D construction and validation. '
+              'The seed controls the randomized theoretical search for reproducibility.', '']
+    # Count trial work separately from the additions retained in final structures.
+    explanations = {
+        'starts': 'Ensemble growth attempts begun, including refinements.',
+        'restarts': 'New attempts after a failed growth attempt.',
+        'proposals': 'Addition trials evaluated, including replayed refinement prefixes.',
+        'accepted_additions': 'Trials passing chemistry and precursor checks; not all are retained.',
+        'chemistry_rejections': 'Addition trials rejected by chemical validation.',
+        'precursor_rejections': 'Trials leaving too few units to convert temporary forbidden motifs.',
+        'backtracks': 'Returns to earlier growth checkpoints to try other continuations.',
+        'completed': 'Complete ensembles generated, including duplicates and refinements.',
+        'duplicates': 'Completed ensembles matching an earlier ensemble.',
+        'distinct': 'Unique completed ensembles found, including those not retained.',
+        'largest_partial_units': 'Largest total unit count reached across an ensemble, including completions.',
+        'refinements': 'Attempts to improve a retained ensemble by regrowing part of one strand.',
+        'improvements': 'Completed refinements ranked better than their parent ensemble.',
+        'stop_reason': {
+            'proposal_limit': 'Stopped because the addition-trial budget was reached.',
+            'candidate_limit': 'Stopped because the requested number of complete ensembles was reached.',
+            'restart_limit': 'Stopped after failed growth because no further restarts were allowed.',
+        }.get(data['search']['diagnostics']['stop_reason'], 'Reason the search ended.'),
+    }
+    lines += _table(('Search counter', 'Value', 'Explanation'), [
+        (name, value, explanations.get(name, ''))
+        for name, value in data['search']['diagnostics'].items()])
     attempts = data['geometry']['attempts']
     lines += _table(('Candidate', 'Strand', 'Attempt', 'Outcome', 'Reason'), [
         (item['candidate_id'], item['strand_id'], item.get('attempt', 'cache'), item['status'],

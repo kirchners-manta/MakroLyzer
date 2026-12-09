@@ -8,8 +8,8 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
-from MakroLyzer.builder_modules.ligninConnectionLogic import dibenzodioxocin_5_5_4_O_beta as logic
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.connections import dibenzodioxocin_5_5_4_O_beta as logic
 
 
 FORWARD = 'dibenzodioxocin-5-5/4-O-beta'

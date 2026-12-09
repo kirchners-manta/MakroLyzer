@@ -9,8 +9,8 @@ from collections import Counter
 from heapq import heappop, heappush
 from math import ceil, exp, floor, fsum, log
 
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
-from MakroLyzer.builder_modules.ligninStatistics import MOTIFS
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.lignin.statistics import MOTIFS
 
 
 # Complete reverse operations expose the effective added-unit cost of each

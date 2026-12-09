@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
-from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 
 
 ETHER = 'beta-O-4'

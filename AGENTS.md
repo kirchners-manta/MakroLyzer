@@ -46,7 +46,7 @@
 
 ### Lignin connector docstrings
 
-When adding or editing functions in `ligninConnectionLogic/`, use the
+When adding or editing functions in `builder_modules/lignin/connections/`, use the
 following structure, as in `phenylcoumaran_beta_5.py`:
 
 - `connect_*`: start with `scaffold:` and a bullet for each new interunit

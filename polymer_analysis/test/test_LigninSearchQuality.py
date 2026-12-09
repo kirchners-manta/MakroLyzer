@@ -6,8 +6,8 @@ untracked result files. Quality checks use actual chemically valid products.
 
 import pytest
 
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand, search_ensembles
-from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand, search_ensembles
+from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 
 
 MOTIF_TARGETS = {
@@ -45,8 +45,8 @@ def test_original_mixed_targets_fit_with_the_original_search_budget(units, stran
 
 def test_catalogue_representations_do_not_bias_motif_sampling_probability():
     from collections import Counter
-    from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
-    from MakroLyzer.builder_modules.ligninSearch import _Search, normalize_search_settings
+    from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
+    from MakroLyzer.builder_modules.lignin.search import _Search, normalize_search_settings
     engine = _Search(LigninTargets(6, 1), normalize_search_settings({}))
     frame = engine._frame(engine._seeds(), 5)
     totals = Counter()
@@ -63,7 +63,7 @@ def test_catalogue_representations_do_not_bias_motif_sampling_probability():
 
 
 def test_invalid_trials_do_not_consume_valid_alternative_slots():
-    from MakroLyzer.builder_modules.ligninSearch import _Search, normalize_search_settings
+    from MakroLyzer.builder_modules.lignin.search import _Search, normalize_search_settings
     target = LigninTargets(4, 1, allowed_monomers=['S'],
                            allowed_motifs=['beta-O-4', 'phenylcoumaran-beta-5'])
     engine = _Search(target, normalize_search_settings({'seed':0, 'trials_per_step':3}))
@@ -76,7 +76,7 @@ def test_invalid_trials_do_not_consume_valid_alternative_slots():
 
 
 def test_discrete_preferences_respect_composite_unit_costs_and_all_ratio_windows():
-    from MakroLyzer.builder_modules.ligninSampling import MOTIF_COSTS, SamplingGuide
+    from MakroLyzer.builder_modules.lignin.sampling import MOTIF_COSTS, SamplingGuide
     for units, strands in ((25,4), (78,5)):
         target = mixed_targets(units, strands)
         guide = SamplingGuide(target)
@@ -106,7 +106,7 @@ def test_unmet_fit_is_refined_without_exceeding_the_shared_chemistry_budget(monk
 
 
 def test_refinement_replays_a_real_branched_prefix_without_mutating_the_parent():
-    from MakroLyzer.builder_modules.ligninSearch import EnsembleCandidate, _Search, normalize_search_settings
+    from MakroLyzer.builder_modules.lignin.search import EnsembleCandidate, _Search, normalize_search_settings
     strand = LigninStrand('G', monomer_id=1)
     strand.add('beta-O-4','G')
     strand.add('beta-O-4','S')

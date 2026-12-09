@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from MakroLyzer.builder_modules import ligninHelpers as helpers
+from MakroLyzer.builder_modules.lignin import helpers
 
 
 @pytest.mark.parametrize('source,target', [

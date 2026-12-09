@@ -6,7 +6,7 @@ import numpy as np
 import networkx as nx
 from MakroLyzer import dictionaries
 from MakroLyzer.builder_modules import globalHelpers
-from MakroLyzer.builder_modules.ligninHelpers import (
+from MakroLyzer.builder_modules.lignin.helpers import (
     _coordinates,
     _find_attachment_atom,
     alignment_rotation,

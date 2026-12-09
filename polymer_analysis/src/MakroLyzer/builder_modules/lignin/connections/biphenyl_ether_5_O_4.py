@@ -6,10 +6,11 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 import networkx as nx
 from MakroLyzer import dictionaries
-from MakroLyzer.builder_modules.ligninHelpers import (
+from MakroLyzer.builder_modules.lignin.helpers import (
     _coordinates,
     _find_attachment_atom,
     alignment_rotation,
+    attachment_tilts,
     clash_score,
     ring_center,
     ring_normal,
@@ -207,7 +208,9 @@ def place_biphenyl_ether_4_O_5(chain, monomer, chain_C5, monomer_C4, monomer_O4)
     - Align ring normals; point incoming O4's outward direction toward chain_C5.
     - Place monomer_O4 beyond chain_C5 along chain_C2->chain_C5,
       at one ether-bond length.
-    - Try 20-degree twists about the new bond; keep the least-clashing seed.
+    - Try 20-degree twists about the new bond.
+    - If every twist clashes, tilt about chain_C5 by 30/60 degrees in six directions.
+    - Keep the least-clashing seed; UFF determines the final attachment angles.
     - Keep chain coordinates and incoming internal distances unchanged.
     """
     chain_id = chain.nodes[chain_C5]['monomer_id']
@@ -249,15 +252,23 @@ def place_biphenyl_ether_4_O_5(chain, monomer, chain_C5, monomer_C4, monomer_O4)
     excluded = {(left, right) for left, dl in chain_depth.items()
                 for right, dr in incoming_depth.items() if dl + 1 + dr <= 3}
     best_score, best_positions = float('inf'), None
-    for degrees in range(0, 360, 20):
-        rotation = Rotation.from_rotvec(direction * np.deg2rad(degrees))
-        positions = rotation.apply(original) + attachment
-        for node, position in zip(nodes, positions):
-            if node in moving:
-                moving.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
-        score = clash_score(fixed, moving, excluded_pairs=excluded)
-        if score < best_score:
-            best_score, best_positions = score, positions.copy()
+    # Twists cannot move an axial O4/C4 away from a nearby branch. If they
+    # all clash, tilt about fixed C5 while preserving the C5--O4 bond length.
+    for tilt in attachment_tilts(direction, normal):
+        for degrees in range(0, 360, 20):
+            rotation = Rotation.from_rotvec(direction * np.deg2rad(degrees))
+            positions = rotation.apply(original) + attachment
+            if tilt.magnitude() > 0:
+                pivot = _coordinates(chain, chain_C5)
+                positions = tilt.apply(positions - pivot) + pivot
+            for node, position in zip(nodes, positions):
+                if node in moving:
+                    moving.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
+            score = clash_score(fixed, moving, excluded_pairs=excluded)
+            if score < best_score:
+                best_score, best_positions = score, positions.copy()
+            if best_score == 0:
+                break
         if best_score == 0:
             break
     for node, position in zip(nodes, best_positions):

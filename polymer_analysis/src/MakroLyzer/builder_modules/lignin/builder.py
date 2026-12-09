@@ -1,8 +1,9 @@
 from MakroLyzer.builder_modules.BuilderBase import Builder
-from MakroLyzer.builder_modules import globalHelpers, ligninConnectionLogic
-from MakroLyzer.builder_modules.template_io import LIGNIN_MONOMERS, load_lignin_monomer
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
-from MakroLyzer.builder_modules.ligninPlan import matching_atoms
+from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.lignin import connections
+from MakroLyzer.builder_modules.lignin.monomers import LIGNIN_MONOMERS, load_lignin_monomer
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.plan import matching_atoms
 from copy import deepcopy
 from dataclasses import asdict
 
@@ -20,7 +21,7 @@ class LigninBuilder(Builder):
         if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations <= 0:
             raise ValueError("max_iterations must be a positive integer.")
         self.max_iterations = max_iterations
-        from MakroLyzer.builder_modules.ligninInput import read_lignin_input
+        from MakroLyzer.builder_modules.lignin.input import read_lignin_input
         self.recipe = (deepcopy(recipe_file) if isinstance(recipe_file, dict)
                        else read_lignin_input(recipe_file))
         self.report_file = report_file
@@ -28,7 +29,7 @@ class LigninBuilder(Builder):
         self.output_dir = output_dir
         
     SUPPORTED_MONOMERS = frozenset(LIGNIN_MONOMERS)
-    SUPPORTED_LINKERS = frozenset(ligninConnectionLogic.LINKAGE_OPERATIONS)
+    SUPPORTED_LINKERS = frozenset(connections.LINKAGE_OPERATIONS)
 
     def load_monomer(self, monomer, monomer_id=0, start_index=0):
         """Load an H, G, or S template with explicit bonds and fresh node data."""
@@ -43,7 +44,7 @@ class LigninBuilder(Builder):
         Its reverse direction instead takes the (O4 partner A, new head B) pair.
         For reverse spirodienone, it is the (C1 unit, following O4 partner) pair.
         """
-        return ligninConnectionLogic.apply_linkage(
+        return connections.apply_linkage(
             chain, linker, monomer, chain_monomer_id=chain_monomer_id,
             max_iterations=self.max_iterations,
         )
@@ -148,7 +149,7 @@ class LigninBuilder(Builder):
             raise ValueError("Recipe must be a dictionary.")
 
         if self.recipe.get('mode') == 'lignin-ensemble':
-            from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
+            from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
             self._saved_ensemble = LigninEnsembleResult.from_dict(self.recipe)
             if not self._saved_ensemble.data['candidates']:
                 raise ValueError('The ensemble archive has no complete candidate to build.')
@@ -156,7 +157,7 @@ class LigninBuilder(Builder):
                 raise ValueError('topology_only must be boolean.')
             return
         if self.recipe.get('mode') in ('lignin-targets', 'lignin-automatic'):
-            from MakroLyzer.builder_modules.ligninEnsemble import normalize_request
+            from MakroLyzer.builder_modules.lignin.ensemble import normalize_request
             self._automatic = normalize_request(self.recipe, self.max_iterations,
                                                  topology_only=self.topology_only)
             return
@@ -285,12 +286,12 @@ class LigninBuilder(Builder):
         relaxation, and retain saved atom IDs, paths and motif metadata.
         """
         if self.recipe.get('mode') == 'lignin-ensemble':
-            from MakroLyzer.builder_modules.ligninEnsemble import replay_ensemble
+            from MakroLyzer.builder_modules.lignin.ensemble import replay_ensemble
             if not hasattr(self, '_saved_ensemble'):
                 self.validate_recipe()
             return replay_ensemble(self, self._saved_ensemble, topology_only=self.topology_only)
         if self.recipe.get('mode') in ('lignin-targets', 'lignin-automatic'):
-            from MakroLyzer.builder_modules.ligninEnsemble import build_ensemble
+            from MakroLyzer.builder_modules.lignin.ensemble import build_ensemble
             if not hasattr(self, '_automatic'):
                 self.validate_recipe()
             return build_ensemble(self, self._automatic)
@@ -377,7 +378,7 @@ class LigninBuilder(Builder):
                           target_id=step['target_id'], start_branch=step['start_branch'])
                 matching_atoms(check.graph, chain)
             if rng is not None:
-                from MakroLyzer.builder_modules.ligninGeometry import vary_incoming_torsions
+                from MakroLyzer.builder_modules.lignin.geometry import vary_incoming_torsions
                 vary_incoming_torsions(chain, [identity for identity, _ in step['incoming']], rng)
             globalHelpers.optimization_stage('relaxation', count)
             chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
@@ -405,7 +406,7 @@ class LigninBuilder(Builder):
 
     def render_output(self, data):
         """Write the built lignin graph as XYZ and return the output path."""
-        from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
+        from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
         if isinstance(data, LigninEnsembleResult):
             if self.output_dir is not None:
                 from pathlib import Path
@@ -428,7 +429,7 @@ class LigninBuilder(Builder):
         """
         result = super().run()
         if self.output_handler is None and (self.report_file is not None or self.output_dir is not None):
-            from MakroLyzer.builder_modules.ligninEnsemble import LigninEnsembleResult
+            from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
             if isinstance(result, LigninEnsembleResult):
                 self.render_output(result)
         return result

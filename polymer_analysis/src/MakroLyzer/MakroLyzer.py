@@ -15,7 +15,7 @@ def main():
         
     try:
         if args.get('lignin_example') is not None:
-            from MakroLyzer.builder_modules.ligninInput import write_example
+            from MakroLyzer.builder_modules.lignin.input import write_example
             path = write_example(args['lignin_example'])
             print(f'Created {path}. Edit it, then run MakroLyzer -buildLignin {path}.')
             return

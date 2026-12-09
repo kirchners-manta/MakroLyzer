@@ -162,6 +162,27 @@ def rotate_nodes(graph, nodes, rotation, pivot):
         graph.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
 
 
+def attachment_tilts(direction, reference):
+    """Yield the original orientation, then bounded tilts for crowded attachments.
+
+    direction is the new bond axis; reference selects a perpendicular tilt axis
+    from the existing ring geometry. Returned scipy rotations act on incoming
+    coordinates relative to the existing attachment atom, preserving the new
+    bond length and all incoming internal distances. Callers try their original
+    twists first, then 30/60-degree tilts in six directions if needed.
+    These are starting guesses for UFF, rather than imposed equilibrium angles.
+    """
+    direction = unit_vector(direction)
+    axis = unit_vector(reference - np.dot(reference, direction) * direction)
+    yield Rotation.identity()
+    # Sample the tilt direction around the bond as well as its size, so a
+    # neighboring branch cannot block every trial in a single bending plane.
+    for degrees in (30, 60):
+        for azimuth in range(0, 360, 60):
+            tilt_axis = Rotation.from_rotvec(direction * np.deg2rad(azimuth)).apply(axis)
+            yield Rotation.from_rotvec(tilt_axis * np.deg2rad(degrees))
+
+
 def branch_nodes(graph, left, right):
     """Return the right-side component after cutting a noncyclic bond.
 

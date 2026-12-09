@@ -6,7 +6,7 @@ or ``None`` when that builder was not requested.
 """
 
 from MakroLyzer.builder_modules.BuilderBase import BuilderOutputHandler
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
 from pathlib import Path
 
 

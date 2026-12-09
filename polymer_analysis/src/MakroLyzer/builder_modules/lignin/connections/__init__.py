@@ -2,7 +2,7 @@
 Lignin connectors, with topology and placement kept in each linker module.
 
 The builder imports connectors here; linker-specific hooks live beside
-their connector. Shared atom and geometry utilities remain in ligninHelpers.
+their connector. Shared atom and geometry utilities remain in lignin.helpers.
 
 Atom IDs use origin_name, such as chain_C5, monomer_Ca or monomerA_Cb.
 Coordinate vectors add a _position suffix and are measured in angstroms.

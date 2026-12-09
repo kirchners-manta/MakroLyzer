@@ -6,8 +6,8 @@ import pytest
 from unittest.mock import patch
 
 from MakroLyzer import dictionaries
-from MakroLyzer.builder_modules.ligninConnectionLogic import beta_O_4 as logic
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.connections import beta_O_4 as logic
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
 
 
 def make_graph(positions, prefix):

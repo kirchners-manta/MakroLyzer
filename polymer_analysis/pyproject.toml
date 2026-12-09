@@ -64,4 +64,4 @@ MakroLyzer = "MakroLyzer.MakroLyzer:main"
 [project.entry-points."spam.magical"]
 
 [tool.setuptools.package-data]
-"MakroLyzer.builder_modules" = ["buildingBlocks/lignin/*.xyz", "buildingBlocks/lignin/*.txt", "examples/*.toml"]
+"MakroLyzer.builder_modules.lignin" = ["templates/*.xyz", "templates/*.txt", "templates/*.svg", "examples/*.toml"]

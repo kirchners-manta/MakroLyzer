@@ -8,31 +8,6 @@ import re
 from MakroLyzer.graphs import GraphManager
 
 
-LIGNIN_MONOMERS = ('H', 'G', 'S')
-
-
-def load_lignin_monomer(monomer, monomer_id=0, start_index=0, *, coordinates=True):
-    """Return a fresh H/G/S template for either coordinate or theoretical growth.
-
-    monomer_id identifies the unit; start_index allocates its atom IDs. The
-    stored template is validated normally. With coordinates=False, discard its
-    reference positions so subsequent chemistry cannot accidentally use them.
-    """
-    if not isinstance(monomer, str) or monomer not in LIGNIN_MONOMERS:
-        raise ValueError(f"Unsupported monomer: {monomer!r}.")
-    directory = Path(__file__).resolve().parent / 'buildingBlocks' / 'lignin'
-    graph = load_template_graph(
-        directory / f'{monomer}-topo.xyz', directory / 'bonding-info.txt',
-        monomer_type=monomer, monomer_id=monomer_id, start_index=start_index,
-        allowed_elements={'C', 'H', 'O'}, skip_missing_bonds=True,
-    )
-    if not coordinates:
-        for _, data in graph.nodes(data=True):
-            for key in ('x', 'y', 'z'):
-                data.pop(key)
-    return graph
-
-
 def load_template_graph(
     coordinate_file, bond_file, monomer_type, monomer_id=0, start_index=0,
     *, allowed_elements=None, skip_missing_bonds=False,

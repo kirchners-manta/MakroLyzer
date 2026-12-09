@@ -10,10 +10,12 @@ import pytest
 
 from MakroLyzer.builder_modules import globalHelpers
 from MakroLyzer.builder_modules.BuilderBase import BuilderOutputHandler
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
-from MakroLyzer.builder_modules.ligninPlan import matching_atoms
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
+from MakroLyzer.builder_modules.lignin.helpers import clash_score
+from MakroLyzer.builder_modules.lignin.plan import matching_atoms
 
 
 ETHER = 'beta-O-4'
@@ -247,6 +249,59 @@ def test_replay_nested_whole_branch_after_reload_and_continue(tmp_path):
     graph = LigninBuilder(path).run()
     assert_replayed(strand, graph)
     assert graph.graph['lignin_plan']['heads'] == {'main': 4, 'branches': [7, 9]}
+
+
+@pytest.mark.parametrize('nested', [False, True])
+def test_branched_placement_avoids_contacts_before_uff(tmp_path, monkeypatch, nested):
+    """Replay real branch plans and check seeds before UFF can hide overlaps."""
+    strand = branched()
+    if nested:
+        strand = LigninStrand('G', monomer_id=1)
+        for _ in range(3):
+            strand.add(ETHER, 'G')
+        strand.add(ARYL, 'G', target_id=2, start_branch=True)
+        strand.add(REVERSE, 'G', target_id=5)
+        strand.add(REVERSE, 'G', target_id=6)
+        strand.add(ARYL, 'G', target_id=6, start_branch=True)
+        strand.add(REVERSE, 'G', target_id=8)
+    connect = LigninBuilder._connect_monomers
+
+    def check_seed(builder, chain, linker, incoming, *, chain_monomer_id):
+        """Run the production connector, then measure its unrelaxed product."""
+        result = connect(builder, chain, linker, incoming,
+                         chain_monomer_id=chain_monomer_id)
+        if linker in (ARYL, ETHER):
+            fixed = set(chain) & set(result)
+            moving = set(result) - fixed  # Include the newly seeded alpha OH.
+            # Match the placement scorer: exempt only pairs within three bonds
+            # across the attachment, retaining contacts to other branch units.
+            excluded = {(left, right) for left in fixed for right in
+                        nx.single_source_shortest_path_length(result, left, cutoff=3)
+                        if right in moving}
+            assert clash_score(result.subgraph(fixed), result.subgraph(moving), excluded) == 0
+            for node in fixed:
+                assert [result.nodes[node][key] for key in ('x', 'y', 'z')] == [
+                    chain.nodes[node][key] for key in ('x', 'y', 'z')]
+            # Rigid placement preserves incoming distances and the prescribed
+            # 1.42 angstrom ether bond even when the attachment direction tilts.
+            retained = sorted(set(incoming) & moving)
+            before = np.array([[incoming.nodes[node][key] for key in ('x', 'y', 'z')]
+                               for node in retained])
+            after = np.array([[result.nodes[node][key] for key in ('x', 'y', 'z')]
+                              for node in retained])
+            np.testing.assert_allclose(np.linalg.norm(after[:, None] - after, axis=2),
+                                       np.linalg.norm(before[:, None] - before, axis=2), atol=1e-10)
+            for left, right in result.edges:
+                if (left in fixed and right in moving) or (left in moving and right in fixed):
+                    distance = np.linalg.norm([result.nodes[left][key] - result.nodes[right][key]
+                                               for key in ('x', 'y', 'z')])
+                    assert distance == pytest.approx(1.42)
+        return result
+
+    monkeypatch.setattr(LigninBuilder, '_connect_monomers', check_seed)
+    graph = LigninBuilder(strand.save(tmp_path / 'branch.json')).run()
+    assert_replayed(strand, graph)
+    assert validate_geometry(graph)['valid']
 
 
 def test_saved_seed_without_additions_builds_normally(tmp_path):

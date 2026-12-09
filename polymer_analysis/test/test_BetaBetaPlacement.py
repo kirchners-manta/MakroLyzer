@@ -5,8 +5,8 @@ import pytest
 from scipy.spatial.transform import Rotation
 
 from MakroLyzer.builder_modules import globalHelpers
-from MakroLyzer.builder_modules.ligninConnectionLogic import resinol_beta_beta as logic
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.connections import resinol_beta_beta as logic
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
 
 
 @pytest.mark.parametrize('rotation_vector', [[0, 0, 0], [np.pi, 0, 0], [0.7, -1.2, 2]])

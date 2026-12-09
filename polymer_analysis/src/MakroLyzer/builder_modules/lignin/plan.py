@@ -12,7 +12,7 @@ from pathlib import Path
 
 from MakroLyzer.graphs import GraphManager
 from MakroLyzer.builder_modules import globalHelpers
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
 
 
 PLAN_MODE = 'lignin-plan'

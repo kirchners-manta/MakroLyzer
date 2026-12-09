@@ -8,8 +8,8 @@ import pytest
 
 import networkx as nx
 
-from MakroLyzer.builder_modules.ligninConnectionLogic import dibenzodioxocin_5_5_4_O_beta as logic
-from MakroLyzer.builder_modules.ligninBuilder import LigninBuilder
+from MakroLyzer.builder_modules.lignin.connections import dibenzodioxocin_5_5_4_O_beta as logic
+from MakroLyzer.builder_modules.lignin.builder import LigninBuilder
 
 
 def test_dibenzodioxocin_connector_closes_the_trimer(tmp_path):

@@ -6,10 +6,11 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 import networkx as nx
 from MakroLyzer import dictionaries
-from MakroLyzer.builder_modules.ligninHelpers import (
+from MakroLyzer.builder_modules.lignin.helpers import (
     _coordinates,
     _find_attachment_atom,
     alignment_rotation,
+    attachment_tilts,
     clash_score,
     ring_normal,
     unit_vector,
@@ -292,6 +293,8 @@ def place_beta_O_4(chain, monomer, monomer_Cb, chain_O4):
     - Place monomer_Cb beyond chain_O4, opposite chain_C4, at one ether-bond length.
     - Align the incoming ring normal with chain_O4->chain_C4.
     - Try both normal signs and 20-degree twists about the new bond.
+    - If every twist clashes, tilt about chain_O4 by 30/60 degrees in six directions.
+    - Preserve the new bond length and incoming distances; UFF sets final angles.
     - Keep the least-clashing seed, scoring the product including monomer alpha OH.
     """
     chain_id = chain.nodes[chain_O4]['monomer_id']
@@ -317,49 +320,55 @@ def place_beta_O_4(chain, monomer, monomer_Cb, chain_O4):
     best_score = float('inf')
     best_positions = None
 
-    for sign in (1, -1):
-        source = sign * normal
-        rotation = alignment_rotation(source, direction)
+    # Preserve the original two-sign twist search before trying extra tilts.
+    # Bend the new ether angle at chain O4 without stretching its bond to Cb.
+    for tilt in attachment_tilts(direction, ring_normal(chain, chain_id)):
+        for sign in (1, -1):
+            source = sign * normal
+            rotation = alignment_rotation(source, direction)
 
-        aligned = rotation.apply(original)
+            aligned = rotation.apply(original)
 
-        for angle in range(0, 360, 20):
-            twist = Rotation.from_rotvec(direction * np.deg2rad(angle))
-            positions = twist.apply(aligned) + target
+            for angle in range(0, 360, 20):
+                twist = Rotation.from_rotvec(direction * np.deg2rad(angle))
+                positions = twist.apply(aligned) + target
+                if tilt.magnitude() > 0:
+                    positions = tilt.apply(positions - origin) + origin
 
-            candidate = monomer.copy()
-            for node, position in zip(nodes, positions):
-                candidate.nodes[node].update(
-                    zip(('x', 'y', 'z'), map(float, position))
+                candidate = monomer.copy()
+                for node, position in zip(nodes, positions):
+                    candidate.nodes[node].update(
+                        zip(('x', 'y', 'z'), map(float, position))
+                    )
+
+                candidate_chain = chain.copy()
+                edit_beta_O_4_topology(
+                    candidate_chain, candidate, monomer_Cb, chain_O4
                 )
 
-            candidate_chain = chain.copy()
-            edit_beta_O_4_topology(
-                candidate_chain, candidate, monomer_Cb, chain_O4
-            )
+                # The chain attachment is O_4; the incoming attachment is C_b.
+                chain_depth = nx.single_source_shortest_path_length(candidate_chain, chain_O4, cutoff=2)
+                monomer_depth = nx.single_source_shortest_path_length(candidate, monomer_Cb, cutoff=2)
+                excluded_pairs = {
+                    (chain_node, incoming_node)
+                    for chain_node, chain_distance in chain_depth.items()
+                    for incoming_node, incoming_distance in monomer_depth.items()
+                    if chain_distance + 1 + incoming_distance <= 3
+                }
 
-            # The chain attachment is O_4; the incoming attachment is C_b.
-            chain_depth = nx.single_source_shortest_path_length(candidate_chain, chain_O4, cutoff=2)
-            monomer_depth = nx.single_source_shortest_path_length(candidate, monomer_Cb, cutoff=2)
-            excluded_pairs = {
-                (chain_node, incoming_node)
-                for chain_node, chain_distance in chain_depth.items()
-                for incoming_node, incoming_distance in monomer_depth.items()
-                if chain_distance + 1 + incoming_distance <= 3
-            }
+                score = clash_score(
+                    candidate_chain, candidate, excluded_pairs=excluded_pairs
+                )
+                if score < best_score:
+                    best_score = score
+                    best_positions = positions.copy()
 
-            score = clash_score(
-                candidate_chain, candidate, excluded_pairs=excluded_pairs
-            )
-            if score < best_score:
-                best_score = score
-                best_positions = positions.copy()
-
+                if best_score == 0:
+                    break
             if best_score == 0:
                 break
         if best_score == 0:
             break
-
     for node, position in zip(nodes, best_positions):
         monomer.nodes[node].update(
             zip(('x', 'y', 'z'), map(float, position))

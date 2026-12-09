@@ -17,11 +17,11 @@ from typing import Tuple
 
 import networkx as nx
 
-from MakroLyzer.builder_modules.ligninConnectionLogic import LINKAGE_OPERATIONS
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand
-from MakroLyzer.builder_modules.ligninTargets import LigninTargets
-from MakroLyzer.builder_modules.ligninSampling import SamplingGuide
-from MakroLyzer.builder_modules.template_io import LIGNIN_MONOMERS
+from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand
+from MakroLyzer.builder_modules.lignin.targets import LigninTargets
+from MakroLyzer.builder_modules.lignin.sampling import SamplingGuide
+from MakroLyzer.builder_modules.lignin.monomers import LIGNIN_MONOMERS
 
 
 ETHER = 'beta-O-4'

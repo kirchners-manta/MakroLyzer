@@ -13,11 +13,11 @@ import platform
 import warnings
 
 from MakroLyzer.builder_modules import globalHelpers
-from MakroLyzer.builder_modules.ligninGeometry import validate_geometry
-from MakroLyzer.builder_modules.ligninGrowth import LigninStrand, search_ensembles
-from MakroLyzer.builder_modules.ligninPlan import matching_atoms
-from MakroLyzer.builder_modules.ligninSearch import normalize_search_settings
-from MakroLyzer.builder_modules.ligninTargets import LigninTargets
+from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
+from MakroLyzer.builder_modules.lignin.growth import LigninStrand, search_ensembles
+from MakroLyzer.builder_modules.lignin.plan import matching_atoms
+from MakroLyzer.builder_modules.lignin.search import normalize_search_settings
+from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 
 
 GEOMETRY_DEFAULTS = {'enabled': True, 'attempts_per_strand': 3, 'max_candidates': 5, 'seed': 0}
@@ -435,7 +435,7 @@ class LigninEnsembleResult:
         identifies the actual folder. render()/save() retain their lower-level
         flat-output behavior for existing Python callers.
         """
-        from MakroLyzer.builder_modules.ligninOutput import write_run
+        from MakroLyzer.builder_modules.lignin.output import write_run
         return write_run(self, directory, xyz_name=xyz_name, archive_name=archive_name)
 
     def render(self, output_handler, *, report_file=None):
