@@ -11,14 +11,17 @@ _OPTIMIZATION_CONTEXT = ContextVar('builder_optimization_context', default=None)
 
 
 @contextmanager
-def optimization_trace(seed=0):
+def optimization_trace(seed=0, *, intermediate_iterations=None):
     """Collect every optimizer call, including calls inside placement routines.
 
     The context is local to this replay. A deterministic noise stream provides
     distinct minimization starts on retry, without changing ordinary callers.
     Yields a record dictionary, retained even if a call raises an exception.
+    intermediate_iterations optionally caps placement/growth minimizations;
+    seed-only and final relaxation retain the caller's full iteration limit.
     """
-    trace = {'seed': seed, 'stage': 'seed', 'step': None, 'calls': []}
+    trace = {'seed': seed, 'stage': 'seed', 'step': None, 'calls': [],
+             'intermediate_iterations': intermediate_iterations}
     token = _OPTIMIZATION_CONTEXT.set(trace)
     try:
         yield trace
@@ -128,6 +131,12 @@ def optimize_structure(graph, max_iterations=1500):
     record = None
     noise_seed = 0
     if trace is not None:
+        # A growing strand is relaxed again after later additions. An optional
+        # shorter intermediate pass avoids repeatedly converging the whole
+        # molecule; the final pass keeps the caller's full budget.
+        intermediate = trace.get('intermediate_iterations')
+        if intermediate is not None and trace['stage'] in ('placement', 'relaxation'):
+            max_iterations = min(max_iterations, intermediate)
         noise_seed = trace['seed'] + len(trace['calls'])
         record = {'stage': trace['stage'], 'step': trace['step'],
                   'atom_count': len(graph), 'max_iterations': max_iterations}

@@ -68,4 +68,8 @@ enabled = true  # false produces theoretical statistics and SVGs without XYZ/3D 
 attempts_per_strand = 3
 max_candidates = 5
 seed = 0
+# For larger ensembles, shorter intermediate UFF passes can reduce runtime.
+# intermediate_iterations = 500
+# The final pass keeps the full CLI UFF limit below. Final validation is unchanged;
+# conformations and retry success can differ, so increase this cap if needed.
 # UFF limit: command-line --builder-max-iterations 1500 (per minimization).

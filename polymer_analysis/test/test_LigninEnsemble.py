@@ -115,6 +115,59 @@ def test_real_composite_replay_records_internal_placement_optimizations():
     assert_result(result)
 
 
+def test_intermediate_iterations_keep_full_final_optimization_and_archive_replay(tmp_path):
+    """Cap real composite trials while preserving final UFF and saved settings."""
+    request = automatic(3, 1, motifs=('spirodienone-beta-1',))
+    request['search'].update(candidate_limit=1, keep=1)
+    request['geometry']['intermediate_iterations'] = 100
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    data = assert_result(result)
+    calls = data['geometry']['attempts'][0]['optimizations']
+    for stage in ('placement', 'relaxation', 'final'):
+        stage_calls = [call for call in calls if call['stage'] == stage]
+        assert stage_calls
+        assert all(call['max_iterations'] == (1500 if stage == 'final' else 100)
+                   for call in stage_calls)
+    archive = result.save(tmp_path/'staged.json')
+    replayed = LigninBuilder(archive).run()
+    assert replayed.status == 'complete'
+    assert replayed.data['geometry']['settings']['intermediate_iterations'] == 100
+    assert replayed.data['report'] == data['report']
+    assert_result(replayed)
+
+
+@pytest.mark.parametrize('budget', [0, -1, True, 1.5, '100'])
+def test_invalid_intermediate_iterations_fail_before_search(budget, monkeypatch):
+    """Reject invalid iteration caps at the automatic input boundary."""
+    import MakroLyzer.builder_modules.lignin.ensemble as ensemble
+    monkeypatch.setattr(ensemble, 'search_ensembles', forbid_uff)
+    request = automatic()
+    request['geometry']['intermediate_iterations'] = budget
+    with pytest.raises(ValueError):
+        LigninBuilder(request).run()
+
+
+def test_archives_without_intermediate_iterations_remain_loadable(monkeypatch):
+    """Older version-1 geometry settings retain their original full-budget behavior."""
+    data = LigninBuilder(automatic(enabled=False)).run().to_dict()
+    data['geometry']['settings'].pop('intermediate_iterations', None)
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    assert LigninEnsembleResult.from_dict(data).to_dict() == data
+
+
+def test_intermediate_iterations_do_not_bypass_failed_geometry(tmp_path, monkeypatch):
+    """A bounded optimizer failure still produces no accepted coordinates or XYZ."""
+    force_nonconvergence(monkeypatch, lambda context, graph: True)
+    request = automatic()
+    request['geometry']['intermediate_iterations'] = 100
+    result = LigninBuilder(request, BuilderOutputHandler(tmp_path/'failed.xyz')).run()
+    assert result.status == 'geometry_failed'
+    assert not result.graphs
+    assert not list(tmp_path.glob('*.xyz'))
+    assert_result(result)
+
+
 def test_retry_from_fresh_templates_succeeds_after_optimizer_failure(monkeypatch):
     force_nonconvergence(monkeypatch, lambda context, graph: context['seed'] == 0)
     request = automatic(2, 1)
@@ -423,10 +476,12 @@ def test_automatic_cli_options_require_a_lignin_request(flag, monkeypatch):
     assert exc.value.code == 2
 
 
-def test_uff_iteration_budget_reaches_internal_trials_and_is_persisted():
+@pytest.mark.parametrize('intermediate', [None, 100])
+def test_uff_iteration_budget_reaches_internal_trials_and_is_persisted(intermediate):
     request = automatic(3, 1, motifs=('spirodienone-beta-1',))
     request['search'].update(candidate_limit=1, keep=1)
     request['geometry'].update(attempts_per_strand=1, max_candidates=1)
+    request['geometry']['intermediate_iterations'] = intermediate
     result = LigninBuilder(request, max_iterations=3).run()
     data = assert_result(result)
     assert data['geometry']['settings']['max_iterations'] == 3

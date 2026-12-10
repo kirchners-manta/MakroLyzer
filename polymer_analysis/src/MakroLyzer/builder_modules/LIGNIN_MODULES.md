@@ -195,7 +195,12 @@ ensemble's fit. Geometry success is independent of target-fit success.
 (or its best theoretical candidate after geometry failure) without search.
 Only that candidate enters the new result, with original search effort and fresh
 geometry/output records. `_realize_ensemble()` shares bounded retries and geometry
-validation between search results and archive replay. Empty or inconsistent
+validation between search results and archive replay. Optional
+`geometry.intermediate_iterations` caps placement/growth UFF calls within each
+replay trace; seed-only and final relaxation keep the full builder limit. The
+full per-step budget remains the default. Archives persist the cap, and older
+archives without it retain their original behavior. Conformations and retry
+success may change; chemistry, final convergence and acceptance checks do not. Empty or inconsistent
 archives are rejected before construction; source archives remain untouched.
 Saved retry settings are reused, geometry is enabled unless topology-only is
 requested, and the current builder supplies the UFF iteration limit.
@@ -295,7 +300,9 @@ It selects packaged `templates/` data and delegates parsing to shared
 | Module/resource | Responsibility in lignin building |
 | --- | --- |
 | [template_io.py](template_io.py) | Loads labeled XYZ templates and explicit bond tables through `load_template_graph()`; contains no lignin-specific templates or chemistry. |
-| [globalHelpers.py](globalHelpers.py) | Reads JSON with duplicate-field rejection; `molecule_from_graph()` checks explicit chemistry without coordinates. `optimize_structure()` performs UFF; `optimization_trace()`/`optimization_stage()` collect all replay calls, internal minimizations and failures with local retry noise seeds. Ordinary calls retain prior deterministic behavior. |
+| [globalHelpers.py](globalHelpers.py) | Reads JSON with duplicate-field rejection; `molecule_from_graph()` checks explicit chemistry without coordinates. `optimize_structure()` performs UFF; `optimization_trace()`/`optimization_stage()` collect all replay calls, internal minimizations and failures with local retry noise seeds. Optional intermediate iteration caps apply only to placement/relaxation
+stages; traces record the effective limit after clamping to the builder maximum.
+Ordinary calls retain prior deterministic behavior. |
 | [BuilderBase.py](BuilderBase.py) | `Builder.run()` performs validation, construction and optional output. `BuilderOutputHandler` writes XYZ without overwriting existing files. |
 | [builder_registry.py](builder_registry.py) | Creates the selected builder with output/iteration settings. Automatic and archive CLI requests default to a run folder named after the XYZ stem; native/legacy output stays compatible. |
 | [BuilderMain.py](BuilderMain.py) | Runs registered builders and returns their results. |

@@ -166,6 +166,20 @@ controls the seed and search budgets; larger ensembles or tighter targets may
 need larger budgets. ``--builder-max-iterations`` sets the UFF iteration limit
 per minimization (default 1500).
 
+For larger ensembles, optionally shorten intermediate placement and growth
+relaxations by adding this key to the existing ``[geometry]`` section:
+
+.. code-block:: toml
+
+   [geometry]
+   intermediate_iterations = 500
+
+The final relaxation still uses the full ``--builder-max-iterations`` limit;
+chemistry and geometry acceptance checks stay unchanged. Omitting the key retains
+the original full budget at every step. This changes the optimization path and
+can change conformations or retry success; increase the intermediate cap if needed.
+The setting is saved in the ensemble archive and reused during replay.
+
 Output
 ------
 

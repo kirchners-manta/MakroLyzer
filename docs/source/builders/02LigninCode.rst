@@ -130,6 +130,22 @@ wählt den besten theoretischen Kandidaten ohne diesen Schritt. Die Wiedergabe
 eines Archivs baut nur das berichtete Ensemble nach, ohne Suche oder Wechsel
 zu einem anderen Kandidaten.
 
+Laufzeit steuern
+---------------------
+
+Jeder Wachstumsschritt optimiert ein größeres Molekül. Ringbildende Konnektoren
+optimieren zusätzlich mehrere Platzierungsvarianten; fehlgeschlagene Geometrien
+können Wiederholungen auslösen. Mehr Einheiten können die Laufzeit deshalb stark
+erhöhen. Im Profil dominiert die UFF-Minimierung gegenüber der Topologieverwaltung.
+
+Für automatische Ensembles begrenzt ``intermediate_iterations = 500`` im Abschnitt
+``[geometry]`` optional jede Zwischenminimierung bei Platzierung und Wachstum.
+Der letzte Durchlauf behält das volle Budget aus ``--builder-max-iterations``;
+die Annahmekriterien bleiben gleich. Ohne Angabe gilt weiterhin das ursprüngliche
+Budget pro Schritt. Konformationen und Erfolg der Wiederholungen können sich
+ändern; bei Bedarf den Zwischenwert erhöhen. Archive speichern diese Einstellung
+und verwenden sie beim Nachbau erneut.
+
 Module in ``lignin/``
 --------------------------
 

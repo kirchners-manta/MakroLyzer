@@ -20,7 +20,8 @@ from MakroLyzer.builder_modules.lignin.search import normalize_search_settings
 from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 
 
-GEOMETRY_DEFAULTS = {'enabled': True, 'attempts_per_strand': 3, 'max_candidates': 5, 'seed': 0}
+GEOMETRY_DEFAULTS = {'enabled': True, 'attempts_per_strand': 3, 'max_candidates': 5, 'seed': 0,
+                     'intermediate_iterations': None}
 
 
 def _same_json(left, right):
@@ -50,6 +51,8 @@ def _geometry_settings(data):
     for key in ('attempts_per_strand', 'max_candidates'):
         _integer(result[key], key, 1)
     _integer(result['seed'], 'geometry seed')
+    if result['intermediate_iterations'] is not None:
+        _integer(result['intermediate_iterations'], 'intermediate_iterations', 1)
     return result
 
 
@@ -175,7 +178,9 @@ def _realize_ensemble(builder, data):
                           'attempt': attempt + 1, 'seed': seed, 'status': 'failed',
                           'warnings': [], 'optimizations': []}
                 data['geometry']['attempts'].append(record)
-                with globalHelpers.optimization_trace(seed) as trace, warnings.catch_warnings(record=True) as caught:
+                trace_context = globalHelpers.optimization_trace(
+                    seed, intermediate_iterations=settings.get('intermediate_iterations'))
+                with trace_context as trace, warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always', RuntimeWarning)
                     try:
                         # A fresh worker prevents a failed attempt from carrying
@@ -311,7 +316,10 @@ class LigninEnsembleResult:
         geometry = data['geometry']
         _fields(geometry, ('settings', 'status', 'attempts'), 'Geometry record', ('settings', 'status', 'attempts'))
         setting_fields = (*GEOMETRY_DEFAULTS, 'max_iterations')
-        _fields(geometry['settings'], setting_fields, 'Saved geometry settings', setting_fields)
+        # The intermediate cap is optional in older version-1 archives. Missing
+        # or null retains the original full budget at every growth step.
+        required_settings = tuple(key for key in setting_fields if key != 'intermediate_iterations')
+        _fields(geometry['settings'], setting_fields, 'Saved geometry settings', required_settings)
         settings = dict(geometry['settings'])
         _integer(settings.pop('max_iterations', None), 'max_iterations', 1)
         _geometry_settings(settings)

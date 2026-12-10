@@ -118,6 +118,20 @@ Topology-only mode selects the best theoretical candidate without this stage.
 Replaying an archive rebuilds only its reported ensemble, without search or
 switching to another candidate.
 
+Controlling runtime
+------------------------
+
+Every growth step relaxes a larger molecule. Ring-forming connectors also
+optimize several trial placements, and failed geometry can trigger retries.
+Consequently, increasing unit count can raise runtime sharply. The profiled cost
+is mainly UFF minimization, rather than topology bookkeeping.
+
+For automatic ensembles, ``[geometry] intermediate_iterations = 500`` optionally
+caps each intermediate placement/growth minimization. The final pass keeps the
+full ``--builder-max-iterations`` budget, and acceptance checks are unchanged.
+The original per-step budget remains the default. Conformations and retry success
+can differ; increase the cap if needed. Archives store and replay this setting.
+
 Modules in ``lignin/``
 ---------------------------
 

@@ -287,6 +287,15 @@ def format_report(data, images, folder):
               f"Geometry: **{data['geometry']['status']}**. Seed: {data['search']['settings']['seed']}.", '',
               'Geometry reports the outcome of 3D construction and validation. '
               'The seed controls the randomized theoretical search for reproducibility.', '']
+    geometry_settings = data['geometry']['settings']
+    intermediate = geometry_settings.get('intermediate_iterations')
+    if intermediate is not None:
+        # Report the effective cap, including a lower CLI-wide UFF limit.
+        final_limit = geometry_settings['max_iterations']
+        lines += [f'UFF iteration limits per minimization: intermediate **{min(intermediate, final_limit)}**, '
+                  f'final **{final_limit}**.', '',
+                  'Intermediate passes may reach their iteration limit. Exported structures '
+                  'still require final convergence and geometry validation.', '']
     # Count trial work separately from the additions retained in final structures.
     explanations = {
         'starts': 'Ensemble growth attempts begun, including refinements.',
