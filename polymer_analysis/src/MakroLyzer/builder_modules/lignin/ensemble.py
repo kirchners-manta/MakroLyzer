@@ -12,6 +12,7 @@ from pathlib import Path
 import platform
 import warnings
 
+from MakroLyzer.builder_modules.lignin.progress import current_progress, report as report_progress
 from MakroLyzer.builder_modules import globalHelpers
 from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
 from MakroLyzer.builder_modules.lignin.growth import LigninStrand, search_ensembles
@@ -154,17 +155,20 @@ def _realize_ensemble(builder, data):
         candidate = data['candidates'][0]
         data.update(status='topology_only', selected_candidate_id=candidate['id'],
                     target_status=candidate['report']['status'], report=candidate['report'])
+        report_progress('Topology-only: skipping 3D construction')
         data['geometry']['status'] = 'skipped'
         return LigninEnsembleResult(data, {})
 
     settings = data['geometry']['settings']
     cache = {}
-    for candidate in data['candidates'][:settings['max_candidates']]:
+    candidates = data['candidates'][:settings['max_candidates']]
+    for candidate_index, candidate in enumerate(candidates, 1):
         strands = tuple(LigninStrand.from_dict(plan) for plan in candidate['plans'])
         graphs = {}
-        for strand in strands:
+        for strand_index, strand in enumerate(strands, 1):
             key = json.dumps(strand.to_dict(), sort_keys=True, allow_nan=False)
             if key in cache:
+                report_progress(f'Strand {strand_index}/{len(strands)}: reusing verified coordinates')
                 graph, source = cache[key]
                 graphs[strand.strand_id] = deepcopy(graph)
                 data['geometry']['attempts'].append({
@@ -172,6 +176,13 @@ def _realize_ensemble(builder, data):
                     'status': 'cached', 'source_attempt': source})
                 continue
             for attempt in range(settings['attempts_per_strand']):
+                progress = current_progress()
+                if progress is not None:
+                    progress.label = (f'Candidate {candidate_index}/{len(candidates)}, '
+                                      f'strand {strand_index}/{len(strands)} '
+                                      f'({len(strand.monomers)} units), '
+                                      f"attempt {attempt + 1}/{settings['attempts_per_strand']}: ")
+                report_progress('Starting 3D construction')
                 identity = len(data['geometry']['attempts'])
                 seed = settings['seed'] + identity
                 record = {'candidate_id': candidate['id'], 'strand_id': strand.strand_id,
@@ -188,6 +199,7 @@ def _realize_ensemble(builder, data):
                         worker = type(builder)(strand.to_dict(), max_iterations=settings['max_iterations'])
                         graph = worker.replay_plan(strand, placement_seed=seed if attempt else None)
                         matching_atoms(strand.graph, graph)
+                        report_progress('Checking chemistry and geometry')
                         validation = validate_geometry(graph)
                         record['validation'] = validation
                         if not validation['valid']:
@@ -201,6 +213,10 @@ def _realize_ensemble(builder, data):
                     finally:
                         record['warnings'] = [str(item.message) for item in caught]
                         record['optimizations'] = deepcopy(trace['calls'])
+                report_progress('Strand succeeded' if record['status'] == 'succeeded'
+                                else f"Attempt failed: {record.get('error', 'geometry rejected')}")
+                if progress is not None:
+                    progress.label = ''
                 if record['status'] == 'succeeded':
                     break
             if strand.strand_id not in graphs:

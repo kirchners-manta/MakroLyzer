@@ -24,7 +24,7 @@ def create_lignin(args, **context):
                          max_iterations=args.get('builder_max_iterations', 1500),
                          report_file=args.get('lignin_report'),
                          topology_only=args.get('lignin_topology_only', False),
-                         output_dir=args.get('lignin_output_dir'))
+                         output_dir=args.get('lignin_output_dir'), progress=True)
     if builder.recipe.get('mode') in ('lignin-targets', 'lignin-automatic', 'lignin-ensemble') and builder.output_dir is None:
         builder.output_dir = Path(output_file).with_suffix('')
     return builder

@@ -248,6 +248,23 @@ built. Loading an archive in Python alone still performs validation only.
 
 .. _lignin-linker-references:
 
+Live build progress
+-------------------
+
+CLI builds automatically show status on stderr: search effort and best target
+fit, candidate, strand size, retry attempt, growth step, placement and UFF,
+validation, output and final status. Each line includes elapsed wall time.
+During long operations the current activity repeats approximately every
+30 seconds. Native calls holding Python's GIL can delay these heartbeats.
+Redirect stderr with ``2> progress.log`` to keep a log.
+
+After three growth steps, recent measured time per added unit gives a rough
+estimate of remaining growth. Later steps may be slower. Final UFF, retries and
+fallback candidates are excluded; this is not a calibrated whole-run ETA.
+Already running processes do not acquire the new messages. Python callers opt
+in with ``LigninBuilder(..., progress=True).run()``; they stay quiet by default.
+
+
 Linker structure references
 ---------------------------
 

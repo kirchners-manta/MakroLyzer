@@ -513,7 +513,10 @@ def test_cli_replays_saved_ensemble_without_search(source_status, tmp_path, monk
     # Use the exact simple command proposed by the user, with default outputs.
     monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin', str(path)])
     main()
-    assert 'Lignin output: lignin\n' in capsys.readouterr().out
+    terminal = capsys.readouterr()
+    assert 'Lignin output: lignin\n' in terminal.out
+    assert '[Lignin ' in terminal.err
+    assert 'Finished: complete' in terminal.err
     replayed = LigninEnsembleResult.load(tmp_path/'lignin'/'construction-histories'/'ensemble.json')
     data = assert_result(replayed)
     assert data['status'] == 'complete'
@@ -585,3 +588,104 @@ def test_archive_topology_only_never_optimizes(tmp_path, monkeypatch):
     assert data['status'] == 'topology_only'
     assert data['geometry']['attempts'] == []
     assert not list((tmp_path/'theory'/'structures').iterdir())
+
+
+def test_progress_reports_real_build_without_changing_results(tmp_path, capsys):
+    """Live reporting must preserve seeded search, UFF coordinates and archives."""
+    request = automatic(5, 1)
+    request['search']['candidate_limit'] = 1
+    quiet = LigninBuilder(request).run()
+    assert '[Lignin ' not in capsys.readouterr().err
+    live = LigninBuilder(request, progress=True, output_dir=tmp_path/'live').run()
+    output = capsys.readouterr().err
+    for message in ('Validating input', 'Searching theoretical', 'Search finished',
+                    'strand 1/1 (5 units)', 'attempt 1/2', 'Growth step 1/4',
+                    'UFF', 'rough growth remaining', 'Final UFF',
+                    'Checking chemistry and geometry', 'Writing structures', 'Finished: complete'):
+        assert message in output
+    quiet_data, live_data = quiet.data, live.data
+    quiet_data.pop('outputs')
+    live_data.pop('outputs')
+    assert quiet_data == live_data
+
+
+def test_progress_topology_only_and_archive_replay(tmp_path, monkeypatch, capsys):
+    """Both user entry paths describe skipped work and finish with honest status."""
+    from MakroLyzer.builder_modules.lignin.progress import BuildProgress
+    messages = []
+    original_update = BuildProgress.update
+
+    def record_update(self, message, **kwargs):
+        messages.append(message)
+        original_update(self, message, **kwargs)
+
+    monkeypatch.setattr(BuildProgress, 'update', record_update)
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    source = LigninBuilder(automatic(2, 1, enabled=False), progress=True).run()
+    assert any('proposals,' in message and 'best fit:' in message for message in messages)
+    output = capsys.readouterr().err
+    assert 'Topology-only: skipping 3D' in output
+    assert 'Finished: topology_only' in output
+    assert 'UFF' not in output
+    LigninBuilder(source.data, topology_only=True, progress=True).run()
+    output = capsys.readouterr().err
+    assert 'Searching theoretical' not in output
+    assert 'Finished: topology_only' in output
+
+
+def test_progress_reports_retry_failure_and_cleans_up(monkeypatch, capsys):
+    """Reachable optimizer nonconvergence keeps retries and failure semantics."""
+    from MakroLyzer.builder_modules.lignin.progress import current_progress
+    force_nonconvergence(monkeypatch, lambda context, graph: True)
+    result = LigninBuilder(automatic(1, 1), progress=True).run()
+    assert result.status == 'geometry_failed'
+    output = capsys.readouterr().err
+    assert 'Attempt failed:' in output
+    assert 'attempt 2/2' in output
+    assert 'Finished: geometry_failed' in output
+    assert current_progress() is None
+    assert globalHelpers._OPTIMIZATION_OBSERVER.get() is None
+
+
+def test_progress_validation_failure_cleans_up(capsys):
+    """Invalid user input should fail before search and stop the heartbeat."""
+    from MakroLyzer.builder_modules.lignin.progress import current_progress
+    request = automatic()
+    request['search']['proposal_limit'] = -1
+    with pytest.raises(ValueError):
+        LigninBuilder(request, progress=True).run()
+    output = capsys.readouterr().err
+    assert 'Build failed:' in output
+    assert 'Searching theoretical' not in output
+    assert current_progress() is None
+    assert globalHelpers._OPTIMIZATION_OBSERVER.get() is None
+
+
+def test_progress_heartbeat_during_optimizer_call(monkeypatch, capsys):
+    """A blocked optimizer boundary can still publish its current activity."""
+    from threading import Event, current_thread
+    from MakroLyzer.builder_modules.lignin import progress
+    original_progress = progress.BuildProgress
+    original_optimize = globalHelpers._optimize_structure
+    heartbeat_seen = Event()
+
+    class ObservedProgress(original_progress):
+        """Use a short heartbeat interval to avoid a slow wall-clock test."""
+        def __init__(self):
+            super().__init__(interval=0.01)
+
+        def _write(self):
+            super()._write()
+            if self.message.endswith('atoms') and current_thread().name == 'lignin-progress':
+                heartbeat_seen.set()
+
+    def optimize(graph, max_iterations=1500, **kwargs):
+        # Waiting releases the GIL, as native calls must do for live heartbeats.
+        assert heartbeat_seen.wait(2)
+        return original_optimize(graph, max_iterations, **kwargs)
+
+    monkeypatch.setattr(progress, 'BuildProgress', ObservedProgress)
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', optimize)
+    result = LigninBuilder(automatic(1, 1), progress=True).run()
+    assert result.status == 'complete'
+    assert capsys.readouterr().err.count('UFF seed') >= 2

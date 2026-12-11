@@ -1,75 +1,63 @@
 # Session summary
 
-Updated: 2026-12-10. Goal: diagnose and reduce slow lignin ensemble 3D construction.
+Updated: 2026-12-11. Goal: expose lignin builder progress and investigate long runs.
 
-## Findings and implemented change
+## Implemented live status (uncommitted)
 
-UFF minimization dominates: a 12-unit prefix spent 20.69/22.02 seconds there;
-Repeated growth, placement trials and retries multiply whole-molecule work.
+CLI lignin builds now enable flushed stderr status automatically. Python opts in
+with `LigninBuilder(..., progress=True).run()`; default library calls stay quiet.
+New `lignin/progress.py` scopes a reporter and 30-second heartbeat to each run;
+cleanup covers success and exceptions. Native code holding the GIL can delay
+heartbeats. Updates describe validation, search proposals/budgets/best fit,
+candidate/strand/size/retry, growth steps, placement/UFF stages, acceptance,
+output and final status. Shared `globalHelpers.optimization_observer()` observes
+UFF independently of retry traces, including explicit/legacy recipes.
 
-Added optional `[geometry] intermediate_iterations = 500` for automatic ensembles.
-It caps each placement/growth minimization, clamped to the builder's maximum.
-Seed-only and final relaxation keep the full `--builder-max-iterations` limit
-(default 1500). Omission/null retains existing behavior. No force-field terms,
-chemistry checks, convergence requirements or geometry acceptance were removed.
-Conformations and retry success can change; increase/omit the cap if needed.
+After three measured growth steps, recent seconds per added unit extrapolate
+remaining growth only. Display explicitly says later steps may be slower and
+excludes final UFF/retries. This is uncalibrated, not a whole-run ETA. Samples
+reset per strand attempt. No chemistry, seeds, budgets or archive fields change.
+Legacy step generators are materialized before progress counting. Already
+running jobs cannot acquire the updates.
 
-Settings persist in archives and are reused on replay. Older version-1 archives
-without the field load unchanged. Actual call budgets and intermediate warnings
-remain recorded; reports explain configured budgets and required final checks.
-Updated packaged TOML example, user guide, both code overviews, module guide
-and implementation plan. Changes are uncommitted on master (HEAD 21e5d98,
-GitHub merge of Builder is already complete).
+Verification: 164 focused tests passed on Python 3.12.13/RDKit 2026.09.1;
+new tests cover identical seeded results with/without status, normal search,
+topology-only/archive paths, failure/retry reporting, heartbeat and context
+cleanup. Full suite: 1454 passed in 502.37 s. Final five reporting tests also passed
+after refining normal-search effort updates.
+Installed editable `.[test,builder]` offline in `/tmp/makrolyzer-progress312`
+(using existing Makro environment dependencies). Installed CLI smoke succeeded
+with real search/UFF and run output under `/tmp/makrolyzer-progress-smoke-output`.
+Final Sphinx build succeeds with only two unreachable external inventories. Updated user guide, English code overview and module guide.
 
-## Verification and limits
+## Previous performance findings and unresolved work
 
-Same saved 30-unit ensemble, selected candidate unchanged, no search:
-full intermediate budget **133.935 s**, 6 attempts/148 optimizer calls;
-cap 500 **35.343 s**, 4 attempts/72 calls. Both passed final geometry/chemistry
-checks: approximately **3.79×** in these single profiled runs. Cap 100 failed
-this case and is not the recommended starting example.
+Prior 229-unit/8-strand G-only MWL request was reported running after 3.5 hours;
+current process/stage unknown. Mn=5500/Mw=27000 g/mol, both ±5%, imply D=4.909:
+do not assume balanced 29-unit strands. A target-matching candidate may contain
+one dominant strand; actual candidate sizes remain unknown. All previous
+absolute runtime projections are withdrawn. Avoid competing heavy builds.
 
-Clarification: the saved 78-unit archive records complete/succeeded. NEW benchmark
-replays failed with full intermediate budget (842.367 s) and caps 100/500; these
-are not failures of the user's earlier run. Original provenance: Python 3.12.12,
-RDKit 2026.9.2; current benchmarks: Python 3.12.13, RDKit 2026.09.1. Cause of the
-replay difference is not isolated. Failed replays are not speedup results.
-The cap-500 run overlapped regression tests.
-Original ligninTests inputs/results and validation archives remain untouched.
+Optional `geometry.intermediate_iterations=500` was implemented in ec169fd:
+placement/growth UFF capped; seed-only/final retain full builder budget; old
+archives/defaults unchanged. One 30-unit replay improved 133.935→35.343 s,
+including fewer retries; this is case-specific. Cap100 failed. Original 78-unit
+archive succeeded, new profiling replays failed; environment effects unresolved.
+[Measurements](.scratch/lignin-builder/performance/README.txt).
+Parallelism is proposed only; seed assignment and deterministic ordering need design.
 
-**1449 tests passed**, no warnings, 240.47 seconds in Python 3.12.13 Makro;
-Sphinx HTML succeeds with two unreachable external inventories; diff checks pass.
-Makro editable install and installed-CLI smoke passed.
+## References and next task
 
-Measurements/reproduction:
-[performance notes](.scratch/lignin-builder/performance/README.txt).
-Parallelism discussed, not implemented: independent strands are the first useful
-level; placement trials are another option for a single long strand. Growth
-steps within a strand remain sequential. Prefer processes for these RDKit calls;
-keep deterministic seeds, ordered diagnostics and current validation/budgets.
-Benchmark worker count; avoid nested pools. A seed policy needs deliberate design
-because current seeds depend on the serial attempt count.
-[RDKit threading guidance](https://rdkit.org/docs/RDKit_Book.html#thread-safety-and-the-rdkit).
-Planning estimate for 229 units/8 reasonably balanced strands, 3D only:
-full budgets: serial ~1–3 h, 4 workers ~20–60 min, 8 workers ~10–40 min;
-cap 500: serial ~15–45 min, 4 workers ~5–15 min, 8 workers ~3–10 min.
-These are unbenchmarked extrapolations using quadratic-to-cubic work assumptions
-from the 30-unit case, not measured promises. Long uneven strands, retries and
-candidate fallback can exceed them. Parallel code is not implemented.
-Next: benchmark actual strand lengths before implementing multiprocessing.
-
-## Continuity and references
-
-Lignin modules/resources are in builder_modules/lignin/; shared infrastructure
-remains in the parent. Native/archive replay, reports, SVGs and diagnostic
-explanations are implemented. Preserve user documentation layout.
-
+Implementation and verification complete; changes await user review. Future work: obtain
+actual large-run stage/timings before promising ETA accuracy or parallel speedup.
 [Module guide](polymer_analysis/src/MakroLyzer/builder_modules/LIGNIN_MODULES.md),
-[plan](.scratch/lignin-builder/automatic-builder-plan.md), [glossary](GLOSSARY.md),
-[interview](.scratch/lignin-builder/automatic-builder-interview.md),
-[historical proposal](.scratch/lignin-builder/spec.md) (partly superseded),
-[beta-1 notes](.scratch/lignin-builder/beta-1-nomenclature.md),
-[linker references](docs/source/builders/01Lignin.rst#lignin-linker-references).
-[Ralph Fig. 5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9)
-(dibenzodioxocin), [Rappé et al.](https://doi.org/10.1021/ja00051a040)
-(UFF), [RDKit](https://www.rdkit.org) (chemistry/depictions).
+[agreed plan](.scratch/lignin-builder/automatic-builder-plan.md),
+[glossary](GLOSSARY.md), [interview](.scratch/lignin-builder/automatic-builder-interview.md),
+[historical spec](.scratch/lignin-builder/spec.md),
+[beta-1 notes](.scratch/lignin-builder/beta-1-nomenclature.md).
+Literature: [Zinovyev 2018](https://doi.org/10.3390/molecules23092223) (MWL masses),
+[Ralph 2019](https://doi.org/10.1016/j.copbio.2019.02.019) (motifs/model),
+[Ralph Fig.5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9)
+(dibenzodioxocin), [Rappé](https://doi.org/10.1021/ja00051a040) (UFF),
+[RDKit thread guidance](https://rdkit.org/docs/RDKit_Book.html#thread-safety-and-the-rdkit)
+(parallelism).

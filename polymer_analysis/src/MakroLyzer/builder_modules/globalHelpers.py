@@ -7,6 +7,19 @@ from copy import deepcopy
 from pathlib import Path
 
 
+_OPTIMIZATION_OBSERVER = ContextVar('builder_optimization_observer', default=None)
+
+
+@contextmanager
+def optimization_observer(callback):
+    """Temporarily notify callback(stage, graph) before UFF without changing it."""
+    token = _OPTIMIZATION_OBSERVER.set({'callback': callback, 'stage': 'seed'})
+    try:
+        yield
+    finally:
+        _OPTIMIZATION_OBSERVER.reset(token)
+
+
 _OPTIMIZATION_CONTEXT = ContextVar('builder_optimization_context', default=None)
 
 
@@ -34,6 +47,10 @@ def optimization_stage(stage, step=None):
     trace = _OPTIMIZATION_CONTEXT.get()
     if trace is not None:
         trace.update(stage=stage, step=step)
+    # Status also covers explicit recipes, which do not collect retry traces.
+    observer = _OPTIMIZATION_OBSERVER.get()
+    if observer is not None:
+        observer['stage'] = stage
 
 
 def read_recipe(recipe_file):
@@ -128,6 +145,9 @@ def optimize_structure(graph, max_iterations=1500):
     Ordinary callers retain deterministic seed-zero noise and existing behavior.
     """
     trace = _OPTIMIZATION_CONTEXT.get()
+    observer = _OPTIMIZATION_OBSERVER.get()
+    if observer is not None:
+        observer['callback'](observer['stage'], graph)
     record = None
     noise_seed = 0
     if trace is not None:

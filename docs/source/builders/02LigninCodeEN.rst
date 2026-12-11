@@ -218,3 +218,23 @@ and UFF optimization. The graph structure itself comes from
 Additional builders get their own package alongside ``lignin/`` and a factory
 in ``builder_registry.py``. They use the same base class; CLI arguments and
 packaged data files are added as needed.
+
+Live build progress
+-------------------
+
+CLI builds write flushed status lines to stderr automatically. They show search
+budgets and best target-fit status, candidate and strand numbers, strand sizes,
+retry attempts, growth steps, placement and UFF relaxation, validation and output.
+Each line includes elapsed wall time. During long operations a background thread
+repeats the current activity approximately every 30 seconds; native calls holding
+Python's GIL can delay these heartbeats. Redirect stderr with ``2> progress.log``
+to keep a log. Existing running processes do not acquire this feature.
+
+After three growth steps, recent wall time per added unit provides a rough
+estimate of remaining growth. Later steps may be slower. This excludes final
+UFF, retries and fallback candidates and is not a calibrated whole-run ETA.
+Python calls stay quiet unless ``LigninBuilder(..., progress=True).run()`` is used.
+The reporter is scoped to the run and changes no seeds, optimizer budgets,
+acceptance rules or saved archive fields. The implementation is in
+``lignin/progress.py``; ``globalHelpers.optimization_observer()`` observes internal
+placement optimizations as well as ordinary growth and final passes.

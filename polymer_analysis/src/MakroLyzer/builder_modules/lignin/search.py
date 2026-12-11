@@ -17,6 +17,7 @@ from typing import Tuple
 
 import networkx as nx
 
+from MakroLyzer.builder_modules.lignin.progress import report as report_progress
 from MakroLyzer.builder_modules.lignin.connections import LINKAGE_OPERATIONS
 from MakroLyzer.builder_modules.lignin.growth import LigninStrand
 from MakroLyzer.builder_modules.lignin.targets import LigninTargets
@@ -192,8 +193,17 @@ class _Search:
                           completed=0, duplicates=0, distinct=0,
                           largest_partial_units=0, refinements=0, improvements=0)
 
+    def _report_progress(self):
+        """Publish actual search effort; budget counts are not a time percentage."""
+        best = self.pool[0]._report['status'] if self.pool else 'no complete candidate yet'
+        report_progress(
+            f"Search: {self.stats['proposals']}/{self.settings['proposal_limit']} proposals, "
+            f"{self.stats['completed']}/{self.settings['candidate_limit']} complete candidates; "
+            f'best fit: {best}', force=False)
+
     def run(self):
         """Complete independent attempts until a recorded stopping limit fires."""
+        report_progress('Searching theoretical ensembles (remaining time unknown)')
         reason = 'candidate_limit'
         while self.stats['completed'] < self.settings['candidate_limit']:
             # Seed-only ensembles require no addition trials, even with budget 0.
@@ -237,8 +247,11 @@ class _Search:
             self.stats['distinct'] += 1
             self.pool.append(EnsembleCandidate(self.stats['completed'], strands, report))
             self.pool.sort(key=lambda candidate: _rank(candidate._report))
+            self._report_progress()
             del self.pool[self.settings['keep']:]
         status = self.pool[0]._report['status'] if self.pool else 'search_exhausted'
+        report_progress(f"Search finished: {status}; {self.stats['proposals']} proposals, "
+                        f"{self.stats['completed']} complete candidates; stopped at {reason}")
         return SearchResult(status, tuple(self.pool), dict(self.stats, stop_reason=reason),
                             dict(self.settings), deepcopy(self.request))
 
@@ -273,6 +286,7 @@ class _Search:
             if self.stats['proposals'] >= self.settings['proposal_limit']:
                 return None
             self.stats['proposals'] += 1
+            self._report_progress()
             prefix.add(step.linker, tuple(kind for _, kind in step.incoming),
                        target_id=step.target_id, start_branch=step.start_branch)
             self.stats['accepted_additions'] += 1
@@ -378,6 +392,7 @@ class _Search:
                                     weights=[weight for _, weight in frame.options])[0]
             proposal, _ = frame.options.pop(index)
             self.stats['proposals'] += 1
+            self._report_progress()
             strand = frame.strands[proposal.strand_index].copy()
             try:
                 strand.add(proposal.linker, proposal.incoming,

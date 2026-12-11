@@ -11,15 +11,19 @@ class LigninBuilder(Builder):
     """
     Build explicit strands or search and realize an automatic ensemble.
 
+    Set progress=True to show live stderr status during run(). CLI factories
+    enable this automatically; Python callers are quiet by default.
+
     Legacy/native requests return one graph. Automatic and archive inputs return a
     LigninEnsembleResult with independent target-fit and geometry statuses.
     """
     
     def __init__(self, recipe_file, output_handler=None, max_iterations=1500,
-                 *, report_file=None, topology_only=False, output_dir=None):
+                 *, report_file=None, topology_only=False, output_dir=None, progress=False):
         super().__init__(output_handler)
         if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations <= 0:
             raise ValueError("max_iterations must be a positive integer.")
+        self.progress = progress
         self.max_iterations = max_iterations
         from MakroLyzer.builder_modules.lignin.input import read_lignin_input
         self.recipe = (deepcopy(recipe_file) if isinstance(recipe_file, dict)
@@ -358,12 +362,22 @@ class LigninBuilder(Builder):
         existing single-graph return and energy-selection behavior.
         """
         import numpy as np
+        from MakroLyzer.builder_modules.lignin.progress import current_progress, report
+        progress = current_progress()
+        # Legacy recipes yield steps lazily; retain them before counting units.
+        steps = list(steps)
+        total_units = 1 + sum(len(step['incoming']) for step in steps)
+        if progress is not None:
+            progress.begin_growth(total_units)
+        placed_units = 1
         rng = np.random.default_rng(placement_seed) if placement_seed is not None else None
         globalHelpers.optimization_stage('seed')
         chain = self.load_monomer(seed[1], monomer_id=seed[0])
         check = LigninStrand(seed[1], monomer_id=seed[0]) if verify else None
         count = 0
         for step in steps:
+            if progress is not None:
+                progress.growth_step(count + 1, len(steps), placed_units, len(step['incoming']))
             incoming, next_atom = [], max(chain) + 1
             for identity, kind in step['incoming']:
                 graph = self.load_monomer(kind, monomer_id=identity, start_index=next_atom)
@@ -385,6 +399,9 @@ class LigninBuilder(Builder):
             if verify:
                 matching_atoms(check.graph, chain)
             count += 1
+            placed_units += len(step['incoming'])
+            if progress is not None:
+                progress.end_step(placed_units)
 
         if count == 0:
             chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
@@ -394,6 +411,9 @@ class LigninBuilder(Builder):
 
         # Keep the existing final relaxation retry. Native plans prefer a
         # converged geometry, then lower energy; legacy selection is unchanged.
+        report('Final UFF relaxation')
+        if progress is not None:
+            progress.activity = 'Final relaxation'
         globalHelpers.optimization_stage('final')
         relaxed = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
         if verify:
@@ -406,6 +426,8 @@ class LigninBuilder(Builder):
 
     def render_output(self, data):
         """Write the built lignin graph as XYZ and return the output path."""
+        from MakroLyzer.builder_modules.lignin.progress import report
+        report('Writing structures and reports')
         from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
         if isinstance(data, LigninEnsembleResult):
             if self.output_dir is not None:
@@ -427,9 +449,20 @@ class LigninBuilder(Builder):
         Automatic reports can also be requested without coordinate output by
         passing report_file. Ordinary Builder.run() output behavior is preserved.
         """
-        result = super().run()
-        if self.output_handler is None and (self.report_file is not None or self.output_dir is not None):
-            from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
-            if isinstance(result, LigninEnsembleResult):
-                self.render_output(result)
-        return result
+        from contextlib import nullcontext
+        from MakroLyzer.builder_modules.lignin.progress import BuildProgress, report
+        # Scope the observer and heartbeat around output as well as construction.
+        scope = BuildProgress().active() if self.progress else nullcontext()
+        with scope:
+            report('Validating input')
+            try:
+                result = super().run()
+                if self.output_handler is None and (self.report_file is not None or self.output_dir is not None):
+                    from MakroLyzer.builder_modules.lignin.ensemble import LigninEnsembleResult
+                    if isinstance(result, LigninEnsembleResult):
+                        self.render_output(result)
+            except Exception as error:
+                report(f'Build failed: {error}')
+                raise
+            report(f'Finished: {getattr(result, "status", "structure built")}')
+            return result

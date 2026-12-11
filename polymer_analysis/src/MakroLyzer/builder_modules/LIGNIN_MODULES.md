@@ -43,6 +43,7 @@ builder_modules/
         statistics.py, targets.py        # measurements and target validation
         search.py, sampling.py           # bounded ensemble generation
         ensemble.py, geometry.py         # 3D orchestration and acceptance
+        progress.py                      # live terminal stages / elapsed time
         input.py, output.py              # user inputs and run bundles
         helpers.py, monomers.py          # lignin atom utilities and H/G/S loader
         connections/                     # chemical operations and placement
@@ -174,6 +175,21 @@ or Python request dictionaries.
 - `render_output()` writes explicit graphs as XYZ or delegates automatic
   run-folder/coordinate/report output to the structured result. Native graphs retain
   plan/verification metadata.
+
+### [lignin/progress.py](lignin/progress.py) — live terminal status
+
+CLI builders enable flushed stderr status lines by default; Python callers opt
+in with `LigninBuilder(..., progress=True).run()`. `BuildProgress.active()` scopes
+reporting and a 30-second heartbeat to one run, cleaning up on success or error.
+Search reports its actual budget counters and best target-fit status. Ensemble
+replay adds candidate, strand, unit count, attempt and validation/failure details;
+strand replay reports growth and final UFF. Output and final status are explicit.
+`globalHelpers.optimization_observer()` observes optimizer entry independently
+of optimization traces, preserving chemistry, budgets and deterministic seeds.
+After three completed additions, recent wall time per added unit estimates
+remaining growth only. Later steps may be slower; final UFF and retries are
+excluded. It is not a calibrated whole-run ETA. Heartbeats may be delayed while
+native calls hold Python's GIL. Reporting is transient and adds no archive fields.
 
 ### [lignin/input.py](lignin/input.py) — editable input and packaged example
 
