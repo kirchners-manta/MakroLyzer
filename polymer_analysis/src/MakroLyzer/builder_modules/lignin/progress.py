@@ -65,10 +65,13 @@ class BuildProgress:
                 if monotonic() - self.last_write >= self.interval:
                     self._write()
 
-    def optimization(self, stage, graph):
+    def optimization(self, stage, graph, *, movable_atoms=None, phase=None):
         """Report entry into UFF, including internal placement optimizations."""
-        key = (self.activity, stage)
-        self.update(f'{self.activity} — UFF {stage}, {len(graph)} atoms',
+        detail = (f'{len(graph)} atoms' if movable_atoms is None
+                  else f'local, {movable_atoms}/{len(graph)} atoms movable')
+        stage = f'{stage}/{phase}' if phase is not None else stage
+        key = (self.activity, stage, movable_atoms)
+        self.update(f'{self.activity} — UFF {stage}, {detail}',
                     force=key != self.last_optimization)
         self.last_optimization = key
 

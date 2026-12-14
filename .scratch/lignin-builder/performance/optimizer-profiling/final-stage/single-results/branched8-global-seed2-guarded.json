@@ -1,0 +1,540 @@
+{
+  "plan": "/home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/optimizer-profiling/final-stage/single-results/plan-branched8.json",
+  "plan_sha256": "e39e35b6c25142d7dc2fe8378acb7b4d76c72a13254e03a2533d7f1d3cb0b312",
+  "units": 8,
+  "steps": 7,
+  "method": "guarded",
+  "relaxation": "global",
+  "placement": "full",
+  "base_seed": 2,
+  "cap": 500,
+  "final_limit": 1500,
+  "attempt_budget": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "seed": 2,
+      "status": "succeeded",
+      "validation": {
+        "valid": true,
+        "reasons": [],
+        "bond_tolerance": 0.25,
+        "clash_scale": 0.6,
+        "max_relative_bond_error": 0.031564492220169216,
+        "severe_clashes": 0
+      },
+      "backend_calls": [
+        {
+          "stage": "relaxation",
+          "step": 0,
+          "phase": null,
+          "atoms": 51,
+          "budget": 500,
+          "trials": [
+            {
+              "policy": "plain",
+              "noise_scale": 0.001,
+              "seconds": 0.036854993988526985,
+              "accepted_as_warm_start": true,
+              "solver": "lbfgsb",
+              "status": 1,
+              "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+              "iterations": 500,
+              "evaluations": 522,
+              "diagnostic_evaluations": 523,
+              "energy": 47.70309336302582,
+              "grad_inf": 0.08540569650285773,
+              "options": {
+                "maxiter": 500,
+                "maxcor": 10,
+                "gtol": 0.0001,
+                "ftol": 1e-12,
+                "maxls": 40,
+                "maxfun": 20000
+              },
+              "accepted_iterates": [],
+              "preparation": null,
+              "preparation_seconds": 0.0
+            }
+          ],
+          "warm_start_validation": {
+            "valid": true,
+            "reasons": [],
+            "bond_tolerance": 0.25,
+            "clash_scale": 0.6,
+            "max_relative_bond_error": 0.021709298198195226,
+            "severe_clashes": 0
+          },
+          "seconds": 0.039844967002863996
+        },
+        {
+          "stage": "relaxation",
+          "step": 1,
+          "phase": null,
+          "atoms": 81,
+          "budget": 500,
+          "trials": [
+            {
+              "policy": "plain",
+              "noise_scale": 0.001,
+              "seconds": 0.06222162900667172,
+              "accepted_as_warm_start": true,
+              "solver": "lbfgsb",
+              "status": 1,
+              "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+              "iterations": 500,
+              "evaluations": 516,
+              "diagnostic_evaluations": 517,
+              "energy": 75.95620881179424,
+              "grad_inf": 0.10771569638255855,
+              "options": {
+                "maxiter": 500,
+                "maxcor": 10,
+                "gtol": 0.0001,
+                "ftol": 1e-12,
+                "maxls": 40,
+                "maxfun": 20000
+              },
+              "accepted_iterates": [],
+              "preparation": null,
+              "preparation_seconds": 0.0
+            }
+          ],
+          "warm_start_validation": {
+            "valid": true,
+            "reasons": [],
+            "bond_tolerance": 0.25,
+            "clash_scale": 0.6,
+            "max_relative_bond_error": 0.021218944081788482,
+            "severe_clashes": 0
+          },
+          "seconds": 0.06565979399601929
+        },
+        {
+          "stage": "relaxation",
+          "step": 2,
+          "phase": null,
+          "atoms": 104,
+          "budget": 500,
+          "trials": [
+            {
+              "policy": "plain",
+              "noise_scale": 0.001,
+              "seconds": 0.08246097000665031,
+              "accepted_as_warm_start": true,
+              "solver": "lbfgsb",
+              "status": 1,
+              "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+              "iterations": 500,
+              "evaluations": 511,
+              "diagnostic_evaluations": 512,
+              "energy": 101.7316863554966,
+              "grad_inf": 1.6172510264364481,
+              "options": {
+                "maxiter": 500,
+                "maxcor": 10,
+                "gtol": 0.0001,
+                "ftol": 1e-12,
+                "maxls": 40,
+                "maxfun": 20000
+              },
+              "accepted_iterates": [],
+              "preparation": null,
+              "preparation_seconds": 0.0
+            }
+          ],
+          "warm_start_validation": {
+            "valid": true,
+            "reasons": [],
+            "bond_tolerance": 0.25,
+            "clash_scale": 0.6,
+            "max_relative_bond_error": 0.02128401436889682,
+            "severe_clashes": 0
+          },
+          "seconds": 0.08674684700963553
+        },
+        {
+          "stage": "relaxation",
+          "step": 3,
+          "phase": null,
+          "atoms": 126,
+          "budget": 500,
+          "trials": [
+            {
+              "policy": "plain",
+              "noise_scale": 0.001,
+              "seconds": 0.11027865600772202,
+              "accepted_as_warm_start": true,
+              "solver": "lbfgsb",
+              "status": 1,
+              "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+              "iterations": 500,
+              "evaluations": 514,
+              "diagnostic_evaluations": 515,
+              "energy": 126.51365682972455,
+              "grad_inf": 0.8589531100541885,
+              "options": {
+                "maxiter": 500,
+                "maxcor": 10,
+                "gtol": 0.0001,
+                "ftol": 1e-12,
+                "maxls": 40,
+                "maxfun": 20000
+              },
+              "accepted_iterates": [],
+              "preparation": null,
+              "preparation_seconds": 0.0
+            }
+          ],
+          "warm_start_validation": {
+            "valid": true,
+            "reasons": [],
+            "bond_tolerance": 0.25,
+            "clash_scale": 0.6,
+            "max_relative_bond_error": 0.029190736608038836,
+            "severe_clashes": 0
+          },
+          "seconds": 0.11571616400033236
+        },
+        {
+          "stage": "relaxation",
+          "step": 4,
+          "phase": null,
+          "atoms": 152,
+          "budget": 500,
+          "trials": [
+            {
+              "policy": "plain",
+              "noise_scale": 0.001,
+              "seconds": 0.15549751700018533,
+              "accepted_as_warm_start": true,
+              "solver": "lbfgsb",
+              "status": 1,
+              "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+              "iterations": 500,
+              "evaluations": 517,
+              "diagnostic_evaluations": 518,
+              "energy": 157.38669866995178,
+              "grad_inf": 0.8150191898170607,
+              "options": {
+                "maxiter": 500,
+                "maxcor": 10,
+                "gtol": 0.0001,
+                "ftol": 1e-12,
+                "maxls": 40,
+                "maxfun": 20000
+              },
+              "accepted_iterates": [],
+              "preparation": null,
+              "preparation_seconds": 0.0
+            }
+          ],
+          "warm_start_validation": {
+            "valid": true,
+            "reasons": [],
+            "bond_tolerance": 0.25,
+            "clash_scale": 0.6,
+            "max_relative_bond_error": 0.030514947903834688,
+            "severe_clashes": 0
+          },
+          "seconds": 0.16234193500713445
+        },
+        {
+          "stage": "relaxation",
+          "step": 5,
+          "phase": null,
+          "atoms": 182,
+          "budget": 500,
+          "trials": [
+            {
+              "policy": "plain",
+              "noise_scale": 0.001,
+              "seconds": 0.19648460700409487,
+              "accepted_as_warm_start": true,
+              "solver": "lbfgsb",
+              "status": 1,
+              "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+              "iterations": 500,
+              "evaluations": 511,
+              "diagnostic_evaluations": 512,
+              "energy": 182.90118999319043,
+              "grad_inf": 0.3250298108038957,
+              "options": {
+                "maxiter": 500,
+                "maxcor": 10,
+                "gtol": 0.0001,
+                "ftol": 1e-12,
+                "maxls": 40,
+                "maxfun": 20000
+              },
+              "accepted_iterates": [],
+              "preparation": null,
+              "preparation_seconds": 0.0
+            }
+          ],
+          "warm_start_validation": {
+            "valid": true,
+            "reasons": [],
+            "bond_tolerance": 0.25,
+            "clash_scale": 0.6,
+            "max_relative_bond_error": 0.03160170659676109,
+            "severe_clashes": 0
+          },
+          "seconds": 0.20495869700971525
+        },
+        {
+          "stage": "relaxation",
+          "step": 6,
+          "phase": null,
+          "atoms": 208,
+          "budget": 500,
+          "trials": [
+            {
+              "policy": "plain",
+              "noise_scale": 0.001,
+              "seconds": 0.23713237598713022,
+              "accepted_as_warm_start": true,
+              "solver": "lbfgsb",
+              "status": 1,
+              "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+              "iterations": 500,
+              "evaluations": 516,
+              "diagnostic_evaluations": 517,
+              "energy": 217.741074690172,
+              "grad_inf": 0.19996638497938612,
+              "options": {
+                "maxiter": 500,
+                "maxcor": 10,
+                "gtol": 0.0001,
+                "ftol": 1e-12,
+                "maxls": 40,
+                "maxfun": 20000
+              },
+              "accepted_iterates": [],
+              "preparation": null,
+              "preparation_seconds": 0.0
+            }
+          ],
+          "warm_start_validation": {
+            "valid": true,
+            "reasons": [],
+            "bond_tolerance": 0.25,
+            "clash_scale": 0.6,
+            "max_relative_bond_error": 0.032004472492863645,
+            "severe_clashes": 0
+          },
+          "seconds": 0.2466418039985001
+        },
+        {
+          "stage": "final",
+          "step": null,
+          "phase": null,
+          "atoms": 208,
+          "budget": 1500,
+          "trials": [],
+          "final_policy": "single3000",
+          "initial_native_limit": 3000,
+          "recovery_native_limit": 1500,
+          "first_final_validation": {
+            "valid": true,
+            "reasons": [],
+            "bond_tolerance": 0.25,
+            "clash_scale": 0.6,
+            "max_relative_bond_error": 0.031564492220169216,
+            "severe_clashes": 0
+          },
+          "seconds": 1.2896301389992004
+        }
+      ],
+      "warnings": [],
+      "optimizer_calls": [
+        {
+          "stage": "relaxation",
+          "step": 0,
+          "atom_count": 51,
+          "max_iterations": 500,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 299.63618083809564,
+          "final_energy": 47.70309336302582,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 299.63618083809564,
+              "final_energy": 47.70309336302582
+            }
+          ],
+          "elapsed_seconds": 0.03985920600825921
+        },
+        {
+          "stage": "relaxation",
+          "step": 1,
+          "atom_count": 81,
+          "max_iterations": 500,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 329.602896110627,
+          "final_energy": 75.95620881179424,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 329.602896110627,
+              "final_energy": 75.95620881179424
+            }
+          ],
+          "elapsed_seconds": 0.06567446400003973
+        },
+        {
+          "stage": "relaxation",
+          "step": 2,
+          "atom_count": 104,
+          "max_iterations": 500,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 255.44745941354978,
+          "final_energy": 101.7316863554966,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 255.44745941354978,
+              "final_energy": 101.7316863554966
+            }
+          ],
+          "elapsed_seconds": 0.08675972100172658
+        },
+        {
+          "stage": "relaxation",
+          "step": 3,
+          "atom_count": 126,
+          "max_iterations": 500,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 532.9636090669935,
+          "final_energy": 126.51365682972455,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 532.9636090669935,
+              "final_energy": 126.51365682972455
+            }
+          ],
+          "elapsed_seconds": 0.1157313829899067
+        },
+        {
+          "stage": "relaxation",
+          "step": 4,
+          "atom_count": 152,
+          "max_iterations": 500,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 400.8513308221157,
+          "final_energy": 157.38669866995178,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 400.8513308221157,
+              "final_energy": 157.38669866995178
+            }
+          ],
+          "elapsed_seconds": 0.1623573559918441
+        },
+        {
+          "stage": "relaxation",
+          "step": 5,
+          "atom_count": 182,
+          "max_iterations": 500,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 466.3545724510369,
+          "final_energy": 182.90118999319043,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 466.3545724510369,
+              "final_energy": 182.90118999319043
+            }
+          ],
+          "elapsed_seconds": 0.2049733869935153
+        },
+        {
+          "stage": "relaxation",
+          "step": 6,
+          "atom_count": 208,
+          "max_iterations": 500,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 600.3166833597525,
+          "final_energy": 217.741074690172,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 600.3166833597525,
+              "final_energy": 217.741074690172
+            }
+          ],
+          "elapsed_seconds": 0.24666195899771992
+        },
+        {
+          "stage": "final",
+          "step": null,
+          "atom_count": 208,
+          "max_iterations": 3000,
+          "converged": true,
+          "status": 0,
+          "initial_energy": 217.9929349747385,
+          "final_energy": 209.50666242822592,
+          "minimizations": [
+            {
+              "status": 0,
+              "initial_energy": 217.9929349747385,
+              "final_energy": 209.50666242822592
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.0009079219889827073,
+            "minimize_seconds": 1.2838816669973312
+          },
+          "elapsed_seconds": 1.2896481849893462
+        }
+      ],
+      "seconds": 2.2919844909920357
+    }
+  ],
+  "status": "complete",
+  "provenance": {
+    "python": "3.12.13",
+    "versions": {
+      "rdkit": "2026.9.1",
+      "numpy": "2.4.2",
+      "scipy": "1.17.1",
+      "networkx": "3.6.1"
+    }
+  },
+  "elapsed_seconds": 2.33590791199822,
+  "input_unchanged": true,
+  "final_energy": 209.50666242822592,
+  "final_optimization": {
+    "converged": true,
+    "status": 0,
+    "initial_energy": 217.9929349747385,
+    "final_energy": 209.50666242822592,
+    "max_iterations": 3000,
+    "minimizations": [
+      {
+        "status": 0,
+        "initial_energy": 217.9929349747385,
+        "final_energy": 209.50666242822592
+      }
+    ],
+    "timings": {
+      "force_field_seconds": 0.0009079219889827073,
+      "minimize_seconds": 1.2838816669973312
+    }
+  },
+  "final_radius_of_gyration_angstrom": 7.786901107295149,
+  "final_topology_verified": true,
+  "process_seconds": 3.3737215750006726,
+  "supervisor_seconds": 2.97134692799591,
+  "initial_native_final_limit": 3000,
+  "recovery_native_final_limit": 1500
+}

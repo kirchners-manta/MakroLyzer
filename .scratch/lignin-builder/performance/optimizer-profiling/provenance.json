@@ -1,0 +1,53 @@
+{
+  "python": "3.12.13",
+  "versions": {
+    "rdkit": "2026.9.1",
+    "scipy": "1.17.1",
+    "numpy": "2.4.2",
+    "networkx": "3.6.1"
+  },
+  "git": "8111fa7f9de4c61902dc529a26f9fc63e90985e7",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1
+  },
+  "timing_repeats": 3,
+  "independent_capture_seed": 0,
+  "perf": "Unavailable: kernel.perf_event_paranoid=4",
+  "source_sha256": {
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/targets.py": "40fb629e45b0ed519763838dc43cae88d5244682f8eef27f4312b41616ec6d30",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/relaxation.py": "fb11c2b95b543cfb0ace48e4c7752690b4083ede628895f64b3d1426eb19ba63",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/monomers.py": "56e06b4665c15cf11e70b24b2bf1f9d0669db018d2e72a34b4e7628285cc08c4",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/__init__.py": "698186490f3c3b037f75884e20e05ccccc42948947d07e0db06e579ecb041bd5",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/ensemble.py": "d4fef112c1e9a692de996d063c5abdb9c0614f45c50dbd92959e52f9a1e05437",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/helpers.py": "88f03351745edb7188927c90cfeba9de390c15167b98db2316c69b5a9d4b1c8b",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/plan.py": "0cac8482c6c33d2103ea352cc65bc047b0a64809ff10959e97a63b08a5de2870",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/progress.py": "eda04493fabffda7b55f5d84ddc5b373980a81e250026276d158031ff70e7940",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/builder.py": "1f3731df93990edcbba325e520a80c27f40aa866aeb2e03bd28c48ca51b60e06",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/statistics.py": "9cdfb831641585c60ecb24fb6906e5ef9951e5390b64ffc268c7811968403efc",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/growth.py": "655865982e8b80a9c55b78e0c2dc50abe014927a173e0d031bc7ef0d3525b221",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/search.py": "7ba574672b6b2ea45c67e36faf7327a5686980239dc6eca027abe26541e51bf3",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/sampling.py": "1bf3f6bd159d6d1a68365b24ecdce5650151990ff7ab9baa67721c4a1c2616ae",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/input.py": "c621da196dec059cb156f890aab00945efe1318c5f3b64e3c30b58039324b6fb",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/output.py": "117c201f6ee3d2bc411361d4a9b248d64653c7f07de49555675ca0fc91be6b22",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/placement.py": "77c9d7226e69f7021fd310a11220459c49f43efdb980fc76ff4e67e32841334a",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/geometry.py": "dee2c985c4f36cb992d607a6229e6618afb9cd7aad8451a75849b654700fecaf",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/phenylcoumaran_beta_5.py": "77c6d9a4d9b5c36eb4b8043afada79bcdf614c58149c836e7988ba1b83a03723",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/diarylpropane_diol_beta_1.py": "e68345e6aff25288b157fd9735cef75450e96095cc3ff8877a7a91c552b16d06",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/spirodienone_beta_1.py": "d49747ec45cb536b8db717aaaa81944c0a44252c332d551189256244933bb286",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/operations.py": "6f93d72f3da6b3404adf01488ff972c3e8cd609ef443ec5d91cedc2917643fcd",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/__init__.py": "af99cdea13f8b3b24c2a0a37ae9b11febcf61304ead05493c8d55ffa07f898d0",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/biphenyl_ether_5_O_4.py": "76902255587770df5faaaf8fa24ffee2d03b53a0bf2026d45df9d3c25eb73fa7",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/dibenzodioxocin_5_5_4_O_beta.py": "e4114d5c39c862198e871149ac914ec86dda6c03dc2e485b1a4449a23f4a2d5b",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/resinol_beta_beta.py": "fcd8d6c0a112a71e0a1b4f2516e292418cd2d992db9676907856cff7fb246519",
+    "polymer_analysis/src/MakroLyzer/builder_modules/lignin/connections/beta_O_4.py": "0de86527429229f2e7bb8d08024b5a616aa16e688ec4bfa6f590ad95b3905a31",
+    "polymer_analysis/src/MakroLyzer/builder_modules/globalHelpers.py": "7bb6c8028c316b862d26a5ab898490c8e64595da2d1d28be5efd48352a21c301",
+    ".scratch/lignin-builder/performance/optimizer-profiling/capture.py": "7d31d0d4547a7d85a36985a01715864a7c2126c5b66b9ae0bdf691965e96291a",
+    ".scratch/lignin-builder/performance/optimizer-profiling/run.py": "36181ef57b062d9467dbdee46c8a75c63afa8fe34ecb038dff339123d028224d",
+    ".scratch/lignin-builder/performance/optimizer-profiling/analyze.py": "0151279b46f0eb0afd79529616328de3a2431759727efa1e7774cede2cd66399",
+    ".scratch/lignin-builder/performance/optimizer-profiling/compare.py": "929745b30bfd3334335c339fda152478835ead059e7d6274caa458bc91868beb",
+    ".scratch/lignin-builder/performance/optimizer-profiling/uff_counts.cpp": "310018cea91ec574c68778e9f6f10087f43f830d8bc66506efa51da7492d4854"
+  },
+  "native_library": "/home/katrin/miniforge3/envs/Makro/lib/python3.12/site-packages/rdkit.libs/libRDKitForceField-eb7ef510.so.1",
+  "native_library_sha256": "8747f9c7f230137c6b4119c949e1e0a480505f616ca6bd093d935900f52774c6"
+}

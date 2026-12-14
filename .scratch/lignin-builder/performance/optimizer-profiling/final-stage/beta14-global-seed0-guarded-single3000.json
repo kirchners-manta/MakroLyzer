@@ -1,0 +1,31 @@
+{
+  "case": "beta14-global-seed0-guarded",
+  "method": "single3000",
+  "seconds": 9.498924767991411,
+  "validation": {
+    "valid": true,
+    "reasons": [],
+    "bond_tolerance": 0.25,
+    "clash_scale": 0.6,
+    "max_relative_bond_error": 0.031650279941070725,
+    "severe_clashes": 0
+  },
+  "optimization": {
+    "converged": true,
+    "status": 0,
+    "initial_energy": 379.4299665103841,
+    "final_energy": 361.61342213473154,
+    "max_iterations": 3000,
+    "minimizations": [
+      {
+        "status": 0,
+        "initial_energy": 379.4299665103841,
+        "final_energy": 361.61342213473154
+      }
+    ],
+    "timings": {
+      "force_field_seconds": 0.0046786079910816625,
+      "minimize_seconds": 9.48157846700633
+    }
+  }
+}

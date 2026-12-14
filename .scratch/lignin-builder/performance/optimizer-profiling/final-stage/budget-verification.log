@@ -1,0 +1,8 @@
+.                                                                        [100%]
+=============================== warnings summary ===============================
+.scratch/lignin-builder/performance/optimizer-profiling/final-stage/test_final_methods.py::test_single_policy_keeps_original_recovery_budget
+  /home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/optimizer-profiling/final-stage/test_final_methods.py:140: RuntimeWarning: UFF did not converge within 500 iterations; returning latest geometry.
+    result = original(graph, max_iterations, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 1.42s

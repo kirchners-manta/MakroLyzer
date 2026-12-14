@@ -248,6 +248,75 @@ built. Loading an archive in Python alone still performs validation only.
 
 .. _lignin-linker-references:
 
+Experimental staged placement
+------------------------------
+
+Placement effort can be controlled independently of global/local relaxation:
+
+.. code-block:: toml
+
+   [geometry]
+   placement = "staged"
+   relaxation = "global"  # Or "local" for the experimental local mode.
+   intermediate_iterations = 500  # Optional independent ceiling.
+
+The default placement policy is ``"full"``, preserving the original evaluation
+of all trial products. Staged policy version 1 screens every resinol,
+spirodienone and dibenzodioxocin candidate with at most 100 UFF iterations. It
+ranks finite bond/clash quality before energy, refines the best two products and
+extends to other candidates if the shortlist remains unsuitable. Resinol's second
+refinement pass is conditional on poor geometry or nonconvergence. Existing
+intermediate and builder-wide ceilings still apply to every minimization.
+
+Connectors retain their initial-placement protocol. After committing the
+complete chemical product, the builder verifies atom/topology correspondence and
+reuses the selected relaxed coordinates for growth. The final pass remains
+unrestricted with the original convergence and acceptance criteria. Candidate
+selection and conformations may change: this does not establish identical
+sampling or experimental structural accuracy.
+
+Automatic archives persist the placement policy/version; older archives retain
+full evaluation. Python replay of explicit plans accepts
+``LigninBuilder(plan, placement="staged").run()``. Progress and traces label
+``screen``, ``refine`` and ``retry`` phases. Staging does not implement retries of
+an entire failed growth step or a production wall-time deadline.
+
+
+Experimental local relaxation
+-----------------------------
+
+To test local intermediate UFF, add this setting to the existing geometry table
+in your automatic TOML input:
+
+.. code-block:: toml
+
+   [geometry]
+   relaxation = "local"
+   # intermediate_iterations = 500  # Optional, independently controls the budget.
+
+The default is ``"global"``. Local policy version 1 allows the incoming units,
+attachment and chemically changed participants, one bonded unit shell and
+whole-unit spatial neighbors within 6 Angstrom of the core to move. Intersecting
+rings are completed. Distant atoms remain fixed, including during coordinate
+perturbations and strained-bond retries; their force-field interactions remain.
+This policy also covers UFF trials inside placement routines.
+
+The final pass always releases the local restrictions and retains the full UFF
+budget and normal geometry checks. A converged local result cannot replace it.
+The run archive saves the mode and policy version; replay reuses them. Older
+archives without these settings retain global behavior. Progress shows the
+movable/total atom counts. Python replay of an explicit native or legacy plan can
+use ``LigninBuilder(plan, relaxation="local").run()``; automatic requests and
+ensemble archives take the mode from their geometry settings.
+
+This is the first experimental implementation checkpoint. Whole-strand retries
+still apply; recovery at an individual step, region widening, and runtime limits
+are not implemented yet. Fixing atoms does not eliminate the cost of the full
+force field. Improvements for large strands, including 140-unit strands, have
+not been established. A geometry failure still produces diagnostics and
+construction histories without exporting failed XYZ coordinates.
+
+
 Live build progress
 -------------------
 

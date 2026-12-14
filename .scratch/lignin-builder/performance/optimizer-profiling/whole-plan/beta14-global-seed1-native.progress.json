@@ -1,0 +1,155 @@
+{
+  "plan": "/home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/optimizer-profiling/whole-plan/plan-beta14.json",
+  "plan_sha256": "3183b321f27998c2822c9327e2b3fef78b603f88d90a9e06ae9cee88193bfd4a",
+  "units": 14,
+  "steps": 13,
+  "method": "native",
+  "relaxation": "global",
+  "placement": "full",
+  "base_seed": 1,
+  "cap": 500,
+  "final_limit": 1500,
+  "attempt_budget": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "seed": 1,
+      "status": "failed"
+    }
+  ],
+  "status": "running",
+  "provenance": {
+    "python": "3.12.13",
+    "versions": {
+      "rdkit": "2026.9.1",
+      "numpy": "2.4.2",
+      "scipy": "1.17.1",
+      "networkx": "3.6.1"
+    }
+  },
+  "last_stage": "final",
+  "last_step": null,
+  "current_atoms": 363,
+  "current_units": 14,
+  "elapsed_seconds": 15.363381934002973,
+  "completed_optimizer_calls": 13,
+  "backend_calls": [
+    {
+      "stage": "relaxation",
+      "step": 0,
+      "phase": null,
+      "atoms": 51,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.021923722990322858
+    },
+    {
+      "stage": "relaxation",
+      "step": 1,
+      "phase": null,
+      "atoms": 77,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.06313812600274105
+    },
+    {
+      "stage": "relaxation",
+      "step": 2,
+      "phase": null,
+      "atoms": 103,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.15573886400670744
+    },
+    {
+      "stage": "relaxation",
+      "step": 3,
+      "phase": null,
+      "atoms": 129,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.21973993099527434
+    },
+    {
+      "stage": "relaxation",
+      "step": 4,
+      "phase": null,
+      "atoms": 155,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.3713473370007705
+    },
+    {
+      "stage": "relaxation",
+      "step": 5,
+      "phase": null,
+      "atoms": 181,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.5328094550059177
+    },
+    {
+      "stage": "relaxation",
+      "step": 6,
+      "phase": null,
+      "atoms": 207,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.7361195020057494
+    },
+    {
+      "stage": "relaxation",
+      "step": 7,
+      "phase": null,
+      "atoms": 233,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.9778171880025184
+    },
+    {
+      "stage": "relaxation",
+      "step": 8,
+      "phase": null,
+      "atoms": 259,
+      "budget": 500,
+      "trials": [],
+      "seconds": 1.2637575280095916
+    },
+    {
+      "stage": "relaxation",
+      "step": 9,
+      "phase": null,
+      "atoms": 285,
+      "budget": 500,
+      "trials": [],
+      "seconds": 1.5911772709951038
+    },
+    {
+      "stage": "relaxation",
+      "step": 10,
+      "phase": null,
+      "atoms": 311,
+      "budget": 500,
+      "trials": [],
+      "seconds": 1.9472942739957944
+    },
+    {
+      "stage": "relaxation",
+      "step": 11,
+      "phase": null,
+      "atoms": 337,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.3190939179912675
+    },
+    {
+      "stage": "relaxation",
+      "step": 12,
+      "phase": null,
+      "atoms": 363,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.7591922729916405
+    }
+  ]
+}

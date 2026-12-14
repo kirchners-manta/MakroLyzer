@@ -1,0 +1,37 @@
+[
+  {
+    "method": "native",
+    "targeted_rescues": 0,
+    "native_controls_valid": 5,
+    "median_failed_case_measured_seconds": 8.930795962005504,
+    "median_failed_case_policy_final_seconds": 8.930795962005504
+  },
+  {
+    "method": "continue500",
+    "targeted_rescues": 0,
+    "native_controls_valid": 5,
+    "median_failed_case_measured_seconds": 3.223770187003538,
+    "median_failed_case_policy_final_seconds": 12.15953243500553
+  },
+  {
+    "method": "continue1500",
+    "targeted_rescues": 3,
+    "native_controls_valid": 5,
+    "median_failed_case_measured_seconds": 7.468773874992621,
+    "median_failed_case_policy_final_seconds": 14.990082454009098
+  },
+  {
+    "method": "polish",
+    "targeted_rescues": 0,
+    "native_controls_valid": 5,
+    "median_failed_case_measured_seconds": 11.460502732006717,
+    "median_failed_case_policy_final_seconds": 11.460502732006717
+  },
+  {
+    "method": "single3000",
+    "targeted_rescues": 5,
+    "native_controls_valid": 5,
+    "median_failed_case_measured_seconds": 9.498924767991411,
+    "median_failed_case_policy_final_seconds": 9.498924767991411
+  }
+]

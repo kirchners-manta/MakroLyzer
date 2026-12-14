@@ -70,6 +70,12 @@ max_candidates = 5
 seed = 0
 # For larger ensembles, shorter intermediate UFF passes can reduce runtime.
 # intermediate_iterations = 500
+# Experimental: relax complete nearby units during placement/growth only.
+# relaxation = "local"
+# Independently test staged trial screening and verified relaxed-product reuse.
+# placement = "staged"  # Missing mode means "full"; final UFF is unchanged.
+# Missing mode means "global". Final UFF stays unrestricted. This first version
+# has no local step recovery or runtime limits; large-strand gains are unproven.
 # The final pass keeps the full CLI UFF limit below. Final validation is unchanged;
 # conformations and retry success can differ, so increase this cap if needed.
 # UFF limit: command-line --builder-max-iterations 1500 (per minimization).

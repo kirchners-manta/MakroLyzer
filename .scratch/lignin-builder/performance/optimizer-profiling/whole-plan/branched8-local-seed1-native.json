@@ -1,0 +1,343 @@
+{
+  "plan": "/home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/optimizer-profiling/whole-plan/plan-branched8.json",
+  "plan_sha256": "e39e35b6c25142d7dc2fe8378acb7b4d76c72a13254e03a2533d7f1d3cb0b312",
+  "units": 8,
+  "steps": 7,
+  "method": "native",
+  "relaxation": "local",
+  "placement": "full",
+  "base_seed": 1,
+  "cap": 500,
+  "final_limit": 1500,
+  "attempt_budget": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "seed": 1,
+      "status": "succeeded",
+      "validation": {
+        "valid": true,
+        "reasons": [],
+        "bond_tolerance": 0.25,
+        "clash_scale": 0.6,
+        "max_relative_bond_error": 0.03116401165544147,
+        "severe_clashes": 0
+      },
+      "backend_calls": [
+        {
+          "stage": "relaxation",
+          "step": 0,
+          "phase": null,
+          "atoms": 51,
+          "budget": 500,
+          "trials": [],
+          "seconds": 0.02413937301025726
+        },
+        {
+          "stage": "relaxation",
+          "step": 1,
+          "phase": null,
+          "atoms": 81,
+          "budget": 500,
+          "trials": [],
+          "seconds": 0.08700937699177302
+        },
+        {
+          "stage": "relaxation",
+          "step": 2,
+          "phase": null,
+          "atoms": 104,
+          "budget": 500,
+          "trials": [],
+          "seconds": 0.1667751130007673
+        },
+        {
+          "stage": "relaxation",
+          "step": 3,
+          "phase": null,
+          "atoms": 126,
+          "budget": 500,
+          "trials": [],
+          "seconds": 0.24679174400807824
+        },
+        {
+          "stage": "relaxation",
+          "step": 4,
+          "phase": null,
+          "atoms": 152,
+          "budget": 500,
+          "trials": [],
+          "seconds": 0.3809096960030729
+        },
+        {
+          "stage": "relaxation",
+          "step": 5,
+          "phase": null,
+          "atoms": 182,
+          "budget": 500,
+          "trials": [],
+          "seconds": 0.6094246439897688
+        },
+        {
+          "stage": "relaxation",
+          "step": 6,
+          "phase": null,
+          "atoms": 208,
+          "budget": 500,
+          "trials": [],
+          "seconds": 0.813517087008222
+        },
+        {
+          "stage": "final",
+          "step": null,
+          "phase": null,
+          "atoms": 208,
+          "budget": 1500,
+          "trials": [],
+          "seconds": 1.1263132429885445
+        }
+      ],
+      "warnings": [
+        "UFF did not converge within 500 iterations; returning latest geometry.",
+        "UFF did not converge within 500 iterations; returning latest geometry.",
+        "UFF did not converge within 500 iterations; returning latest geometry.",
+        "UFF did not converge within 500 iterations; returning latest geometry.",
+        "UFF did not converge within 500 iterations; returning latest geometry."
+      ],
+      "optimizer_calls": [
+        {
+          "stage": "relaxation",
+          "step": 0,
+          "atom_count": 51,
+          "max_iterations": 500,
+          "scope": "local",
+          "movable_atoms": 51,
+          "fixed_atoms": 0,
+          "converged": true,
+          "status": 0,
+          "initial_energy": 303.92884899779745,
+          "final_energy": 57.912783400385834,
+          "minimizations": [
+            {
+              "status": 0,
+              "initial_energy": 303.92884899779745,
+              "final_energy": 57.912783400385834
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.0002245539944851771,
+            "minimize_seconds": 0.022474800003692508
+          },
+          "elapsed_seconds": 0.024167581999790855
+        },
+        {
+          "stage": "relaxation",
+          "step": 1,
+          "atom_count": 81,
+          "max_iterations": 500,
+          "scope": "local",
+          "movable_atoms": 81,
+          "fixed_atoms": 0,
+          "converged": true,
+          "status": 0,
+          "initial_energy": 338.4439599974655,
+          "final_energy": 86.3545547183139,
+          "minimizations": [
+            {
+              "status": 0,
+              "initial_energy": 338.4439599974655,
+              "final_energy": 86.3545547183139
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.0002600189909571782,
+            "minimize_seconds": 0.08526624800288118
+          },
+          "elapsed_seconds": 0.08703109099587891
+        },
+        {
+          "stage": "relaxation",
+          "step": 2,
+          "atom_count": 104,
+          "max_iterations": 500,
+          "scope": "local",
+          "movable_atoms": 104,
+          "fixed_atoms": 0,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 265.3195394169217,
+          "final_energy": 112.33277036350854,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 265.3195394169217,
+              "final_energy": 112.33277036350854
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.00035911600571125746,
+            "minimize_seconds": 0.16466684700571932
+          },
+          "elapsed_seconds": 0.1667961320054019
+        },
+        {
+          "stage": "relaxation",
+          "step": 3,
+          "atom_count": 126,
+          "max_iterations": 500,
+          "scope": "local",
+          "movable_atoms": 126,
+          "fixed_atoms": 0,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 405.5807068924465,
+          "final_energy": 136.40401492291292,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 405.5807068924465,
+              "final_energy": 136.40401492291292
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.0004680999991251156,
+            "minimize_seconds": 0.24372652400052175
+          },
+          "elapsed_seconds": 0.2468135480012279
+        },
+        {
+          "stage": "relaxation",
+          "step": 4,
+          "atom_count": 152,
+          "max_iterations": 500,
+          "scope": "local",
+          "movable_atoms": 132,
+          "fixed_atoms": 20,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 424.4107390813245,
+          "final_energy": 164.06986399544087,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 424.4107390813245,
+              "final_energy": 164.06986399544087
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.000675250994390808,
+            "minimize_seconds": 0.37758870799734723
+          },
+          "elapsed_seconds": 0.3809338800056139
+        },
+        {
+          "stage": "relaxation",
+          "step": 5,
+          "atom_count": 182,
+          "max_iterations": 500,
+          "scope": "local",
+          "movable_atoms": 131,
+          "fixed_atoms": 51,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 558.5065789478832,
+          "final_energy": 197.58931813359268,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 558.5065789478832,
+              "final_energy": 197.58931813359268
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.0010933180019492283,
+            "minimize_seconds": 0.6051653419999639
+          },
+          "elapsed_seconds": 0.609449219002272
+        },
+        {
+          "stage": "relaxation",
+          "step": 6,
+          "atom_count": 208,
+          "max_iterations": 500,
+          "scope": "local",
+          "movable_atoms": 157,
+          "fixed_atoms": 51,
+          "converged": false,
+          "status": 1,
+          "initial_energy": 563.6652752257104,
+          "final_energy": 219.67427116268144,
+          "minimizations": [
+            {
+              "status": 1,
+              "initial_energy": 563.6652752257104,
+              "final_energy": 219.67427116268144
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.0012984389904886484,
+            "minimize_seconds": 0.8083859100006521
+          },
+          "elapsed_seconds": 0.8135445170046296
+        },
+        {
+          "stage": "final",
+          "step": null,
+          "atom_count": 208,
+          "max_iterations": 1500,
+          "converged": true,
+          "status": 0,
+          "initial_energy": 219.97512863649183,
+          "final_energy": 204.16530516644727,
+          "minimizations": [
+            {
+              "status": 0,
+              "initial_energy": 219.97512863649183,
+              "final_energy": 204.16530516644727
+            }
+          ],
+          "timings": {
+            "force_field_seconds": 0.001149117000750266,
+            "minimize_seconds": 1.1213770999893313
+          },
+          "elapsed_seconds": 1.1263369260123
+        }
+      ],
+      "seconds": 3.557271891986602
+    }
+  ],
+  "status": "complete",
+  "provenance": {
+    "python": "3.12.13",
+    "versions": {
+      "rdkit": "2026.9.1",
+      "numpy": "2.4.2",
+      "scipy": "1.17.1",
+      "networkx": "3.6.1"
+    }
+  },
+  "elapsed_seconds": 3.607811212001252,
+  "input_unchanged": true,
+  "final_energy": 204.16530516644727,
+  "final_optimization": {
+    "converged": true,
+    "status": 0,
+    "initial_energy": 219.97512863649183,
+    "final_energy": 204.16530516644727,
+    "max_iterations": 1500,
+    "minimizations": [
+      {
+        "status": 0,
+        "initial_energy": 219.97512863649183,
+        "final_energy": 204.16530516644727
+      }
+    ],
+    "timings": {
+      "force_field_seconds": 0.001149117000750266,
+      "minimize_seconds": 1.1213770999893313
+    }
+  },
+  "final_radius_of_gyration_angstrom": 7.170296245447974,
+  "final_topology_verified": true,
+  "process_seconds": 4.327540672995383
+}

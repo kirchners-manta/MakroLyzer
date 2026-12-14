@@ -1,0 +1,14 @@
+{
+  "jobs": [
+    "beta14-global-seed0-guarded.json",
+    "beta14-global-seed0-native.json",
+    "beta14-local-seed0-guarded.json",
+    "beta14-local-seed0-native.json",
+    "mixed16-global-seed1-guarded.json",
+    "mixed16-global-seed1-native.json",
+    "mixed16-global-seed2-guarded.json",
+    "mixed16-global-seed2-native.json",
+    "mixed16-local-seed2-guarded.json",
+    "mixed16-local-seed2-native.json"
+  ]
+}

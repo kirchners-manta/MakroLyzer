@@ -1,0 +1,31 @@
+{
+  "case": "mixed16-global-seed1-native",
+  "method": "single3000",
+  "seconds": 6.5991469619912095,
+  "validation": {
+    "valid": true,
+    "reasons": [],
+    "bond_tolerance": 0.25,
+    "clash_scale": 0.6,
+    "max_relative_bond_error": 0.03975618813916115,
+    "severe_clashes": 0
+  },
+  "optimization": {
+    "converged": true,
+    "status": 0,
+    "initial_energy": 455.1816746779396,
+    "final_energy": 447.41981538443844,
+    "max_iterations": 3000,
+    "minimizations": [
+      {
+        "status": 0,
+        "initial_energy": 455.1816746779396,
+        "final_energy": 447.41981538443844
+      }
+    ],
+    "timings": {
+      "force_field_seconds": 0.005888226995011792,
+      "minimize_seconds": 6.579402692004805
+    }
+  }
+}

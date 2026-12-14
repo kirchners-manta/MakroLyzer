@@ -1,0 +1,84 @@
+{
+  "case": "mixed16-local-seed2-native",
+  "method": "polish",
+  "seconds": 7.941337640004349,
+  "details": {
+    "trials": [
+      {
+        "policy": "plain",
+        "seconds": 2.647755933998269,
+        "solver": "lbfgsb",
+        "status": 1,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 1500,
+        "evaluations": 1549,
+        "diagnostic_evaluations": 1550,
+        "energy": 417.2227861943281,
+        "grad_inf": 0.05298429071852828,
+        "options": {
+          "maxiter": 1500,
+          "maxcor": 10,
+          "gtol": 0.0001,
+          "ftol": 1e-12,
+          "maxls": 40,
+          "maxfun": 20000
+        },
+        "accepted_iterates": [],
+        "preparation": null,
+        "preparation_seconds": 0.0,
+        "warm_start_validation": {
+          "valid": true,
+          "reasons": [],
+          "bond_tolerance": 0.25,
+          "clash_scale": 0.6,
+          "max_relative_bond_error": 0.030434853069319923,
+          "severe_clashes": 0
+        },
+        "rejected_by_residual_guard": false
+      }
+    ],
+    "preparation_seconds": 2.6543384510005126,
+    "native_seconds": 5.283372505000443,
+    "fallback_to_unpolished_input": false,
+    "validation": {
+      "valid": true,
+      "reasons": [],
+      "bond_tolerance": 0.25,
+      "clash_scale": 0.6,
+      "max_relative_bond_error": 0.030417664474700068,
+      "severe_clashes": 0
+    }
+  },
+  "validation": {
+    "valid": true,
+    "reasons": [],
+    "bond_tolerance": 0.25,
+    "clash_scale": 0.6,
+    "max_relative_bond_error": 0.030417664474700068,
+    "severe_clashes": 0
+  },
+  "optimization": {
+    "converged": true,
+    "status": 0,
+    "initial_energy": 417.7360098539202,
+    "final_energy": 417.2109247181981,
+    "max_iterations": 1500,
+    "minimizations": [
+      {
+        "status": 0,
+        "initial_energy": 417.7360098539202,
+        "final_energy": 417.2109247181981
+      }
+    ],
+    "timings": {
+      "force_field_seconds": 0.004381624996312894,
+      "minimize_seconds": 5.266254846006632
+    }
+  },
+  "energy": 417.21092405692474,
+  "grad_inf": 0.0032405370848001963,
+  "grad_rms": 0.0007160373124578652,
+  "rg_angstrom": 9.844612896092588,
+  "pre_sha256": "f6a7d53fc024dc70e0d4e51e55ac9d40a783639fa1d1d94f87ceddc0f4d1e3cf",
+  "post_sha256": "e210ca7a7e4742f518328f4dff5168fedd86e0422ee9fcf08aab22dcce3653e0"
+}

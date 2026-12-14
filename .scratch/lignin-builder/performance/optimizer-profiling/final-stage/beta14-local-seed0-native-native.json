@@ -1,0 +1,47 @@
+{
+  "case": "beta14-local-seed0-native",
+  "method": "native",
+  "seconds": 6.032596409000689,
+  "details": {
+    "validation": {
+      "valid": true,
+      "reasons": [],
+      "bond_tolerance": 0.25,
+      "clash_scale": 0.6,
+      "max_relative_bond_error": 0.03198635371727376,
+      "severe_clashes": 0
+    }
+  },
+  "validation": {
+    "valid": true,
+    "reasons": [],
+    "bond_tolerance": 0.25,
+    "clash_scale": 0.6,
+    "max_relative_bond_error": 0.03198635371727376,
+    "severe_clashes": 0
+  },
+  "optimization": {
+    "converged": true,
+    "status": 0,
+    "initial_energy": 354.2559378994408,
+    "final_energy": 346.34355685805986,
+    "max_iterations": 1500,
+    "minimizations": [
+      {
+        "status": 0,
+        "initial_energy": 354.2559378994408,
+        "final_energy": 346.34355685805986
+      }
+    ],
+    "timings": {
+      "force_field_seconds": 0.005876832001376897,
+      "minimize_seconds": 6.011023705999833
+    }
+  },
+  "energy": 346.34355665110445,
+  "grad_inf": 0.0020634975543743182,
+  "grad_rms": 0.0004184254332713408,
+  "rg_angstrom": 8.309071470363541,
+  "pre_sha256": "83e9f27d371dd6110ede3c9540caeff9f089ff8374d18c4e350b00440d421a59",
+  "post_sha256": "bbf043550cf6da9860fa1e363a658f1cd6405cfc410e0b55b5f4474a61ac8727"
+}

@@ -1,0 +1,9236 @@
+{
+  "mode": "lignin-plan",
+  "schema_version": 1,
+  "strand_id": 0,
+  "seed": {
+    "monomer_id": 0,
+    "monomer_type": "G"
+  },
+  "steps": [
+    {
+      "id": 0,
+      "linker": "resinol-beta-beta",
+      "target_id": 0,
+      "incoming": [
+        [
+          1,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_beta_gamma",
+          0
+        ],
+        [
+          "incoming_beta_gamma",
+          1
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 0,
+      "new_head": 1,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 1,
+      "linker": "beta-O-4",
+      "target_id": 1,
+      "incoming": [
+        [
+          2,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          1
+        ],
+        [
+          "incoming_beta",
+          2
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 1,
+      "new_head": 2,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 2,
+      "linker": "biphenyl-ether-4-O-5",
+      "target_id": 2,
+      "incoming": [
+        [
+          3,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_aryl",
+          2
+        ],
+        [
+          "incoming_phenol",
+          3
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 2,
+      "new_head": 3,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 3,
+      "linker": "resinol-beta-beta",
+      "target_id": 3,
+      "incoming": [
+        [
+          4,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_beta_gamma",
+          3
+        ],
+        [
+          "incoming_beta_gamma",
+          4
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 3,
+      "new_head": 4,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 4,
+      "linker": "beta-O-4",
+      "target_id": 4,
+      "incoming": [
+        [
+          5,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          4
+        ],
+        [
+          "incoming_beta",
+          5
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 4,
+      "new_head": 5,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 5,
+      "linker": "beta-O-4",
+      "target_id": 5,
+      "incoming": [
+        [
+          6,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          5
+        ],
+        [
+          "incoming_beta",
+          6
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 5,
+      "new_head": 6,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 6,
+      "linker": "dibenzodioxocin-5-5/4-O-beta",
+      "target_id": 6,
+      "incoming": [
+        [
+          7,
+          "G"
+        ],
+        [
+          8,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          6
+        ],
+        [
+          "incoming_phenol_partner",
+          7
+        ],
+        [
+          "incoming_beta_bridge",
+          8
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 6,
+      "new_head": 8,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 7,
+      "linker": "beta-O-4",
+      "target_id": 8,
+      "incoming": [
+        [
+          9,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          8
+        ],
+        [
+          "incoming_beta",
+          9
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 8,
+      "new_head": 9,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 8,
+      "linker": "beta-O-4",
+      "target_id": 9,
+      "incoming": [
+        [
+          10,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          9
+        ],
+        [
+          "incoming_beta",
+          10
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 9,
+      "new_head": 10,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 9,
+      "linker": "beta-O-4",
+      "target_id": 10,
+      "incoming": [
+        [
+          11,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          10
+        ],
+        [
+          "incoming_beta",
+          11
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 10,
+      "new_head": 11,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 10,
+      "linker": "beta-O-4",
+      "target_id": 11,
+      "incoming": [
+        [
+          12,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          11
+        ],
+        [
+          "incoming_beta",
+          12
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 11,
+      "new_head": 12,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 11,
+      "linker": "biphenyl-ether-4-O-5",
+      "target_id": 12,
+      "incoming": [
+        [
+          13,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_aryl",
+          12
+        ],
+        [
+          "incoming_phenol",
+          13
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 12,
+      "new_head": 13,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 12,
+      "linker": "resinol-beta-beta",
+      "target_id": 13,
+      "incoming": [
+        [
+          14,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_beta_gamma",
+          13
+        ],
+        [
+          "incoming_beta_gamma",
+          14
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 13,
+      "new_head": 14,
+      "consumed_motif_ids": []
+    },
+    {
+      "id": 13,
+      "linker": "beta-O-4",
+      "target_id": 14,
+      "incoming": [
+        [
+          15,
+          "G"
+        ]
+      ],
+      "participants": [
+        [
+          "chain_phenol",
+          14
+        ],
+        [
+          "incoming_beta",
+          15
+        ]
+      ],
+      "path_id": 0,
+      "start_branch": false,
+      "previous_head": 14,
+      "new_head": 15,
+      "consumed_motif_ids": []
+    }
+  ],
+  "topology": {
+    "atoms": [
+      {
+        "id": 0,
+        "data": {
+          "index": 0,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 1,
+        "data": {
+          "index": 1,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 2,
+        "data": {
+          "index": 2,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 3,
+        "data": {
+          "index": 3,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 4,
+        "data": {
+          "index": 4,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 5,
+        "data": {
+          "index": 5,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 6,
+        "data": {
+          "index": 6,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 7,
+        "data": {
+          "index": 7,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 8,
+        "data": {
+          "index": 8,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 9,
+        "data": {
+          "index": 9,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 10,
+        "data": {
+          "index": 10,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 11,
+        "data": {
+          "index": 11,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 12,
+        "data": {
+          "index": 12,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 13,
+        "data": {
+          "index": 13,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 14,
+        "data": {
+          "index": 14,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 15,
+        "data": {
+          "index": 15,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 16,
+        "data": {
+          "index": 16,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 17,
+        "data": {
+          "index": 17,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 18,
+        "data": {
+          "index": 18,
+          "element": "H",
+          "atom_label": "H_O4",
+          "template_label": "H_O4",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 20,
+        "data": {
+          "index": 20,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 21,
+        "data": {
+          "index": 21,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 22,
+        "data": {
+          "index": 22,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 23,
+        "data": {
+          "index": 23,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 24,
+        "data": {
+          "index": 24,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 0,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 25,
+        "data": {
+          "index": 25,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 26,
+        "data": {
+          "index": 26,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 27,
+        "data": {
+          "index": 27,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 28,
+        "data": {
+          "index": 28,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 29,
+        "data": {
+          "index": 29,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 30,
+        "data": {
+          "index": 30,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 31,
+        "data": {
+          "index": 31,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 32,
+        "data": {
+          "index": 32,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 33,
+        "data": {
+          "index": 33,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 34,
+        "data": {
+          "index": 34,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 35,
+        "data": {
+          "index": 35,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 36,
+        "data": {
+          "index": 36,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 37,
+        "data": {
+          "index": 37,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 38,
+        "data": {
+          "index": 38,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 39,
+        "data": {
+          "index": 39,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 40,
+        "data": {
+          "index": 40,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 41,
+        "data": {
+          "index": 41,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 42,
+        "data": {
+          "index": 42,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 45,
+        "data": {
+          "index": 45,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 46,
+        "data": {
+          "index": 46,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 47,
+        "data": {
+          "index": 47,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 48,
+        "data": {
+          "index": 48,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 49,
+        "data": {
+          "index": 49,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 1,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 50,
+        "data": {
+          "index": 50,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 51,
+        "data": {
+          "index": 51,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 52,
+        "data": {
+          "index": 52,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 53,
+        "data": {
+          "index": 53,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 54,
+        "data": {
+          "index": 54,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 55,
+        "data": {
+          "index": 55,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 56,
+        "data": {
+          "index": 56,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 57,
+        "data": {
+          "index": 57,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 58,
+        "data": {
+          "index": 58,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 59,
+        "data": {
+          "index": 59,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 60,
+        "data": {
+          "index": 60,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 61,
+        "data": {
+          "index": 61,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 62,
+        "data": {
+          "index": 62,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 64,
+        "data": {
+          "index": 64,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 65,
+        "data": {
+          "index": 65,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 66,
+        "data": {
+          "index": 66,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 67,
+        "data": {
+          "index": 67,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 68,
+        "data": {
+          "index": 68,
+          "element": "H",
+          "atom_label": "H_O4",
+          "template_label": "H_O4",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 69,
+        "data": {
+          "index": 69,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 70,
+        "data": {
+          "index": 70,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 71,
+        "data": {
+          "index": 71,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 72,
+        "data": {
+          "index": 72,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 73,
+        "data": {
+          "index": 73,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 74,
+        "data": {
+          "index": 74,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 75,
+        "data": {
+          "index": 75,
+          "element": "O",
+          "atom_label": "O_a",
+          "template_label": "O_a",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 76,
+        "data": {
+          "index": 76,
+          "element": "H",
+          "atom_label": "H_Oa",
+          "template_label": "H_Oa",
+          "monomer_id": 2,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 77,
+        "data": {
+          "index": 77,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 78,
+        "data": {
+          "index": 78,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 79,
+        "data": {
+          "index": 79,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 80,
+        "data": {
+          "index": 80,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 81,
+        "data": {
+          "index": 81,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 82,
+        "data": {
+          "index": 82,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 83,
+        "data": {
+          "index": 83,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 84,
+        "data": {
+          "index": 84,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 85,
+        "data": {
+          "index": 85,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 86,
+        "data": {
+          "index": 86,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 87,
+        "data": {
+          "index": 87,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 88,
+        "data": {
+          "index": 88,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 89,
+        "data": {
+          "index": 89,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 90,
+        "data": {
+          "index": 90,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 91,
+        "data": {
+          "index": 91,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 92,
+        "data": {
+          "index": 92,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 93,
+        "data": {
+          "index": 93,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 94,
+        "data": {
+          "index": 94,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 97,
+        "data": {
+          "index": 97,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 98,
+        "data": {
+          "index": 98,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 99,
+        "data": {
+          "index": 99,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 100,
+        "data": {
+          "index": 100,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 101,
+        "data": {
+          "index": 101,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 3,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 102,
+        "data": {
+          "index": 102,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 103,
+        "data": {
+          "index": 103,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 104,
+        "data": {
+          "index": 104,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 105,
+        "data": {
+          "index": 105,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 106,
+        "data": {
+          "index": 106,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 107,
+        "data": {
+          "index": 107,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 108,
+        "data": {
+          "index": 108,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 109,
+        "data": {
+          "index": 109,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 110,
+        "data": {
+          "index": 110,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 111,
+        "data": {
+          "index": 111,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 112,
+        "data": {
+          "index": 112,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 113,
+        "data": {
+          "index": 113,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 114,
+        "data": {
+          "index": 114,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 115,
+        "data": {
+          "index": 115,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 116,
+        "data": {
+          "index": 116,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 117,
+        "data": {
+          "index": 117,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 118,
+        "data": {
+          "index": 118,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 119,
+        "data": {
+          "index": 119,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 122,
+        "data": {
+          "index": 122,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 123,
+        "data": {
+          "index": 123,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 124,
+        "data": {
+          "index": 124,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 125,
+        "data": {
+          "index": 125,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 126,
+        "data": {
+          "index": 126,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 4,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 127,
+        "data": {
+          "index": 127,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 128,
+        "data": {
+          "index": 128,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 129,
+        "data": {
+          "index": 129,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 130,
+        "data": {
+          "index": 130,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 131,
+        "data": {
+          "index": 131,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 132,
+        "data": {
+          "index": 132,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 133,
+        "data": {
+          "index": 133,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 134,
+        "data": {
+          "index": 134,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 135,
+        "data": {
+          "index": 135,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 136,
+        "data": {
+          "index": 136,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 137,
+        "data": {
+          "index": 137,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 138,
+        "data": {
+          "index": 138,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 139,
+        "data": {
+          "index": 139,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 140,
+        "data": {
+          "index": 140,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 141,
+        "data": {
+          "index": 141,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 142,
+        "data": {
+          "index": 142,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 143,
+        "data": {
+          "index": 143,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 144,
+        "data": {
+          "index": 144,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 146,
+        "data": {
+          "index": 146,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 147,
+        "data": {
+          "index": 147,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 148,
+        "data": {
+          "index": 148,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 149,
+        "data": {
+          "index": 149,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 150,
+        "data": {
+          "index": 150,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 151,
+        "data": {
+          "index": 151,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 152,
+        "data": {
+          "index": 152,
+          "element": "O",
+          "atom_label": "O_a",
+          "template_label": "O_a",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 153,
+        "data": {
+          "index": 153,
+          "element": "H",
+          "atom_label": "H_Oa",
+          "template_label": "H_Oa",
+          "monomer_id": 5,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 154,
+        "data": {
+          "index": 154,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 155,
+        "data": {
+          "index": 155,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 156,
+        "data": {
+          "index": 156,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 157,
+        "data": {
+          "index": 157,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 158,
+        "data": {
+          "index": 158,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 159,
+        "data": {
+          "index": 159,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 160,
+        "data": {
+          "index": 160,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 161,
+        "data": {
+          "index": 161,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 162,
+        "data": {
+          "index": 162,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 163,
+        "data": {
+          "index": 163,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 164,
+        "data": {
+          "index": 164,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 165,
+        "data": {
+          "index": 165,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 166,
+        "data": {
+          "index": 166,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 168,
+        "data": {
+          "index": 168,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 169,
+        "data": {
+          "index": 169,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 170,
+        "data": {
+          "index": 170,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 171,
+        "data": {
+          "index": 171,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 173,
+        "data": {
+          "index": 173,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 174,
+        "data": {
+          "index": 174,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 175,
+        "data": {
+          "index": 175,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 176,
+        "data": {
+          "index": 176,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 177,
+        "data": {
+          "index": 177,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 178,
+        "data": {
+          "index": 178,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 179,
+        "data": {
+          "index": 179,
+          "element": "O",
+          "atom_label": "O_a",
+          "template_label": "O_a",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 180,
+        "data": {
+          "index": 180,
+          "element": "H",
+          "atom_label": "H_Oa",
+          "template_label": "H_Oa",
+          "monomer_id": 6,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 181,
+        "data": {
+          "index": 181,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 182,
+        "data": {
+          "index": 182,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 183,
+        "data": {
+          "index": 183,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 184,
+        "data": {
+          "index": 184,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 185,
+        "data": {
+          "index": 185,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 186,
+        "data": {
+          "index": 186,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 187,
+        "data": {
+          "index": 187,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 188,
+        "data": {
+          "index": 188,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 189,
+        "data": {
+          "index": 189,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 190,
+        "data": {
+          "index": 190,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 191,
+        "data": {
+          "index": 191,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 192,
+        "data": {
+          "index": 192,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 193,
+        "data": {
+          "index": 193,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 195,
+        "data": {
+          "index": 195,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 196,
+        "data": {
+          "index": 196,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 197,
+        "data": {
+          "index": 197,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 198,
+        "data": {
+          "index": 198,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 200,
+        "data": {
+          "index": 200,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 201,
+        "data": {
+          "index": 201,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 202,
+        "data": {
+          "index": 202,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 203,
+        "data": {
+          "index": 203,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 204,
+        "data": {
+          "index": 204,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 205,
+        "data": {
+          "index": 205,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 7,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 206,
+        "data": {
+          "index": 206,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 207,
+        "data": {
+          "index": 207,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 208,
+        "data": {
+          "index": 208,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 209,
+        "data": {
+          "index": 209,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 210,
+        "data": {
+          "index": 210,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 211,
+        "data": {
+          "index": 211,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 212,
+        "data": {
+          "index": 212,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 213,
+        "data": {
+          "index": 213,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 214,
+        "data": {
+          "index": 214,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 215,
+        "data": {
+          "index": 215,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 216,
+        "data": {
+          "index": 216,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 217,
+        "data": {
+          "index": 217,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 218,
+        "data": {
+          "index": 218,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 219,
+        "data": {
+          "index": 219,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 220,
+        "data": {
+          "index": 220,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 221,
+        "data": {
+          "index": 221,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 222,
+        "data": {
+          "index": 222,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 223,
+        "data": {
+          "index": 223,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 225,
+        "data": {
+          "index": 225,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 226,
+        "data": {
+          "index": 226,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 227,
+        "data": {
+          "index": 227,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 228,
+        "data": {
+          "index": 228,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 229,
+        "data": {
+          "index": 229,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 230,
+        "data": {
+          "index": 230,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 8,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 231,
+        "data": {
+          "index": 231,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 232,
+        "data": {
+          "index": 232,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 233,
+        "data": {
+          "index": 233,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 234,
+        "data": {
+          "index": 234,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 235,
+        "data": {
+          "index": 235,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 236,
+        "data": {
+          "index": 236,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 237,
+        "data": {
+          "index": 237,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 238,
+        "data": {
+          "index": 238,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 239,
+        "data": {
+          "index": 239,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 240,
+        "data": {
+          "index": 240,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 241,
+        "data": {
+          "index": 241,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 242,
+        "data": {
+          "index": 242,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 243,
+        "data": {
+          "index": 243,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 244,
+        "data": {
+          "index": 244,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 245,
+        "data": {
+          "index": 245,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 246,
+        "data": {
+          "index": 246,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 247,
+        "data": {
+          "index": 247,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 248,
+        "data": {
+          "index": 248,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 250,
+        "data": {
+          "index": 250,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 251,
+        "data": {
+          "index": 251,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 252,
+        "data": {
+          "index": 252,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 253,
+        "data": {
+          "index": 253,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 254,
+        "data": {
+          "index": 254,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 255,
+        "data": {
+          "index": 255,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 256,
+        "data": {
+          "index": 256,
+          "element": "O",
+          "atom_label": "O_a",
+          "template_label": "O_a",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 257,
+        "data": {
+          "index": 257,
+          "element": "H",
+          "atom_label": "H_Oa",
+          "template_label": "H_Oa",
+          "monomer_id": 9,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 258,
+        "data": {
+          "index": 258,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 259,
+        "data": {
+          "index": 259,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 260,
+        "data": {
+          "index": 260,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 261,
+        "data": {
+          "index": 261,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 262,
+        "data": {
+          "index": 262,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 263,
+        "data": {
+          "index": 263,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 264,
+        "data": {
+          "index": 264,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 265,
+        "data": {
+          "index": 265,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 266,
+        "data": {
+          "index": 266,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 267,
+        "data": {
+          "index": 267,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 268,
+        "data": {
+          "index": 268,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 269,
+        "data": {
+          "index": 269,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 270,
+        "data": {
+          "index": 270,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 271,
+        "data": {
+          "index": 271,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 272,
+        "data": {
+          "index": 272,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 273,
+        "data": {
+          "index": 273,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 274,
+        "data": {
+          "index": 274,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 275,
+        "data": {
+          "index": 275,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 277,
+        "data": {
+          "index": 277,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 278,
+        "data": {
+          "index": 278,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 279,
+        "data": {
+          "index": 279,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 280,
+        "data": {
+          "index": 280,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 281,
+        "data": {
+          "index": 281,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 282,
+        "data": {
+          "index": 282,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 283,
+        "data": {
+          "index": 283,
+          "element": "O",
+          "atom_label": "O_a",
+          "template_label": "O_a",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 284,
+        "data": {
+          "index": 284,
+          "element": "H",
+          "atom_label": "H_Oa",
+          "template_label": "H_Oa",
+          "monomer_id": 10,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 285,
+        "data": {
+          "index": 285,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 286,
+        "data": {
+          "index": 286,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 287,
+        "data": {
+          "index": 287,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 288,
+        "data": {
+          "index": 288,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 289,
+        "data": {
+          "index": 289,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 290,
+        "data": {
+          "index": 290,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 291,
+        "data": {
+          "index": 291,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 292,
+        "data": {
+          "index": 292,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 293,
+        "data": {
+          "index": 293,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 294,
+        "data": {
+          "index": 294,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 295,
+        "data": {
+          "index": 295,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 296,
+        "data": {
+          "index": 296,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 297,
+        "data": {
+          "index": 297,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 298,
+        "data": {
+          "index": 298,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 299,
+        "data": {
+          "index": 299,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 300,
+        "data": {
+          "index": 300,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 301,
+        "data": {
+          "index": 301,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 302,
+        "data": {
+          "index": 302,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 304,
+        "data": {
+          "index": 304,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 305,
+        "data": {
+          "index": 305,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 306,
+        "data": {
+          "index": 306,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 307,
+        "data": {
+          "index": 307,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 308,
+        "data": {
+          "index": 308,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 309,
+        "data": {
+          "index": 309,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 310,
+        "data": {
+          "index": 310,
+          "element": "O",
+          "atom_label": "O_a",
+          "template_label": "O_a",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 311,
+        "data": {
+          "index": 311,
+          "element": "H",
+          "atom_label": "H_Oa",
+          "template_label": "H_Oa",
+          "monomer_id": 11,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 312,
+        "data": {
+          "index": 312,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 313,
+        "data": {
+          "index": 313,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 314,
+        "data": {
+          "index": 314,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 315,
+        "data": {
+          "index": 315,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 316,
+        "data": {
+          "index": 316,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 317,
+        "data": {
+          "index": 317,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 318,
+        "data": {
+          "index": 318,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 319,
+        "data": {
+          "index": 319,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 320,
+        "data": {
+          "index": 320,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 321,
+        "data": {
+          "index": 321,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 322,
+        "data": {
+          "index": 322,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 323,
+        "data": {
+          "index": 323,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 324,
+        "data": {
+          "index": 324,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 326,
+        "data": {
+          "index": 326,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 327,
+        "data": {
+          "index": 327,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 328,
+        "data": {
+          "index": 328,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 329,
+        "data": {
+          "index": 329,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 330,
+        "data": {
+          "index": 330,
+          "element": "H",
+          "atom_label": "H_O4",
+          "template_label": "H_O4",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 331,
+        "data": {
+          "index": 331,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 332,
+        "data": {
+          "index": 332,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 333,
+        "data": {
+          "index": 333,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 334,
+        "data": {
+          "index": 334,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 335,
+        "data": {
+          "index": 335,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 336,
+        "data": {
+          "index": 336,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 337,
+        "data": {
+          "index": 337,
+          "element": "O",
+          "atom_label": "O_a",
+          "template_label": "O_a",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 338,
+        "data": {
+          "index": 338,
+          "element": "H",
+          "atom_label": "H_Oa",
+          "template_label": "H_Oa",
+          "monomer_id": 12,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 339,
+        "data": {
+          "index": 339,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 340,
+        "data": {
+          "index": 340,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 341,
+        "data": {
+          "index": 341,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 342,
+        "data": {
+          "index": 342,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 343,
+        "data": {
+          "index": 343,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 344,
+        "data": {
+          "index": 344,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 345,
+        "data": {
+          "index": 345,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 346,
+        "data": {
+          "index": 346,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 347,
+        "data": {
+          "index": 347,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 348,
+        "data": {
+          "index": 348,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 349,
+        "data": {
+          "index": 349,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 350,
+        "data": {
+          "index": 350,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 351,
+        "data": {
+          "index": 351,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 352,
+        "data": {
+          "index": 352,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 353,
+        "data": {
+          "index": 353,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 354,
+        "data": {
+          "index": 354,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 355,
+        "data": {
+          "index": 355,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 356,
+        "data": {
+          "index": 356,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 359,
+        "data": {
+          "index": 359,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 360,
+        "data": {
+          "index": 360,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 361,
+        "data": {
+          "index": 361,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 362,
+        "data": {
+          "index": 362,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 363,
+        "data": {
+          "index": 363,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 13,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 364,
+        "data": {
+          "index": 364,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 365,
+        "data": {
+          "index": 365,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 366,
+        "data": {
+          "index": 366,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 367,
+        "data": {
+          "index": 367,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 368,
+        "data": {
+          "index": 368,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 369,
+        "data": {
+          "index": 369,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 370,
+        "data": {
+          "index": 370,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 371,
+        "data": {
+          "index": 371,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 372,
+        "data": {
+          "index": 372,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 373,
+        "data": {
+          "index": 373,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 374,
+        "data": {
+          "index": 374,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 375,
+        "data": {
+          "index": 375,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 376,
+        "data": {
+          "index": 376,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 377,
+        "data": {
+          "index": 377,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 378,
+        "data": {
+          "index": 378,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 379,
+        "data": {
+          "index": 379,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 380,
+        "data": {
+          "index": 380,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 381,
+        "data": {
+          "index": 381,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 384,
+        "data": {
+          "index": 384,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 385,
+        "data": {
+          "index": 385,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 386,
+        "data": {
+          "index": 386,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 387,
+        "data": {
+          "index": 387,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 388,
+        "data": {
+          "index": 388,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 14,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 389,
+        "data": {
+          "index": 389,
+          "element": "C",
+          "atom_label": "C_4",
+          "template_label": "C_4",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 390,
+        "data": {
+          "index": 390,
+          "element": "C",
+          "atom_label": "C_3",
+          "template_label": "C_3",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 391,
+        "data": {
+          "index": 391,
+          "element": "C",
+          "atom_label": "C_2",
+          "template_label": "C_2",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 392,
+        "data": {
+          "index": 392,
+          "element": "C",
+          "atom_label": "C_1",
+          "template_label": "C_1",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 393,
+        "data": {
+          "index": 393,
+          "element": "C",
+          "atom_label": "C_6",
+          "template_label": "C_6",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 394,
+        "data": {
+          "index": 394,
+          "element": "C",
+          "atom_label": "C_5",
+          "template_label": "C_5",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 3
+        }
+      },
+      {
+        "id": 395,
+        "data": {
+          "index": 395,
+          "element": "C",
+          "atom_label": "C_a",
+          "template_label": "C_a",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 396,
+        "data": {
+          "index": 396,
+          "element": "C",
+          "atom_label": "C_b",
+          "template_label": "C_b",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 397,
+        "data": {
+          "index": 397,
+          "element": "C",
+          "atom_label": "C_g",
+          "template_label": "C_g",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 398,
+        "data": {
+          "index": 398,
+          "element": "O",
+          "atom_label": "O_4",
+          "template_label": "O_4",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 399,
+        "data": {
+          "index": 399,
+          "element": "O",
+          "atom_label": "O_g",
+          "template_label": "O_g",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 400,
+        "data": {
+          "index": 400,
+          "element": "H",
+          "atom_label": "H_2",
+          "template_label": "H_2",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 401,
+        "data": {
+          "index": 401,
+          "element": "H",
+          "atom_label": "H_6",
+          "template_label": "H_6",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 402,
+        "data": {
+          "index": 402,
+          "element": "H",
+          "atom_label": "H_5",
+          "template_label": "H_5",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 403,
+        "data": {
+          "index": 403,
+          "element": "H",
+          "atom_label": "H_a",
+          "template_label": "H_a",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 404,
+        "data": {
+          "index": 404,
+          "element": "H",
+          "atom_label": "H_b",
+          "template_label": "H_b",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 405,
+        "data": {
+          "index": 405,
+          "element": "H",
+          "atom_label": "H_g_1",
+          "template_label": "H_g",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 406,
+        "data": {
+          "index": 406,
+          "element": "H",
+          "atom_label": "H_g_2",
+          "template_label": "H_g",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 407,
+        "data": {
+          "index": 407,
+          "element": "H",
+          "atom_label": "H_O4",
+          "template_label": "H_O4",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 408,
+        "data": {
+          "index": 408,
+          "element": "H",
+          "atom_label": "H_Og",
+          "template_label": "H_Og",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 409,
+        "data": {
+          "index": 409,
+          "element": "O",
+          "atom_label": "O_3",
+          "template_label": "O_3",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 410,
+        "data": {
+          "index": 410,
+          "element": "C",
+          "atom_label": "C_O3",
+          "template_label": "C_O3",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 4
+        }
+      },
+      {
+        "id": 411,
+        "data": {
+          "index": 411,
+          "element": "H",
+          "atom_label": "H_CO3_1",
+          "template_label": "H_CO3",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 412,
+        "data": {
+          "index": 412,
+          "element": "H",
+          "atom_label": "H_CO3_2",
+          "template_label": "H_CO3",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 413,
+        "data": {
+          "index": 413,
+          "element": "H",
+          "atom_label": "H_CO3_3",
+          "template_label": "H_CO3",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      },
+      {
+        "id": 414,
+        "data": {
+          "index": 414,
+          "element": "O",
+          "atom_label": "O_a",
+          "template_label": "O_a",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 2
+        }
+      },
+      {
+        "id": 415,
+        "data": {
+          "index": 415,
+          "element": "H",
+          "atom_label": "H_Oa",
+          "template_label": "H_Oa",
+          "monomer_id": 15,
+          "monomer_type": "G",
+          "degree": 1
+        }
+      }
+    ],
+    "bonds": [
+      {
+        "atoms": [
+          0,
+          1
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          0,
+          5
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          0,
+          9
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          1,
+          2
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          1,
+          20
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          2,
+          3
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          2,
+          11
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          3,
+          4
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          3,
+          6
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          4,
+          5
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          4,
+          12
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          5,
+          13
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          6,
+          7
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          6,
+          14
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          6,
+          35
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          7,
+          8
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          7,
+          15
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          7,
+          32
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          8,
+          10
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          8,
+          16
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          8,
+          17
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          9,
+          18
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          10,
+          31
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          20,
+          21
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          21,
+          22
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          21,
+          23
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          21,
+          24
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          25,
+          26
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          25,
+          30
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          25,
+          34
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          26,
+          27
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          26,
+          45
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          27,
+          28
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          27,
+          36
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          28,
+          29
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          28,
+          31
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          29,
+          30
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          29,
+          37
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          30,
+          38
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          31,
+          32
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          31,
+          39
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          32,
+          33
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          32,
+          40
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          33,
+          35
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          33,
+          41
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          33,
+          42
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          34,
+          57
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "beta-O-4"
+        }
+      },
+      {
+        "atoms": [
+          45,
+          46
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          46,
+          47
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          46,
+          48
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          46,
+          49
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          50,
+          51
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          50,
+          55
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          50,
+          59
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          51,
+          52
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          51,
+          70
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          52,
+          53
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          52,
+          61
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          53,
+          54
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          53,
+          56
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          54,
+          55
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          54,
+          62
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          55,
+          86
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "biphenyl-ether-5-O-4"
+        }
+      },
+      {
+        "atoms": [
+          56,
+          57
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          56,
+          64
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          56,
+          75
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          57,
+          58
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          57,
+          65
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          58,
+          60
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          58,
+          66
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          58,
+          67
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          59,
+          68
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          60,
+          69
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          70,
+          71
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          71,
+          72
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          71,
+          73
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          71,
+          74
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          75,
+          76
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          77,
+          78
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          77,
+          82
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          77,
+          86
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          78,
+          79
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          78,
+          97
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          79,
+          80
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          79,
+          88
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          80,
+          81
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          80,
+          83
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          81,
+          82
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          81,
+          89
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          82,
+          90
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          83,
+          84
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          83,
+          91
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          83,
+          112
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          84,
+          85
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          84,
+          92
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          84,
+          109
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          85,
+          87
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          85,
+          93
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          85,
+          94
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          87,
+          108
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          97,
+          98
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          98,
+          99
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          98,
+          100
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          98,
+          101
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          102,
+          103
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          102,
+          107
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          102,
+          111
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          103,
+          104
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          103,
+          122
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          104,
+          105
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          104,
+          113
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          105,
+          106
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          105,
+          108
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          106,
+          107
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          106,
+          114
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          107,
+          115
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          108,
+          109
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          108,
+          116
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          109,
+          110
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          109,
+          117
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          110,
+          112
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          110,
+          118
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          110,
+          119
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          111,
+          134
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "beta-O-4"
+        }
+      },
+      {
+        "atoms": [
+          122,
+          123
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          123,
+          124
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          123,
+          125
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          123,
+          126
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          127,
+          128
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          127,
+          132
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          127,
+          136
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          128,
+          129
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          128,
+          147
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          129,
+          130
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          129,
+          138
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          130,
+          131
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          130,
+          133
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          131,
+          132
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          131,
+          139
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          132,
+          140
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          133,
+          134
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          133,
+          141
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          133,
+          152
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          134,
+          135
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          134,
+          142
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          135,
+          137
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          135,
+          143
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          135,
+          144
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          136,
+          161
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "beta-O-4"
+        }
+      },
+      {
+        "atoms": [
+          137,
+          146
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          147,
+          148
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          148,
+          149
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          148,
+          150
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          148,
+          151
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          152,
+          153
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          154,
+          155
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          154,
+          159
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          154,
+          163
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          155,
+          156
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          155,
+          174
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          156,
+          157
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          156,
+          165
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          157,
+          158
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          157,
+          160
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          158,
+          159
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          158,
+          166
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          159,
+          186
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "dibenzodioxocin-5-5/4-O-beta"
+        }
+      },
+      {
+        "atoms": [
+          160,
+          161
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          160,
+          168
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          160,
+          179
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          161,
+          162
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          161,
+          169
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          162,
+          164
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          162,
+          170
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          162,
+          171
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          163,
+          212
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "dibenzodioxocin-5-5/4-O-beta"
+        }
+      },
+      {
+        "atoms": [
+          164,
+          173
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          174,
+          175
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          175,
+          176
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          175,
+          177
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          175,
+          178
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          179,
+          180
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          181,
+          182
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          181,
+          186
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          181,
+          190
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          182,
+          183
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          182,
+          201
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          183,
+          184
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          183,
+          192
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          184,
+          185
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          184,
+          187
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          185,
+          186
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          185,
+          193
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          187,
+          188
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          187,
+          195
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          188,
+          189
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          188,
+          196
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          189,
+          191
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          189,
+          197
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          189,
+          198
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          190,
+          213
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "dibenzodioxocin-5-5/4-O-beta"
+        }
+      },
+      {
+        "atoms": [
+          191,
+          200
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          201,
+          202
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          202,
+          203
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          202,
+          204
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          202,
+          205
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          206,
+          207
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          206,
+          211
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          206,
+          215
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          207,
+          208
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          207,
+          226
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          208,
+          209
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          208,
+          217
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          209,
+          210
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          209,
+          212
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          210,
+          211
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          210,
+          218
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          211,
+          219
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          212,
+          213
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          212,
+          220
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          213,
+          214
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          213,
+          221
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          214,
+          216
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          214,
+          222
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          214,
+          223
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          215,
+          238
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "beta-O-4"
+        }
+      },
+      {
+        "atoms": [
+          216,
+          225
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          226,
+          227
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          227,
+          228
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          227,
+          229
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          227,
+          230
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          231,
+          232
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          231,
+          236
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          231,
+          240
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          232,
+          233
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          232,
+          251
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          233,
+          234
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          233,
+          242
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          234,
+          235
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          234,
+          237
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          235,
+          236
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          235,
+          243
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          236,
+          244
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          237,
+          238
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          237,
+          245
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          237,
+          256
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          238,
+          239
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          238,
+          246
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          239,
+          241
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          239,
+          247
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          239,
+          248
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          240,
+          265
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "beta-O-4"
+        }
+      },
+      {
+        "atoms": [
+          241,
+          250
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          251,
+          252
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          252,
+          253
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          252,
+          254
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          252,
+          255
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          256,
+          257
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          258,
+          259
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          258,
+          263
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          258,
+          267
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          259,
+          260
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          259,
+          278
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          260,
+          261
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          260,
+          269
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          261,
+          262
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          261,
+          264
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          262,
+          263
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          262,
+          270
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          263,
+          271
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          264,
+          265
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          264,
+          272
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          264,
+          283
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          265,
+          266
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          265,
+          273
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          266,
+          268
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          266,
+          274
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          266,
+          275
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          267,
+          292
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "beta-O-4"
+        }
+      },
+      {
+        "atoms": [
+          268,
+          277
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          278,
+          279
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          279,
+          280
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          279,
+          281
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          279,
+          282
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          283,
+          284
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          285,
+          286
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          285,
+          290
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          285,
+          294
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          286,
+          287
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          286,
+          305
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          287,
+          288
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          287,
+          296
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          288,
+          289
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          288,
+          291
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          289,
+          290
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          289,
+          297
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          290,
+          298
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          291,
+          292
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          291,
+          299
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          291,
+          310
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          292,
+          293
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          292,
+          300
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          293,
+          295
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          293,
+          301
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          293,
+          302
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          294,
+          319
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "beta-O-4"
+        }
+      },
+      {
+        "atoms": [
+          295,
+          304
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          305,
+          306
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          306,
+          307
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          306,
+          308
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          306,
+          309
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          310,
+          311
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          312,
+          313
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          312,
+          317
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          312,
+          321
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          313,
+          314
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          313,
+          332
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          314,
+          315
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          314,
+          323
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          315,
+          316
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          315,
+          318
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          316,
+          317
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          316,
+          324
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          317,
+          348
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "biphenyl-ether-5-O-4"
+        }
+      },
+      {
+        "atoms": [
+          318,
+          319
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          318,
+          326
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          318,
+          337
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          319,
+          320
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          319,
+          327
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          320,
+          322
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          320,
+          328
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          320,
+          329
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          321,
+          330
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          322,
+          331
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          332,
+          333
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          333,
+          334
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          333,
+          335
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          333,
+          336
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          337,
+          338
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          339,
+          340
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          339,
+          344
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          339,
+          348
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          340,
+          341
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          340,
+          359
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          341,
+          342
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          341,
+          350
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          342,
+          343
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          342,
+          345
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          343,
+          344
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          343,
+          351
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          344,
+          352
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          345,
+          346
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          345,
+          353
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          345,
+          374
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          346,
+          347
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          346,
+          354
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          346,
+          371
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          347,
+          349
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          347,
+          355
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          347,
+          356
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          349,
+          370
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "resinol-beta-beta"
+        }
+      },
+      {
+        "atoms": [
+          359,
+          360
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          360,
+          361
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          360,
+          362
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          360,
+          363
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          364,
+          365
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          364,
+          369
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          364,
+          373
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          365,
+          366
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          365,
+          384
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          366,
+          367
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          366,
+          375
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          367,
+          368
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          367,
+          370
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          368,
+          369
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          368,
+          376
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          369,
+          377
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          370,
+          371
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          370,
+          378
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          371,
+          372
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          371,
+          379
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          372,
+          374
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          372,
+          380
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          372,
+          381
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          373,
+          396
+        ],
+        "data": {
+          "bond_order": 1,
+          "linkage": "beta-O-4"
+        }
+      },
+      {
+        "atoms": [
+          384,
+          385
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          385,
+          386
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          385,
+          387
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          385,
+          388
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          389,
+          390
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          389,
+          394
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          389,
+          398
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          390,
+          391
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          390,
+          409
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          391,
+          392
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          391,
+          400
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          392,
+          393
+        ],
+        "data": {
+          "bond_order": 2
+        }
+      },
+      {
+        "atoms": [
+          392,
+          395
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          393,
+          394
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          393,
+          401
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          394,
+          402
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          395,
+          396
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          395,
+          403
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          395,
+          414
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          396,
+          397
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          396,
+          404
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          397,
+          399
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          397,
+          405
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          397,
+          406
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          398,
+          407
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          399,
+          408
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          409,
+          410
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          410,
+          411
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          410,
+          412
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          410,
+          413
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      },
+      {
+        "atoms": [
+          414,
+          415
+        ],
+        "data": {
+          "bond_order": 1
+        }
+      }
+    ],
+    "data": {}
+  },
+  "paths": [
+    {
+      "id": 0,
+      "parent_id": null,
+      "attachment_id": null,
+      "depth": 0,
+      "monomer_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  ],
+  "motifs": [
+    {
+      "id": 0,
+      "name": "resinol-beta-beta",
+      "participants": [
+        [
+          "chain_beta_gamma",
+          0
+        ],
+        [
+          "incoming_beta_gamma",
+          1
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          6,
+          35
+        ],
+        [
+          7,
+          32
+        ],
+        [
+          10,
+          31
+        ]
+      ]
+    },
+    {
+      "id": 1,
+      "name": "beta-O-4",
+      "participants": [
+        [
+          "chain_phenol",
+          1
+        ],
+        [
+          "incoming_beta",
+          2
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          34,
+          57
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "name": "biphenyl-ether-5-O-4",
+      "participants": [
+        [
+          "chain_aryl",
+          2
+        ],
+        [
+          "incoming_phenol",
+          3
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          55,
+          86
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "name": "resinol-beta-beta",
+      "participants": [
+        [
+          "chain_beta_gamma",
+          3
+        ],
+        [
+          "incoming_beta_gamma",
+          4
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          83,
+          112
+        ],
+        [
+          84,
+          109
+        ],
+        [
+          87,
+          108
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "name": "beta-O-4",
+      "participants": [
+        [
+          "chain_phenol",
+          4
+        ],
+        [
+          "incoming_beta",
+          5
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          111,
+          134
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "name": "beta-O-4",
+      "participants": [
+        [
+          "chain_phenol",
+          5
+        ],
+        [
+          "incoming_beta",
+          6
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          136,
+          161
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "name": "dibenzodioxocin-5-5/4-O-beta",
+      "participants": [
+        [
+          "chain_phenol",
+          6
+        ],
+        [
+          "incoming_phenol_partner",
+          7
+        ],
+        [
+          "incoming_beta_bridge",
+          8
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          159,
+          186
+        ],
+        [
+          163,
+          212
+        ],
+        [
+          190,
+          213
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "name": "beta-O-4",
+      "participants": [
+        [
+          "chain_phenol",
+          8
+        ],
+        [
+          "incoming_beta",
+          9
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          215,
+          238
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "name": "beta-O-4",
+      "participants": [
+        [
+          "chain_phenol",
+          9
+        ],
+        [
+          "incoming_beta",
+          10
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          240,
+          265
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "name": "beta-O-4",
+      "participants": [
+        [
+          "chain_phenol",
+          10
+        ],
+        [
+          "incoming_beta",
+          11
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          267,
+          292
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "name": "beta-O-4",
+      "participants": [
+        [
+          "chain_phenol",
+          11
+        ],
+        [
+          "incoming_beta",
+          12
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          294,
+          319
+        ]
+      ]
+    },
+    {
+      "id": 11,
+      "name": "biphenyl-ether-5-O-4",
+      "participants": [
+        [
+          "chain_aryl",
+          12
+        ],
+        [
+          "incoming_phenol",
+          13
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          317,
+          348
+        ]
+      ]
+    },
+    {
+      "id": 12,
+      "name": "resinol-beta-beta",
+      "participants": [
+        [
+          "chain_beta_gamma",
+          13
+        ],
+        [
+          "incoming_beta_gamma",
+          14
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          345,
+          374
+        ],
+        [
+          346,
+          371
+        ],
+        [
+          349,
+          370
+        ]
+      ]
+    },
+    {
+      "id": 13,
+      "name": "beta-O-4",
+      "participants": [
+        [
+          "chain_phenol",
+          14
+        ],
+        [
+          "incoming_beta",
+          15
+        ]
+      ],
+      "interunit_bonds": [
+        [
+          373,
+          396
+        ]
+      ]
+    }
+  ],
+  "heads": {
+    "main": 15,
+    "branches": []
+  },
+  "allocation": {
+    "next_monomer_id": 16,
+    "next_atom_id": 416
+  }
+}

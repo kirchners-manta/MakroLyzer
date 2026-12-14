@@ -1,0 +1,48 @@
+{
+  "case": "mixed16-global-seed2-native",
+  "method": "continue500",
+  "seconds": 0.06213967299845535,
+  "details": {
+    "budget": 500,
+    "seconds": 0.056272707995958626,
+    "initial_energy": 466.82371467785913,
+    "final_energy": 466.82371463417627,
+    "rebuilt_field_energy_difference": 0.0,
+    "validation": {
+      "valid": true,
+      "reasons": [],
+      "bond_tolerance": 0.25,
+      "clash_scale": 0.6,
+      "max_relative_bond_error": 0.03864074334165968,
+      "severe_clashes": 0
+    }
+  },
+  "validation": {
+    "valid": true,
+    "reasons": [],
+    "bond_tolerance": 0.25,
+    "clash_scale": 0.6,
+    "max_relative_bond_error": 0.03864074334165968,
+    "severe_clashes": 0
+  },
+  "optimization": {
+    "converged": true,
+    "status": 0,
+    "initial_energy": 466.82371467785913,
+    "final_energy": 466.82371463417627,
+    "max_iterations": 500,
+    "minimizations": [
+      {
+        "status": 0,
+        "initial_energy": 466.82371467785913,
+        "final_energy": 466.82371463417627
+      }
+    ]
+  },
+  "energy": 466.8237019844931,
+  "grad_inf": 0.0025354871272339563,
+  "grad_rms": 0.00029227495482444447,
+  "rg_angstrom": 10.381321027297938,
+  "pre_sha256": "2fdcdc00e3dbaf78ffa07c5ca555f055887e8c1c40a032605bd874335fabd5a7",
+  "post_sha256": "687e2382eca2a9edcf7784c8f59c6b41a8b4e06fe3bea466691ad4b546fdc7a3"
+}

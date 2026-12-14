@@ -288,6 +288,19 @@ def format_report(data, images, folder):
               'Geometry reports the outcome of 3D construction and validation. '
               'The seed controls the randomized theoretical search for reproducibility.', '']
     geometry_settings = data['geometry']['settings']
+    if geometry_settings.get('placement', 'full') == 'staged':
+        lines += ['Placement trials use **experimental staged UFF evaluation** (policy 1): '
+                  '100-iteration screens, refinement of the best two products, '
+                  'and expansion when the shortlist remains unsuitable. The matching '
+                  'relaxed product warm-starts growth after topology verification. '
+                  'Final unrestricted convergence and acceptance are unchanged; '
+                  'candidate choices and conformations may differ.', '']
+    if geometry_settings.get('relaxation', 'global') == 'local':
+        lines += ['Intermediate UFF uses **experimental local relaxation** (policy 1): '
+                  'complete nearby units can move while distant atoms stay fixed. '
+                  'All atoms retain their force-field interactions. The final pass is '
+                  'unrestricted and must pass the usual acceptance checks. '
+                  'Local step recovery and runtime limits are not yet implemented.', '']
     intermediate = geometry_settings.get('intermediate_iterations')
     if intermediate is not None:
         # Report the effective cap, including a lower CLI-wide UFF limit.

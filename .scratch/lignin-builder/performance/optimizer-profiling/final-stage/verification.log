@@ -1,0 +1,38 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, platformdirs-4.14.10, cov-7.1.0
+collected 142 items
+
+../.scratch/lignin-builder/performance/optimizer-profiling/final-stage/test_final_methods.py . [  0%]
+.....                                                                    [  4%]
+../.scratch/lignin-builder/performance/optimizer-profiling/whole-plan/test_replay_backend.py . [  4%]
+....                                                                     [  7%]
+../.scratch/lignin-builder/performance/optimizer-profiling/guarded/test_guarded_probe.py . [  8%]
+....                                                                     [ 11%]
+test/test_LigninRelaxation.py ...................................        [ 35%]
+test/test_LigninPlacement.py ........................                    [ 52%]
+test/test_LigninPlan.py ................................................ [ 86%]
+...................                                                      [100%]
+
+=============================== warnings summary ===============================
+.scratch/lignin-builder/performance/optimizer-profiling/whole-plan/test_replay_backend.py::test_failed_native_final_gets_one_original_growth_fallback
+  /home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/optimizer-profiling/whole-plan/test_replay_backend.py:49: RuntimeWarning: UFF did not converge within 500 iterations; returning latest geometry.
+    result = native(graph, max_iterations, **kwargs)
+
+.scratch/lignin-builder/performance/optimizer-profiling/guarded/test_guarded_probe.py::test_plain_solver_reproduces_the_original_failure
+  /home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/optimizer-profiling/guarded/experiment.py:155: RuntimeWarning: UFF did not converge within 1500 iterations; returning latest geometry.
+    final = helpers._optimize_structure(intermediate, 1500, noise_seed=1000,
+
+polymer_analysis/test/test_LigninPlacement.py: 11 warnings
+  /home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/polymer_analysis/src/MakroLyzer/builder_modules/globalHelpers.py:229: RuntimeWarning: UFF did not converge within 100 iterations; returning latest geometry.
+    result = _optimize_structure(graph, max_iterations, noise_seed=noise_seed, **options)
+
+polymer_analysis/test/test_LigninPlacement.py::test_failed_shortlist_expands_to_other_real_products
+  /home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/polymer_analysis/test/test_LigninPlacement.py:78: RuntimeWarning: UFF did not converge within 100 iterations; returning latest geometry.
+    return original(graph, max_iterations, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 142 passed, 14 warnings in 98.28s (0:01:38) ==================

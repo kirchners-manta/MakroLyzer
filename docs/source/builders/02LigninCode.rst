@@ -230,3 +230,44 @@ UFF-Optimierung. Die Graphstruktur selbst stammt aus ``MakroLyzer/graphs.py``.
 Weitere Builder erhalten ein eigenes Paket neben ``lignin/`` und eine Fabrik
 in ``builder_registry.py``. Sie nutzen dieselbe Basisklasse; CLI-Argumente und
 mitgelieferte Datendateien werden bei Bedarf ergänzt.
+
+Lokale Zwischenoptimierung (experimentell)
+---------------------------------------------
+
+``lignin/relaxation.py`` wählt für jeden tatsächlichen Versuch die beweglichen
+Atome aus: neue Einheiten, Anknüpfungsstelle, chemisch geänderte Teilnehmer,
+eine Nachbarschale und räumliche Kontakte innerhalb von 6 Angstrom.
+Vollständige Einheiten und betroffene Ringe bleiben zusammen. Der Builder gibt
+explizite Teilnehmer-IDs vor; die höchste ID ist kein Ersatz dafür.
+``globalHelpers.optimization_region()`` umfasst auch UFF-Aufrufe innerhalb der
+Platzierung. Die übrigen Atome bleiben einschließlich Koordinatenrauschen und
+Bindungsdehnungs-Wiederholung unverändert, behalten aber ihre Wechselwirkungen.
+
+``geometry.relaxation="local"`` aktiviert diesen Modus für automatische Eingaben
+und Ensemble-Archive. Ohne Angabe bleibt der globale Modus erhalten. Neue Archive
+speichern Modus und Richtlinienversion 1. Explizite Pläne können in Python mit
+``LigninBuilder(plan, relaxation="local").run()`` getestet werden.
+Die finale Optimierung ist uneingeschränkt; lokale Konvergenz allein genügt
+nicht für die abschließende Akzeptanz. Traces enthalten bewegliche/feste Atomzahlen;
+optionales ``optimization_trace(timings=True)`` ergänzt Profilierungszeiten.
+Lokale Wiederholungen einzelner Wachstumsschritte und Laufzeitgrenzen sind noch
+nicht implementiert. Verbesserungen für große Moleküle sind noch nicht belegt.
+
+Gestufte Platzierungsoptimierung
+--------------------------------
+
+``lignin/placement.py`` bewertet vollständige Versuchsprodukte von Resinol,
+Spirodienon und Dibenzodioxocin in beiden Richtungen. Der Standard ``full``
+behält Reihenfolge, Energieselektion und zwei Resinol-Durchläufe bei.
+``geometry.placement="staged"`` (Version 1) prüft zunächst mit höchstens 100
+Iterationen, verfeinert zwei Kandidaten anhand Bindungs-/Kontaktqualität und
+Energie und erweitert die Auswahl bei Bedarf. Der zweite Resinol-Durchlauf ist
+bedingt. Zwischen- und globale Iterationsgrenzen gelten weiterhin pro Minimierung.
+
+Die Konnektoren liefern ihre ursprünglichen Platzierungskoordinaten zurück.
+Erst nach der vollständigen Topologieänderung prüft ``use_relaxed_placement()``
+die Atomzuordnung und übernimmt die passenden entspannten Koordinaten auf eine
+Kopie. Traces markieren ``screen``, ``refine`` und ``retry``. Finale uneingeschränkte
+UFF-Konvergenz und Akzeptanz bleiben erforderlich. Zwischenprüfungen mit
+``require_final=False`` zertifizieren keine finale Geometrie. Alte Archive und
+Eingaben behalten volle Auswertung; neue speichern Modus und Richtlinienversion.
