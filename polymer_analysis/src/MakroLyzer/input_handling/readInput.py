@@ -42,6 +42,11 @@ ASCII_ART = (
    Group of Prof. Dr. Barbara Kirchner
    Maintainer: Katrin Jonas
    
+   Contributors:
+   - Maxim Varenicja
+   - Yashna Dawer
+   - Leo von Elmpt
+
    Please cite:
    - J. Phys. Chem. B 2025, 129, 50, 12997-13008 (DOI: 10.1021/acs.jpcb.5c06175)
    
@@ -362,6 +367,14 @@ def readCommandLine() -> dict:
     )
 
     # Dynamic Analyzers Group # --------------------------------------------------------------------------------
+    analyzer_group.add_argument(
+        '--dnaAxis', nargs='?', const='dna_axis.xyz', default=None, metavar='FILE',
+        help='Write a DNA centerline XYZ trajectory (requires residue-aware topology).')
+    analyzer_group.add_argument(
+        '--dna-strands', nargs=2, default=None, metavar=('STRAND1', 'STRAND2'),
+        help='Two whole-residue MDAnalysis selections for --dnaAxis; '
+             'otherwise use two topology chains/segments.')
+
     dynamic_analyzer_group = parser.add_argument_group(
         title=format_header("Arguments for dynamic analyzers"),
         description='This module includes various analyzers to compute dynamic properties of macromolecules.'

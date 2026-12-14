@@ -1,63 +1,72 @@
 # Session summary
 
-Updated: 2026-12-11. Goal: expose lignin builder progress and investigate long runs.
+Updated: 2026-12-14.
 
-## Implemented live status (uncommitted)
+## Current task: DNA analyzer and documentation
 
-CLI lignin builds now enable flushed stderr status automatically. Python opts in
-with `LigninBuilder(..., progress=True).run()`; default library calls stay quiet.
-New `lignin/progress.py` scopes a reporter and 30-second heartbeat to each run;
-cleanup covers success and exceptions. Native code holding the GIL can delay
-heartbeats. Updates describe validation, search proposals/budgets/best fit,
-candidate/strand/size/retry, growth steps, placement/UFF stages, acceptance,
-output and final status. Shared `globalHelpers.optimization_observer()` observes
-UFF independently of retry traces, including explicit/legacy recipes.
+User asked to resume DNA work, clarify provenance/compatibility, then simplify
+the Read the Docs page, remove Python usage and add MDAnalysis references.
+Current checkout is `master`; all DNA implementation/docs changes remain
+uncommitted. Do not lose these when switching branches.
 
-After three measured growth steps, recent seconds per added unit extrapolate
-remaining growth only. Display explicitly says later steps may be slower and
-excludes final UFF/retries. This is uncalibrated, not a whole-run ETA. Samples
-reset per strand attempt. No chemistry, seeds, budgets or archive fields change.
-Legacy step generators are materialized before progress counting. Already
-running jobs cannot acquire the updates.
+The local implementation was already present when continuation began, with
+17 DNA tests. `DNAAxisAnalyzer` inherits `StructureAnalyzer`, uses graph
+residue/strand/mass metadata, and streams XYZ through the shared output handler.
+`--dnaAxis [FILE]` defaults to `dna_axis.xyz`, respects output directories and
+preserves existing files. GRO/PDB and topology-backed XTC/TRR are supported.
+Automatic strand identification uses chain IDs within segments, or two segment
+IDs without chain IDs; ambiguous inputs need two whole-residue
+`--dna-strands` selections. Global `-sel` does not restrict this analyzer.
 
-Verification: 164 focused tests passed on Python 3.12.13/RDKit 2026.09.1;
-new tests cover identical seeded results with/without status, normal search,
-topology-only/archive paths, failure/retry reporting, heartbeat and context
-cleanup. Full suite: 1454 passed in 502.37 s. Final five reporting tests also passed
-after refining normal-search effort updates.
-Installed editable `.[test,builder]` offline in `/tmp/makrolyzer-progress312`
-(using existing Makro environment dependencies). Installed CLI smoke succeeded
-with real search/UFF and run output under `/tmp/makrolyzer-progress-smoke-output`.
-Final Sphinx build succeeds with only two unreachable external inventories. Updated user guide, English code overview and module guide.
+Antiparallel residues pair in topology order (second strand reversed).
+Whole-residue COM midpoints are spatially averaged with reflected ends, window
+10 clipped for short duplexes. No temporal smoothing, alignment, or duplex PBC
+reconstruction. Inputs must represent one fully paired duplex without gaps.
 
-## Previous performance findings and unresolved work
+Provenance: [DNA_analysis commit, 7 March 2026](https://github.com/kirchners-manta/MakroLyzer/commit/0c64c47443da736a52482e9e2a1c1a538695ed51)
+contains the historical `DnaAxisAnalyzer.py` / `DNAAxisCalculator`.
+The current adaptation changes pairing, short-duplex smoothing and omits the
+historical 0.5 Å normal-vector offset; numerical equivalence is NOT established
+or intended. The March tree has no DNA documentation page or DNA text in its
+RST/Markdown. Our DNA page is a new untracked local file; Git cannot identify
+its original draft author. User associates the branch with Holloczki-Group;
+commit author metadata alone does not establish affiliation.
 
-Prior 229-unit/8-strand G-only MWL request was reported running after 3.5 hours;
-current process/stage unknown. Mn=5500/Mw=27000 g/mol, both ±5%, imply D=4.909:
-do not assume balanced 29-unit strands. A target-matching candidate may contain
-one dominant strand; actual candidate sizes remain unknown. All previous
-absolute runtime projections are withdrawn. Avoid competing heavy builds.
+Continuation added five DNA regression cases (22 total) covering segment-only
+identity, repeated chain IDs across segments, explicit duplex selection and
+standalone PDB output for one/two/three pairs. Previously verified 255 relevant
+tests passed from `polymer_analysis/` using
+`/tmp/makrolyzer-diagnostics-venv/bin/python`. Editable installation succeeded
+offline with `--no-build-isolation --no-deps`; full dependency resolution lacked
+network/pytest-benchmark.
 
-Optional `geometry.intermediate_iterations=500` was implemented in ec169fd:
-placement/growth UFF capped; seed-only/final retain full builder budget; old
-archives/defaults unchanged. One 30-unit replay improved 133.935→35.343 s,
-including fewer retries; this is case-specific. Cap100 failed. Original 78-unit
-archive succeeded, new profiling replays failed; environment effects unresolved.
-[Measurements](.scratch/lignin-builder/performance/README.txt).
-Parallelism is proposed only; seed assignment and deterministic ordering need design.
+Latest change: shortened [DNA documentation](docs/source/structureAnalysis/14dnaAxis.rst),
+removed Python usage and historical implementation discussion, retained essential
+CLI/input/output, strand selection and scientific limitations. Added MDAnalysis
+references for its reading/selection role, following [official citation guidance](https://www.mdanalysis.org/citations/):
+[Michaud-Agrawal et al., 2011](https://doi.org/10.1002/jcc.21787) and
+[Gowers et al., 2016](https://doi.org/10.25080/Majora-629e541a-00e).
+Incremental Sphinx HTML build succeeded with zero warnings (intersphinx disabled).
+`git diff --check` passed. No code changes or test rerun for this docs-only edit.
 
-## References and next task
+Added `# Module of Maxim Varenicja` to `DNAAxis.py`, matching the attribution
+style used for Yashna Dawer and Leo von Elmpt. User corrected the name order:
+Maxim is his first name, Varenicja his surname. Also added all three under
+“Contributors” in the
+`MakroLyzer -h` banner in `readInput.py`; verified through the installed CLI.
+These are attribution/help-text changes; no new tests needed.
 
-Implementation and verification complete; changes await user review. Future work: obtain
-actual large-run stage/timings before promising ETA accuracy or parallel speedup.
-[Module guide](polymer_analysis/src/MakroLyzer/builder_modules/LIGNIN_MODULES.md),
-[agreed plan](.scratch/lignin-builder/automatic-builder-plan.md),
-[glossary](GLOSSARY.md), [interview](.scratch/lignin-builder/automatic-builder-interview.md),
-[historical spec](.scratch/lignin-builder/spec.md),
-[beta-1 notes](.scratch/lignin-builder/beta-1-nomenclature.md).
-Literature: [Zinovyev 2018](https://doi.org/10.3390/molecules23092223) (MWL masses),
-[Ralph 2019](https://doi.org/10.1016/j.copbio.2019.02.019) (motifs/model),
-[Ralph Fig.5](https://research.fs.usda.gov/download/treesearch/22070.pdf#page=9)
-(dibenzodioxocin), [Rappé](https://doi.org/10.1021/ja00051a040) (UFF),
-[RDKit thread guidance](https://rdkit.org/docs/RDKit_Book.html#thread-safety-and-the-rdkit)
-(parallelism).
+Readiness check: final diff is limited to DNA implementation/tests/docs and
+this handoff; `git diff --check` passes. Local `master` matches cached
+`origin/master` at `8111fa7` (remote not refreshed). No commit/push performed.
+Ready to commit the documented approximate-centerline feature; real-DNA
+scientific validation remains pending and requires a representative preprocessed
+trajectory with known strand identity, absent from this checkout.
+
+## Paused lignin work
+
+Preserved on [checkpoint/lignin-optimization-2026-12-14](https://github.com/kirchners-manta/MakroLyzer/tree/checkpoint/lignin-optimization-2026-12-14)
+at `069da3b`. That branch's summary and
+`.scratch/lignin-builder/performance/optimizer-profiling/CHECKPOINT.md` retain
+results, references and pending larger-workload validation/integration plans.
+Benchmarks remain paused for budget.

@@ -38,6 +38,14 @@ def checkInput(args):
     if nth_step < 1:
         raise ValueError('--nthStep must be >= 1.')
 
+    # XYZ/LAMMPS readers do not provide the residue identities needed for pairing.
+    if args.get('dna_strands') is not None and args.get('dnaAxis') is None:
+        raise ValueError('--dna-strands requires --dnaAxis.')
+    if args.get('dnaAxis') is not None and not any(
+        args.get(key) for key in ('groFile', 'pdbFile', 'trrFile', 'xtcFile')
+    ):
+        raise ValueError('--dnaAxis requires GRO/PDB input or TRR/XTC with a topology.')
+
     #---XYZ---#
     # Check if the XYZ file exists
     if args['xyzFile'] is not None:

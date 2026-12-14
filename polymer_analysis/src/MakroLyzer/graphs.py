@@ -117,6 +117,13 @@ class GraphManager(nx.Graph):
             ]
         self.add_nodes_from(nodes)
 
+        # Residue-aware readers attach topology identities and masses without
+        # changing the element/coordinate contract used by existing analyzers.
+        # Keeping these on nodes also preserves them in selected graph copies.
+        for attribute in ('residue_index', 'dna_strand', 'mass'):
+            if attribute in atomData:
+                nx.set_node_attributes(self, dict(enumerate(atomData[attribute])), attribute)
+
         # Find all candidate pairs up to the global max radius
         global_max = np.sqrt(maxd2.max())
         pairs = tree.query_pairs(global_max)
