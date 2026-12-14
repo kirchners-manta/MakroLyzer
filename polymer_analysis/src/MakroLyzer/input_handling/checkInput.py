@@ -38,6 +38,14 @@ def checkInput(args):
     if nth_step < 1:
         raise ValueError('--nthStep must be >= 1.')
 
+    # A rebuild interval counts analyzed frames, so zero cannot advance it.
+    rebuild_interval = args.get('rebuildTopologyEvery')
+    if rebuild_interval is not None and (
+        isinstance(rebuild_interval, bool) or not isinstance(rebuild_interval, int)
+        or rebuild_interval < 1
+    ):
+        raise ValueError('--rebuild-topology-every must be a positive integer.')
+
     # XYZ/LAMMPS readers do not provide the residue identities needed for pairing.
     if args.get('dna_strands') is not None and args.get('dnaAxis') is None:
         raise ValueError('--dna-strands requires --dnaAxis.')

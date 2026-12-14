@@ -209,8 +209,8 @@ def test_real_trajectory_cli_pipeline_and_coexisting_analyzer(duplex, tmp_path, 
     command = ['MakroLyzer', f'-{extension}', str(trajectory), '-tpr', str(duplex),
                '--dnaAxis', 'axis.xyz', '--formula', '-o', str(out),
                '-startStep', '1', '-endStep', '3', '-nth', '2', '-sel', 'O']
-    if static:
-        command.append('--static-topology')
+    if not static:
+        command.extend(['--rebuild-topology-every', '1'])
     monkeypatch.setattr(sys, 'argv', command)
     analyze, dynamic, modify, build, args = inputHandlingMain.main(None)
     assert analyze and not any([dynamic, modify, build])

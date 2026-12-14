@@ -54,12 +54,18 @@ def main(args):
             
     # Get selections about static-topology and subgraph selection 
     #################################################################################################
-    static_topology = args.get('staticTopology', False)
+    rebuild_interval = args.get('rebuildTopologyEvery')
+    # Preserve explicit Python callers of the old per-frame policy. CLI callers
+    # now default to one graph and opt into rebuilding with an interval.
+    if rebuild_interval is None and not args.get('staticTopology', True):
+        rebuild_interval = 1
+    static_topology = rebuild_interval is None
     selection_raw = args.get('subgraphSelection')
     selection_sorted = subgraphSelection.parse_selection_list(selection_raw)
     
     base_graph = None
     selected_nodes = None
+    processed_frames = 0
     
     
     # Build analyzers from registry
@@ -99,48 +105,28 @@ def main(args):
         # update time
         time += timestep
          
-        # The base_graph contains all atoms as nodes that we read from the specific file, 
-        # not only the user selection.
-        if base_graph is None or not static_topology:
-            # We dont have a base_graph OR the user does not want a static-topology analyis
-            # The if statement is only False if base_graph is not None and static_topology is True 
-            # (skipped when: We already have a base graph and we want static_topology)
-            # -> We need to (re)build the graph
+        # Count only analyzed frames: build at processed indices 0, N, 2N, ... .
+        # Between rebuilds, keep connectivity and update every atom's position.
+        rebuild = base_graph is None or (
+            rebuild_interval is not None and processed_frames % rebuild_interval == 0
+        )
+        if rebuild:
             boxGraph = graphs.GraphManager(xyz_frame, boxSize=boxSize, vib_factor=vib_factor, preserve_coords=True)
-            
-            if static_topology:
-                # The user wants a static-topology analyis
-                # We only arive here if we didn't have a base_graph before
-                # -> We save the generated graph as base_graph
-                base_graph = boxGraph
-                
-                if selection_sorted:
-                    # The used additionally selected specific subgraphs
-                    # We only arive here if we didn't have a base_graph before and the user wants static_topology
-                    # -> We need to select the nodes in the graph
-                    selected_nodes = boxGraph.select_subgraph_nodes(selection_sorted)
-                    
+            base_graph = boxGraph
+            # Molecule membership can change when bonds are reconstructed.
+            selected_nodes = None
         else:
-            # We already have a base graph and we want static_topology
-            # -> we reuse the base_graph from the iteration before and update the coordinates
             boxGraph = base_graph
             boxGraph.update_coordinates_preserved(xyz_frame)
-            
-        # -> Now we select the graph to perform the analysis with
-        graph_for_analysis = boxGraph
-        
-        if selection_sorted:
-            # If the user selected specific subgraphs, we need to adjust the graph_for_analysis
-            
-            if selected_nodes is None or not static_topology:
-                # The nodes are not selected yet, or they are selected, but the user does not want a static topology
-                # (skipped when: The nodes are selected and the user wants static topology analysis)
-                selected_nodes = boxGraph.select_subgraph_nodes(selection_sorted)
+        processed_frames += 1
 
-            # -> We need to update the graph_for_analyis 
-            # We only analyze the selected subgraphs (They are all contained in boxGraph.subgraph(selected_nodes))
-            graph_for_analysis = graphs.GraphManager(boxGraph.subgraph(selected_nodes), boxSize=boxSize, vib_factor=vib_factor, preserve_coords=True)
-        
+        graph_for_analysis = boxGraph
+        if selection_sorted:
+            if selected_nodes is None:
+                selected_nodes = boxGraph.select_subgraph_nodes(selection_sorted)
+            graph_for_analysis = graphs.GraphManager(
+                boxGraph.subgraph(selected_nodes), boxSize=boxSize, vib_factor=vib_factor, preserve_coords=True)
+
         # Run all registered analyzers for this frame. Full-graph analyses must
         # not change the graph passed to analyzers that respect global -sel.
         for analyzer, requires_full_graph in analyzer_graph_routes:

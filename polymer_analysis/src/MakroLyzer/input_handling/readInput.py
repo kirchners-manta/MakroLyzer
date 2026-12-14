@@ -136,12 +136,14 @@ def readCommandLine() -> dict:
                         help='Vibration factor to scale covalent bond cutoff. (default: 1.15)',
                         type=float,
                         default=None)
+    # Topology is built once by default; opt into rebuilding after frame selection.
     input_group.add_argument(
-                        '--static-topology',
-                        dest='staticTopology',
-                        action='store_true',
-                        help='Build graph topology only on the first frame and only update coordinates afterwards.\n'
-                              'NOTE: This is not recommended for usage with modules that modify the structure of the macromolecule.')
+                        '--rebuild-topology-every', dest='rebuildTopologyEvery',
+                        type=int, default=None, metavar='N',
+                        help='Analysis builds topology once by default, then updates coordinates.\n'
+                             'Rebuild analysis topology every N analyzed frames (N >= 1).\n'
+                             'Count frames after start/end/stride selection; N=1 rebuilds every frame.\n'
+                             'Modification always rebuilds each processed frame.')
     input_group.add_argument(
                         '-sel', '--subgraph-selection',
                         dest='subgraphSelection',
@@ -497,6 +499,9 @@ def readCommandLine() -> dict:
                                help='Maximum UFF optimization iterations after each monomer connection (default: 1500)')
 
     args = vars(parser.parse_args())
+    if args['rebuildTopologyEvery'] is not None:
+        if args['rebuildTopologyEvery'] < 1:
+            parser.error('--rebuild-topology-every must be a positive integer')
     if args['builder_max_iterations'] <= 0:
         parser.error('--builder-max-iterations must be a positive integer')
     if args['lignin_example'] is not None and args['lignin'] is not None:

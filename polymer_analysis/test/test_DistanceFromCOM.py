@@ -69,7 +69,7 @@ def test_cli_distance_from_com(tmp_path, monkeypatch, filename):
     output_dir = tmp_path / 'results'
     argv = [
         'MakroLyzer', '-xyz', str(trajectory), '--distance-from-com', 'C', 'O',
-        '-bs', '10', '-sel', 'C', '--static-topology', '--output-dir', str(output_dir),
+        '-bs', '10', '-sel', 'C', '--output-dir', str(output_dir),
     ]
     if filename:
         argv.extend(['--distance-from-com-file', filename])
