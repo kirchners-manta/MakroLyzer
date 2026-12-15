@@ -137,6 +137,124 @@ def test_intermediate_iterations_keep_full_final_optimization_and_archive_replay
     assert_result(replayed)
 
 
+def test_guarded_real_replay_and_archive_round_trip(tmp_path):
+    """Guarded proposals still require the native final and survive archive replay."""
+    request = automatic(3, 1, motifs=('spirodienone-beta-1',))
+    request['search'].update(candidate_limit=1, keep=1)
+    request['geometry'].update(optimizer='guarded', intermediate_iterations=100)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    data = assert_result(result)
+    calls = data['geometry']['attempts'][0]['optimizations']
+    assert any(call.get('guarded_trials') for call in calls)
+    final = next(call for call in calls if call['stage'] == 'final')
+    assert final['guarded_native_budgets'][0] == 1500
+    assert final['converged'] is True
+    archive = result.save(tmp_path/'guarded.json')
+    replayed = LigninBuilder(archive).run()
+    assert replayed.status == 'complete'
+    assert replayed.data['geometry']['settings']['optimizer'] == 'guarded'
+    assert_result(replayed)
+
+
+@pytest.mark.parametrize('relaxation,placement', [('local', 'full'), ('global', 'staged')])
+def test_guarded_composes_with_existing_geometry_modes(relaxation, placement):
+    """Existing local regions and staged placement remain usable with guarded UFF."""
+    request = automatic(3, 1, motifs=('spirodienone-beta-1',))
+    request['search'].update(candidate_limit=1, keep=1)
+    request['geometry'].update(optimizer='guarded', relaxation=relaxation,
+                               placement=placement, intermediate_iterations=100)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    calls = result.data['geometry']['attempts'][0]['optimizations']
+    assert any(call.get('guarded_trials') for call in calls)
+    assert any(call['stage'] == 'final' and call['converged'] for call in calls)
+    assert_result(result)
+
+
+def test_guarded_rejected_trials_fall_back_to_native(monkeypatch):
+    """Failed speculative proposals use native UFF and retain final certification."""
+    from MakroLyzer.builder_modules.lignin import guarded
+    def reject(*args, **kwargs):
+        raise ValueError('Injected guarded solver failure')
+    monkeypatch.setattr(guarded, '_trial', reject)
+    request = automatic(2, 1)
+    request['search'].update(candidate_limit=1, keep=1)
+    request['geometry'].update(optimizer='guarded', intermediate_iterations=100)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    calls = result.data['geometry']['attempts'][0]['optimizations']
+    assert any(call.get('guarded_fallback') for call in calls)
+    assert any(call['stage'] == 'final' and call['converged'] for call in calls)
+    assert_result(result)
+
+
+def test_guarded_failed_finals_record_recovery_without_accepting_geometry(monkeypatch):
+    """Both failed native finals and recovery remain visible without an XYZ."""
+    force_nonconvergence(monkeypatch, lambda context, graph: context['stage'] == 'final')
+    request = automatic(2, 1)
+    request['search'].update(candidate_limit=1, keep=1)
+    request['geometry'].update(optimizer='guarded', intermediate_iterations=100,
+                               attempts_per_strand=1, max_candidates=1)
+    result = LigninBuilder(request).run()
+    assert result.status == 'geometry_failed'
+    assert not result.graphs
+    calls = result.data['geometry']['attempts'][0]['optimizations']
+    final = next(call for call in calls if call['stage'] == 'final')
+    assert final['guarded_native_budgets'] == [1500, 100, 1500]
+    assert final['guarded_final_recovery']
+    assert not final['guarded_first_final_validation']['valid']
+    assert not final['guarded_recovery_validation']['valid']
+    assert_result(result)
+
+
+def test_guarded_final_recovery_can_certify_a_real_product(monkeypatch):
+    """A failed first final can be rescued by the recorded native recovery."""
+    native = globalHelpers._optimize_structure
+    final_calls = []
+
+    def fail_first_final(graph, max_iterations=1500, **kwargs):
+        result = native(graph, max_iterations, **kwargs)
+        context = globalHelpers._OPTIMIZATION_CONTEXT.get()
+        if context['stage'] == 'final':
+            final_calls.append(max_iterations)
+            if len(final_calls) == 1:
+                result.graph['uff_optimization'].update(converged=False, status=1)
+        return result
+
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', fail_first_final)
+    request = automatic(2, 1)
+    request['search'].update(candidate_limit=1, keep=1)
+    request['geometry'].update(optimizer='guarded', attempts_per_strand=1, max_candidates=1)
+    result = LigninBuilder(request).run()
+    assert result.status == 'complete'
+    calls = result.data['geometry']['attempts'][0]['optimizations']
+    final = next(call for call in calls if call['stage'] == 'final')
+    assert final_calls == final['guarded_native_budgets'] == [1500, 500, 1500]
+    assert not final['guarded_first_final_validation']['valid']
+    assert final['guarded_recovery_validation']['valid']
+    assert_result(result)
+
+
+@pytest.mark.parametrize('optimizer', ['unknown', None, 1, []])
+def test_invalid_optimizer_fails_at_input_boundary(optimizer, monkeypatch):
+    """Reject unknown optimizer choices before starting a search."""
+    import MakroLyzer.builder_modules.lignin.ensemble as ensemble
+    monkeypatch.setattr(ensemble, 'search_ensembles', forbid_uff)
+    request = automatic()
+    request['geometry']['optimizer'] = optimizer
+    with pytest.raises(ValueError):
+        LigninBuilder(request).run()
+
+
+def test_archives_without_optimizer_remain_loadable(monkeypatch):
+    """Archives predating guarded optimization retain the native default."""
+    data = LigninBuilder(automatic(enabled=False)).run().to_dict()
+    data['geometry']['settings'].pop('optimizer')
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbid_uff)
+    assert LigninEnsembleResult.from_dict(data).to_dict() == data
+
+
 @pytest.mark.parametrize('budget', [0, -1, True, 1.5, '100'])
 def test_invalid_intermediate_iterations_fail_before_search(budget, monkeypatch):
     """Reject invalid iteration caps at the automatic input boundary."""

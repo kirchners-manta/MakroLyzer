@@ -70,6 +70,8 @@ max_candidates = 5
 seed = 0
 # For larger ensembles, shorter intermediate UFF passes can reduce runtime.
 # intermediate_iterations = 500
+# Experimental SciPy warm starts with native final UFF certification.
+# optimizer = "guarded"  # Default: "native". Conformations and runtimes may differ.
 # Experimental: relax complete nearby units during placement/growth only.
 # relaxation = "local"
 # Independently test staged trial screening and verified relaxed-product reuse.

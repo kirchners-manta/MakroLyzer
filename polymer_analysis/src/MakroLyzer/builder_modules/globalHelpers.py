@@ -46,7 +46,7 @@ _OPTIMIZATION_CONTEXT = ContextVar('builder_optimization_context', default=None)
 
 
 @contextmanager
-def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False):
+def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, optimizer='native'):
     """Collect every optimizer call, including calls inside placement routines.
 
     The context is local to this replay. A deterministic noise stream provides
@@ -54,11 +54,17 @@ def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False):
     Yields a record dictionary, retained even if a call raises an exception.
     intermediate_iterations optionally caps placement/growth minimizations;
     seed-only and final relaxation retain the caller's full iteration limit.
-    timings=True adds wall-clock measurements for profiling; ordinary traces
+    optimizer selects the experimental lignin guarded intermediate optimizer;
+    native remains the default. timings=True adds wall-clock measurements for profiling; ordinary traces
     remain deterministic and do not contain elapsed times.
     """
     trace = {'seed': seed, 'stage': 'seed', 'step': None, 'calls': [],
              'intermediate_iterations': intermediate_iterations, 'timings': timings}
+    if optimizer not in ('native', 'guarded'):
+        raise ValueError("optimizer must be 'native' or 'guarded'.")
+    if optimizer == 'guarded':
+        from MakroLyzer.builder_modules.lignin.guarded import GuardedOptimizer
+        trace['backend'] = GuardedOptimizer(_optimize_structure)
     token = _OPTIMIZATION_CONTEXT.set(trace)
     try:
         yield trace
@@ -226,7 +232,12 @@ def optimize_structure(graph, max_iterations=1500, *, movable_nodes=None):
         options = {} if movable_nodes is None else {'movable_nodes': movable_nodes}
         if started is not None:
             options['collect_timings'] = True
-        result = _optimize_structure(graph, max_iterations, noise_seed=noise_seed, **options)
+        backend = trace.get('backend') if trace is not None else None
+        if backend is None:
+            result = _optimize_structure(graph, max_iterations, noise_seed=noise_seed, **options)
+        else:
+            result = backend(graph, max_iterations, stage=trace['stage'],
+                             diagnostics=record, noise_seed=noise_seed, **options)
     except (ValueError, RuntimeError) as error:
         if record is not None:
             record.update(error=str(error), status='failed')

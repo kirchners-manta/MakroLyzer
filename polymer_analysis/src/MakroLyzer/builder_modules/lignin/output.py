@@ -288,6 +288,19 @@ def format_report(data, images, folder):
               'Geometry reports the outcome of 3D construction and validation. '
               'The seed controls the randomized theoretical search for reproducibility.', '']
     geometry_settings = data['geometry']['settings']
+    if geometry_settings.get('optimizer', 'native') == 'guarded':
+        # Count work across failed as well as successful strand attempts.
+        calls = [call for attempt in data['geometry']['attempts']
+                 for call in attempt.get('optimizations', [])]
+        trials = sum(len(call.get('guarded_trials', [])) for call in calls)
+        fallbacks = sum(bool(call.get('guarded_fallback')) for call in calls)
+        recoveries = sum(bool(call.get('guarded_final_recovery')) for call in calls)
+        lines += ['Intermediate UFF uses the **experimental guarded optimizer**. '
+                  'Native UFF certifies final geometry; speculative trials and '
+                  'native fallbacks are recorded in the archive. Conformations '
+                  'and runtime may differ from native optimization.', '',
+                  f'Guarded work: **{trials}** trials, **{fallbacks}** native '
+                  f'intermediate fallbacks, **{recoveries}** final recoveries.', '']
     if geometry_settings.get('placement', 'full') == 'staged':
         lines += ['Placement trials use **experimental staged UFF evaluation** (policy 1): '
                   '100-iteration screens, refinement of the best two products, '

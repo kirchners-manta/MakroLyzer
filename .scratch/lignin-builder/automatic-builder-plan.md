@@ -146,6 +146,78 @@ tests pass across the combined/targeted checks. No production solver setting
 or default changes. Larger20/40-unit validation with equal final ceilings is
 the next gate; this is not a measured140-unit speedup or accuracy guarantee.
 
+Budget-saving validation setup (2026-12-14): the
+[manual serial runner](performance/optimizer-profiling/large-validation/README.md)
+prepares reachable synthetic 20/40-unit plans without geometry and separates
+pilot/expanded timing stages. Native and guarded first-final ceilings are both
+3000; completed/interrupted effort and source provenance are preserved. User
+launches timing separately. No new large-strand measurements or production
+backend/default changes are implied by this setup.
+
+Large-strand checkpoint (2026-12-15): all 24 jobs in the 20-unit matrix
+ultimately succeeded, with guarded taking 38.18% less total process time across
+the measured jobs; conformations differed. The initial beta40 pair timed out
+at 360 seconds with a 3000 final ceiling. A fresh equal-6000 beta40/global/seed0
+whole-build pair succeeded on both first attempts, 417.244s native vs 211.745s
+guarded, with 13.151 Å aligned RMSD. This is one 40-unit pair, not evidence of
+equivalent sampling or general speedup. See the [whole-build review](performance/optimizer-profiling/capture40/results/whole6000-beta40-seed0-review.md).
+The next predeclared batch adds beta40 seed1 and mixed40 seed0, each paired,
+under the same 6000 first-final ceiling and complete effort accounting. Review
+success, timeouts, retries and conformations before deciding whether more
+validation or experimental integration is warranted. Production settings remain
+unchanged; user runs expensive jobs locally.
+
+Additional 40-unit pairs (2026-12-15): beta seed1 and mixed seed0 both
+completed on first attempts for both methods. Guarded was 49.41% and 49.94%
+faster by total process time in those pairs; across all three equal-6000 pairs,
+native total was 1397.128s vs guarded 704.411s. Aligned RMSD across pairs was
+13.151–13.821 Å and Rg varied substantially; geometry acceptance does not prove
+equivalent sampling. Only two beta seeds, one mixed seed and global mobility
+have been measured. [Review](performance/optimizer-profiling/capture40/results/whole6000-next-pairs-review.md).
+Review whether to broaden mixed-seed/local coverage before experimental opt-in
+integration; do not change production defaults on this limited evidence.
+
+Mixed-seed/local coverage (2026-12-15): mixed40/global/seed1 guarded succeeded
+in 282.091s while native timed out at 600.424s with no accepted result; no
+paired-success speedup can be computed. Beta40/local/seed0 native succeeded in
+425.424s; guarded needed a failed first attempt and recovery before a second
+attempt succeeded in 572.423s, 34.55% slower. Across four complete 40-unit pairs,
+guarded total time was 29.94% lower, excluding the censored mixed pair. Different
+conformations remain unresolved. [Detailed review](performance/optimizer-profiling/capture40/results/whole6000-coverage-pairs-review.md).
+Investigate the local failure and recovery cost before deciding on experimental
+integration; keep native production defaults.
+
+Local final-budget diagnosis (2026-12-15): on a replayed beta40/local guarded
+first-attempt input, the 6000-iteration native final reproduced the original
+nonconvergence and a single 12000-ceiling native final converged under unchanged
+UFF/tolerances/geometry acceptance. The accepted structure differed substantially
+from both prior accepted local structures. The 12000 result is a single diagnostic,
+not evidence of a general whole-build improvement or sampling equivalence.
+[Review](performance/optimizer-profiling/capture40/results/local-final-diagnosis-review.md).
+Consider a small equal-12000 whole-build comparison with complete effort and
+timeout accounting before evaluating any policy; native production defaults stay.
+
+Equal-12000 whole-build diagnostics (2026-12-15): two targeted 40-unit pairs
+completed on first attempts. Mixed/global/seed1 native/guarded were 601.028s /
+276.615s; beta/local/seed0 were 428.222s / 280.435s. The guarded local 6000
+failure/retry was avoided in this single repeated case. Mixed native had timed
+out previously, but both deadline and iteration ceiling changed, so the cause
+is not isolated. Accepted matched RMSDs were 19.088 and 20.875 Å, respectively;
+sampling equivalence is not established. [Review](performance/optimizer-profiling/capture40/results/whole12000-diagnostic-pairs-review.md).
+These are selected difficult cases, not a basis for a general performance claim
+or a default change. Decide whether to proceed with opt-in experimental integration
+and further validation; production defaults remain native.
+
+Experimental integration (2026-12-15): `geometry.optimizer = "guarded"` selects
+guarded intermediate UFF for automatic lignin requests and saved-ensemble replay.
+Native remains the default. The existing builder iteration setting supplies the
+first unrestricted native final limit; no automatic increase is applied. Speculative
+trials, native fallbacks and bounded final recovery are recorded in attempt
+traces, and final native convergence/geometry validation remain mandatory. User
+documentation describes conformational and runtime differences; the measured
+large-strand cases do not establish sampling equivalence. Continue wider validation
+with user-launched expensive benchmarks before considering any default change.
+
 2026-12-02: step 1 implemented. `lignin/connections/operations.py` provides
 `LINKAGE_OPERATIONS` (canonical motif, directional roles, incoming-unit count
 and connector) and `apply_linkage(..., place=False)`. All 13 directional

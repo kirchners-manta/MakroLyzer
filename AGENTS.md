@@ -17,6 +17,10 @@
 
 ## Development
 
+- The user runs expensive benchmark calculations. Prepare and validate the
+  commands and inputs, explain expected runtime and output, and let the user
+  launch them; do not start expensive benchmark runs yourself. Small smoke tests
+  and ordinary development checks may still be run as appropriate.
 - Install from `polymer_analysis/`, following the README:
   `python -m pip install -e ".[test]"`.
   Include the `builder` extra when working on builders requiring RDKit.

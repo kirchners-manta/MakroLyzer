@@ -24,7 +24,7 @@ from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 GEOMETRY_DEFAULTS = {'enabled': True, 'attempts_per_strand': 3, 'max_candidates': 5, 'seed': 0,
                      'intermediate_iterations': None, 'relaxation': 'global',
                      'local_policy_version': None, 'placement': 'full',
-                     'placement_policy_version': None}
+                     'placement_policy_version': None, 'optimizer': 'native'}
 
 
 def _same_json(left, right):
@@ -56,6 +56,8 @@ def _geometry_settings(data):
     _integer(result['seed'], 'geometry seed')
     if result['intermediate_iterations'] is not None:
         _integer(result['intermediate_iterations'], 'intermediate_iterations', 1)
+    if result['optimizer'] not in ('native', 'guarded'):
+        raise ValueError("Geometry optimizer must be 'native' or 'guarded'.")
     if result['relaxation'] not in ('global', 'local'):
         raise ValueError("Geometry relaxation must be 'global' or 'local'.")
     if result['relaxation'] == 'local':
@@ -212,7 +214,8 @@ def _realize_ensemble(builder, data):
                           'warnings': [], 'optimizations': []}
                 data['geometry']['attempts'].append(record)
                 trace_context = globalHelpers.optimization_trace(
-                    seed, intermediate_iterations=settings.get('intermediate_iterations'))
+                    seed, intermediate_iterations=settings.get('intermediate_iterations'),
+                    optimizer=settings.get('optimizer', 'native'))
                 with trace_context as trace, warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always', RuntimeWarning)
                     try:
@@ -360,7 +363,7 @@ class LigninEnsembleResult:
         # unrestricted global replay with the original per-step iteration budget.
         required_settings = tuple(key for key in setting_fields
                                   if key not in ('intermediate_iterations', 'relaxation', 'local_policy_version',
-                                                  'placement', 'placement_policy_version'))
+                                                  'placement', 'placement_policy_version', 'optimizer'))
         _fields(geometry['settings'], setting_fields, 'Saved geometry settings', required_settings)
         settings = dict(geometry['settings'])
         _integer(settings.pop('max_iterations', None), 'max_iterations', 1)

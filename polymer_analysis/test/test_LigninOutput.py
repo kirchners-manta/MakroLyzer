@@ -150,6 +150,25 @@ def test_cli_toml_intermediate_iterations_are_reported_and_saved(tmp_path, monke
     assert 'intermediate **100**, final **1500**' in (folder/'report.md').read_text()
 
 
+def test_cli_toml_guarded_optimizer_is_reported_and_saved(tmp_path, monkeypatch):
+    """The public TOML/CLI workflow exposes the experimental optimizer."""
+    path = tmp_path/'guarded.toml'
+    path.write_text(TOML_INPUT + 'optimizer = "guarded"\nintermediate_iterations = 100\n')
+    folder = tmp_path/'guarded'
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '-buildLignin', str(path),
+                                    '--lignin-output-dir', str(folder),
+                                    '--builder-max-iterations', '2000'])
+    main()
+    result = LigninEnsembleResult.load(folder/'construction-histories'/'ensemble.json')
+    assert result.status == 'complete'
+    assert result.data['geometry']['settings']['optimizer'] == 'guarded'
+    calls = result.data['geometry']['attempts'][0]['optimizations']
+    assert next(call for call in calls if call['stage'] == 'final')['guarded_native_budgets'][0] == 2000
+    report = (folder/'report.md').read_text()
+    assert 'experimental guarded optimizer' in report
+    assert 'Guarded work:' in report
+
+
 def test_cli_example_copy_never_overwrites_a_user_file(tmp_path, monkeypatch):
     path = tmp_path/'mine.toml'
     path.write_text('# my existing settings')

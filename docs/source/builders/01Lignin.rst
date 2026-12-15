@@ -180,6 +180,28 @@ the original full budget at every step. This changes the optimization path and
 can change conformations or retry success; increase the intermediate cap if needed.
 The setting is saved in the ensemble archive and reused during replay.
 
+Experimental guarded optimization
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Automatic TOML or JSON requests can opt into guarded intermediate UFF:
+
+.. code-block:: toml
+
+   [geometry]
+   optimizer = "guarded"
+   intermediate_iterations = 500
+
+The default is ``"native"``. Guarded optimization uses SciPy warm starts with
+the same UFF interactions; rejected proposals fall back to native UFF. The first
+final pass is unrestricted native UFF and must pass the existing convergence and
+geometry checks. Failed finals can trigger a bounded native recovery before the
+normal strand retry. Trial and fallback diagnostics are saved in the ensemble
+archive. ``--builder-max-iterations`` sets the first final ceiling; for example,
+``--builder-max-iterations 12000`` was used in selected 40-unit experiments.
+It is a ceiling per minimization, not a guarantee of success or runtime. Guarded
+is experimental: conformations, retries and runtimes may differ from native,
+and the available tests do not establish equivalent conformational sampling.
+
 Output
 ------
 

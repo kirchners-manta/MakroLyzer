@@ -48,3 +48,22 @@ Next: bounded serial 20/40-unit validation, equal first-final ceiling of 3000
 for native and guarded controls, and comparison of all costs, acceptance, energies
 and conformations. Then expose a documented experimental package option if the
 larger tests support it. Production defaults stay unchanged during validation.
+
+A [user-launched runner](large-validation/README.md) is now prepared for that
+next gate, with a small 20-unit pilot, explicit later stages, fixed source/plan
+provenance, process deadlines, resume accounting and compact summaries. Setup
+and small regression checks are separate from timing. The user subsequently
+completed all24 20-unit jobs across seeds0/1/2:12/12 accepted for each method,
+equal3000 first-final ceilings. Native868.986s versus guarded537.178s (38.18%
+less total process time); guarded faster in11/12 pairs. Beta/local seed0 remains
+48.5% slower after failed final/recovery and a complete retry. Conformations
+differ; this is not uniform performance or accuracy/sampling equivalence.
+See the [full20-unit review](large-validation/twenty-complete-review.md).
+The first beta40/global seed0 pair subsequently timed out after 360 seconds per
+worker. Both reached final optimization, but neither produced an accepted
+structure. Guarded failed its first 3000-iteration final and 500-growth/1500-final
+recovery; its second attempt reached final optimization before the deadline.
+Native was in its first final call. No 40-unit speedup or shape comparison is
+available. Next inspect saved traces and determine whether pre-final states can
+be recovered or require a bounded reproducible capture; investigate final
+convergence before launching the remaining 22 jobs. Preserve all timeout work.
