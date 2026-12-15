@@ -6,6 +6,7 @@ import numpy as np
 import networkx as nx
 from MakroLyzer import dictionaries
 from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.lignin.placement import select_placement
 from MakroLyzer.builder_modules.lignin.helpers import (
     _coordinates,
     _find_attachment_atom,
@@ -81,7 +82,8 @@ def place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monome
     - Straighten each Ca--Cb--Cg tail along its ring's projected C1->C3 axis.
     - Separate chain_Cb and monomer_Cb by one single-C--C bond length,
       perpendicular to C1->C3 within the ring plane.
-    - Compare eight orientations by relaxed UFF energy, using two passes per trial.
+    - Compare eight complete products by full two-pass UFF or staged screening/refinement.
+    - In staged mode, extend the shortlist if its refined products remain strained/clashing.
     - Retain the winning initial coordinates.
     """
     # Select the two monomers and use the existing ring normal as reference.
@@ -155,7 +157,6 @@ def place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monome
         for moving in nx.single_source_shortest_path_length(joined, fixed, cutoff=3)
         if moving in scoring_monomer
     }
-    best_score, best_positions = float('inf'), None
     trials = []
     # Parallel axes may point in either direction. Test both, both normal
     # signs, and both sides of the beta atom to avoid overlapping the rings.
@@ -184,25 +185,17 @@ def place_resinol_beta_beta(chain, monomer, chain_Ca, chain_Cb, chain_Og, monome
                 score = clash_score(scoring_chain, candidate, excluded_pairs=excluded_pairs)
                 trials.append((score, positions.copy(), candidate))
 
-    # Additional selection after the protocol: compare all eight complete
-    # product geometries, because a clash score omits bonded strain.
-    # Evaluate both normal signs even when one has a slightly worse clash score.
-    # A short ether closure can otherwise trap UFF in a distorted local minimum.
+    # Build complete products before ranking: bonded ring strain is absent
+    # from the clash score. Full mode retains the original two-pass comparison;
+    # staged mode shares the bounded screen/refine policy with other connectors.
+    products = []
     for _, positions, candidate in sorted(trials, key=lambda trial: trial[0]):
         product = nx.compose(scoring_chain, candidate)
         for left, right in ((chain_Cb, monomer_Cb), (chain_Og, monomer_Ca),
                             (chain_Ca, monomer_Og)):
             product.add_edge(left, right, bond_order=1)
-        relaxed = globalHelpers.optimize_structure(product, max_iterations=max_iterations)
-        # A second relaxation can escape a stalled first pass. Compare the
-        # lower energy of the two passes for this candidate.
-        retried = globalHelpers.optimize_structure(relaxed, max_iterations=max_iterations)
-        score = min(relaxed.graph['uff_optimization']['final_energy'],
-                    retried.graph['uff_optimization']['final_energy'])
-        if score < best_score:
-            # Commit the initial placement, preserving the requested straight
-            # side chains. The builder performs its normal optimization later.
-            best_score, best_positions = score, positions
+        products.append((product, positions))
+    best_positions = select_placement(products, max_iterations, second_pass=True)
     # Write back the winning initial placement, not the relaxed trial geometry.
     for node, position in zip(nodes, best_positions):
         monomer.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))

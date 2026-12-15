@@ -44,6 +44,9 @@ builder_modules/
         search.py, sampling.py           # bounded ensemble generation
         ensemble.py, geometry.py         # 3D orchestration and acceptance
         progress.py                      # live terminal stages / elapsed time
+        relaxation.py                    # experimental local UFF region selection
+        placement.py                     # full/staged trial evaluation and warm starts
+        guarded.py                       # experimental guarded intermediate UFF
         input.py, output.py              # user inputs and run bundles
         helpers.py, monomers.py          # lignin atom utilities and H/G/S loader
         connections/                     # chemical operations and placement
@@ -191,6 +194,81 @@ remaining growth only. Later steps may be slower; final UFF and retries are
 excluded. It is not a calibrated whole-run ETA. Heartbeats may be delayed while
 native calls hold Python's GIL. Reporting is transient and adds no archive fields.
 
+### [lignin/relaxation.py](lignin/relaxation.py) — experimental local intermediate UFF
+
+`LocalRegion(prefix, target_id, incoming_ids)` selects movable graph-node IDs for
+one addition and each actual internal connector trial. Policy version 1 includes
+all incoming/target/chemically changed provider units, one bonded unit shell,
+whole-unit contacts within 6 Angstrom of the core, and complete intersecting
+rings. Contact expansion is not recursive; complete units include hydrogens.
+All atoms and their interactions remain in the force field; this is a mobility
+restriction, not a local force-field calculation. `optimization_region()` scopes
+the selector around placement and growth without changing connector interfaces.
+`optimize_structure(..., movable_nodes=...)` maps graph IDs to RDKit indices and
+fixes the complement, including during both coordinate-noise/retry paths.
+
+Automatic inputs and archive replay opt in with `geometry.relaxation="local"`;
+missing mode remains global. Settings persist local policy version 1. Explicit
+native/legacy Python replay can opt in via `LigninBuilder(..., relaxation="local")`.
+A local intermediate minimum never replaces final unrestricted UFF or passes final
+acceptance alone. Traces record scope and movable/fixed counts; optional
+`optimization_trace(timings=True)` records per-call, force-field and minimization
+wall times for profiling without changing ordinary deterministic trace records.
+Progress shows movable/total atoms. Large-strand speed/reliability are unproven;
+step recovery, region widening and replay time limits remain planned in the
+[local geometry plan](../../../../.scratch/lignin-builder/local-geometry-plan.md).
+
+A standalone [optimizer profiling checkpoint](../../../../.scratch/lignin-builder/performance/optimizer-profiling/README.md)
+captures real pre-UFF inputs and compares native UFF minimization with a SciPy
+L-BFGS-B prototype using unchanged UFF energies/gradients and free coordinates.
+It also measures native energy/gradient calls through optional diagnostic symbol
+interposition. This is research tooling under `.scratch/`, not a production
+optimizer backend; final native UFF and geometry acceptance remain required.
+The [conditional recovery follow-up](../../../../.scratch/lignin-builder/performance/optimizer-profiling/guarded/results.md)
+resolves the captured nearly linear 14-unit failure using a guarded native
+preparation retry, with an original-input native fallback. All six captured
+inputs pass final checks in that experiment. Subsequent
+[whole-plan validation](../../../../.scratch/lignin-builder/performance/optimizer-profiling/whole-plan/results.md)
+passes 36 jobs across three seeds and both relaxation modes at 8–16 units, but
+the guarded method needs 23 strand attempts versus 18 native attempts. Aggregate
+time differs by only 1.1%; native final convergence/recovery offsets intermediate
+savings. The subsequent [final-stage study](../../../../.scratch/lignin-builder/performance/optimizer-profiling/final-stage/results.md)
+finds that one uninterrupted native final pass with a 3000-iteration ceiling,
+combined with guarded intermediate optimization, avoids the captured final
+failures. All 18 candidate jobs pass on their first attempt; measured total time
+is 37.2% below the shared native controls on the 8–16-unit workload. Native
+force/energy tolerances remain unchanged. This is diagnostic research, with
+larger 20/40-unit validation required before production integration/defaults.
+
+The [manual validation runner](../../../../.scratch/lignin-builder/performance/optimizer-profiling/large-validation/README.md)
+sets up the next 20/40-unit comparison with equal 3000 first-final ceilings for
+both methods. It reuses the bounded replay worker, records all process effort,
+preserves source/plan hashes, supports resume and writes compact summaries.
+Pilot and later stages are launched explicitly by the user; preparing the runner
+does not establish larger-strand acceptance or speedups.
+
+### [lignin/placement.py](lignin/placement.py) — full/staged placement evaluation
+
+`placement_evaluation()` scopes a policy around one addition. `select_placement()`
+compares complete resinol, spirodienone and dibenzodioxocin products in both
+directions. Default `full` retains original trial order, energy ranking and
+resinol's unconditional second pass. Opt-in `geometry.placement="staged"` (policy 1)
+screens all trials for at most 100 iterations, ranks finite bond/clash quality
+before energy, refines the best two, and widens to remaining trials if needed.
+Resinol's second refinement pass is conditional on poor quality/nonconvergence.
+Per-call iteration ceilings still respect intermediate_iterations and the builder
+maximum. Trace phases are screen/refine/retry, without resetting the noise stream.
+
+Connectors retain the winning initial placement protocol. After complete topology
+is committed, `use_relaxed_placement()` verifies and maps the winning relaxed
+whole product onto a coordinate copy for growth. No labels/bonds are transferred.
+Scope cleanup covers errors; default full mode has no warm-start substitution.
+Native Python accepts placement="staged"; automatic/archive inputs persist mode
+and policy version with old archives defaulting to full. Live status/report output
+identify staged work. `validate_geometry(require_final=False)` supplies intermediate
+ranking only; default final validation still requires unrestricted convergence.
+This changes candidate/conformation selection, not UFF or final tolerances.
+
 ### [lignin/input.py](lignin/input.py) — editable input and packaged example
 
 `read_lignin_input()` parses commented TOML and adds version/mode fields before
@@ -211,7 +289,12 @@ ensemble's fit. Geometry success is independent of target-fit success.
 (or its best theoretical candidate after geometry failure) without search.
 Only that candidate enters the new result, with original search effort and fresh
 geometry/output records. `_realize_ensemble()` shares bounded retries and geometry
-validation between search results and archive replay. Optional
+validation between search results and archive replay. `geometry.optimizer =
+"guarded"` opts into guarded intermediate UFF proposals; native remains the
+default. Attempt traces record trials, native fallbacks and final recovery.
+Native unrestricted UFF and the existing geometry validator certify results;
+the builder iteration limit controls the first final, and recovery is capped at
+500 intermediate and 1500 final iterations. Optional
 `geometry.intermediate_iterations` caps placement/growth UFF calls within each
 replay trace; seed-only and final relaxation keep the full builder limit. The
 full per-step budget remains the default. Archives persist the cap, and older
@@ -266,6 +349,21 @@ before UFF. `validate_geometry()` checks convergence, finite coordinates/energie
 UFF-relative bond lengths and severe nonbonded clashes. Validation runs no
 optimization; passing it does not establish experimental structural accuracy.
 
+### [lignin/guarded.py](lignin/guarded.py) — experimental guarded UFF
+
+`GuardedOptimizer` lives for one automatic strand attempt and is selected only
+by `geometry.optimizer = "guarded"`. It evaluates intermediate movable atoms
+with SciPy L-BFGS-B against the full RDKit UFF field, tries a bounded native
+preparation after a rejected trial, and falls back to native UFF if needed.
+It preserves fixed atoms, uses reproducible UFF noise and retains the native
+strain retry. Warm starts are not certified final geometries. A failed native
+final can trigger bounded recovery from the last pre-growth graph; every final
+still needs native convergence and normal geometry checks. Trace records retain
+the proposed trials, native fallback and final recovery budgets and validation.
+The user's builder iteration limit controls the first native final; no ceiling
+is raised automatically. Native remains the default. Conformations and runtimes
+may differ, and scientific sampling equivalence has not been established.
+
 ### [lignin/helpers.py](lignin/helpers.py) — shared atom and geometry utilities
 
 Finds labeled atoms within selected monomer IDs, reads coordinates, computes ring
@@ -318,7 +416,7 @@ It selects packaged `templates/` data and delegates parsing to shared
 | [template_io.py](template_io.py) | Loads labeled XYZ templates and explicit bond tables through `load_template_graph()`; contains no lignin-specific templates or chemistry. |
 | [globalHelpers.py](globalHelpers.py) | Reads JSON with duplicate-field rejection; `molecule_from_graph()` checks explicit chemistry without coordinates. `optimize_structure()` performs UFF; `optimization_trace()`/`optimization_stage()` collect all replay calls, internal minimizations and failures with local retry noise seeds. Optional intermediate iteration caps apply only to placement/relaxation
 stages; traces record the effective limit after clamping to the builder maximum.
-Ordinary calls retain prior deterministic behavior. |
+Ordinary calls retain prior deterministic behavior; scoped local regions and optional profiling timings are described above. |
 | [BuilderBase.py](BuilderBase.py) | `Builder.run()` performs validation, construction and optional output. `BuilderOutputHandler` writes XYZ without overwriting existing files. |
 | [builder_registry.py](builder_registry.py) | Creates the selected builder with output/iteration settings. Automatic and archive CLI requests default to a run folder named after the XYZ stem; native/legacy output stays compatible. |
 | [BuilderMain.py](BuilderMain.py) | Runs registered builders and returns their results. |

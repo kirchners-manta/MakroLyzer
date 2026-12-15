@@ -9,6 +9,7 @@ from scipy.spatial.transform import Rotation
 import networkx as nx
 from MakroLyzer import dictionaries
 from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.lignin.placement import select_placement
 from .spirodienone_beta_1 import _mirror_spirodienone_tail
 from MakroLyzer.builder_modules.lignin.helpers import (
     _coordinates,
@@ -104,7 +105,7 @@ def place_dibenzodioxocin_5_5_4_O_beta(
     - Align monomerB's ring normal with the chain normal, testing both signs.
     - Place monomerB_Ca--monomerB_Cb parallel to chain_O4--monomerA_O4,
       offset outward in the plane to seed both ether bonds.
-    - Rank seeds by clashes; select by relaxed full-product UFF energy.
+    - Rank seeds by clashes; compare complete products by full UFF or staged refinement.
     - Keep the winning initial coordinates; leave the chain and topology unchanged.
     """
     # Validate the chemistry first and score only the atoms in the product.
@@ -199,16 +200,14 @@ def place_dibenzodioxocin_5_5_4_O_beta(
     # The clash score omits bonded strain and cannot tell which side of an
     # attached precursor lets the ring relax. Compare complete products,
     # as for resinol/spirodienone, while retaining the winning planar seed.
-    best_energy, best_positions = float('inf'), None
+    products = []
     for _, positions_A, positions_B, candidate_A, candidate_B in sorted(trials, key=lambda trial: trial[0]):
         candidate = joined.copy()
         for graph in (candidate_A, candidate_B):
             for node, data in graph.nodes(data=True):
                 candidate.nodes[node].update(data)
-        relaxed = globalHelpers.optimize_structure(candidate, max_iterations=max_iterations)
-        energy = relaxed.graph['uff_optimization']['final_energy']
-        if energy < best_energy:
-            best_energy, best_positions = energy, (positions_A, positions_B)
+        products.append((candidate, (positions_A, positions_B)))
+    best_positions = select_placement(products, max_iterations)
     for graph, nodes, positions in zip((monomerA, monomerB), (nodes_A, nodes_B), best_positions):
         for node, position in zip(nodes, positions):
             graph.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
@@ -376,7 +375,8 @@ def place_dibenzodioxocin_4_O_beta_5_5(
       try both ring normal signs.
     - Place monomerB_C5 on monomerA_H5; try in-plane turns from -40 to +40 degrees,
       in 20-degree steps about monomerB_C5.
-    - Compare B candidates by relaxed full-product UFF energy; retain the initial seed.
+    - Compare complete B products by full UFF or staged screening/refinement.
+    - Retain the winning initial seed for the builder relaxation.
     - Keep the chain ring/upstream coordinates and all three topologies unchanged.
     """
     _validate_dibenzodioxocin_sites(
@@ -442,7 +442,7 @@ def place_dibenzodioxocin_4_O_beta_5_5(
 
     # Only complete retained products reach UFF. Compare energy in kcal/mol
     # and keep the seed, leaving the normal builder relaxation for later.
-    best_energy, best_B = float('inf'), None
+    trials = []
     for sign, degrees in product((1, -1), range(-40, 41, 20)):
         turn = Rotation.from_rotvec(first_normal * np.deg2rad(degrees)).as_matrix()
         rotation = turn @ _ring_frame(first_direction, sign * first_normal) @ source_B.T
@@ -451,10 +451,8 @@ def place_dibenzodioxocin_4_O_beta_5_5(
         for node, position in zip(nodes_B, positions_B):
             if node in candidate:
                 candidate.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
-        relaxed = globalHelpers.optimize_structure(candidate, max_iterations=max_iterations)
-        energy = relaxed.graph['uff_optimization']['final_energy']
-        if energy < best_energy:
-            best_energy, best_B = energy, positions_B.copy()
+        trials.append((candidate, positions_B.copy()))
+    best_B = select_placement(trials, max_iterations)
     for node, position in zip(nodes_B, best_B):
         monomerB.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
 

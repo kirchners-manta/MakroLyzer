@@ -1,0 +1,14 @@
+{
+  "source_job": "mixed16-global-seed2-guarded.json",
+  "replay_numerics_match": true,
+  "snapshots": [
+    {
+      "file": "captures/mixed16-global-seed2-guarded/pre.pkl",
+      "sha256": "ca7f363b0f9e3063e89e238608b1ad7751f775eabf240dae52cb3c8481a22461"
+    },
+    {
+      "file": "captures/mixed16-global-seed2-guarded/post.pkl",
+      "sha256": "1e766ea5d174031f0dd4c43028b8e0285f5dfc2ea916d0e27d3b69f091490cf5"
+    }
+  ]
+}

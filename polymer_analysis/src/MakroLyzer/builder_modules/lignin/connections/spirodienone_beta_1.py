@@ -7,6 +7,7 @@ from scipy.spatial.transform import Rotation
 import networkx as nx
 from MakroLyzer import dictionaries
 from MakroLyzer.builder_modules import globalHelpers
+from MakroLyzer.builder_modules.lignin.placement import select_placement
 from .beta_O_4 import connect_4_O_beta
 from MakroLyzer.builder_modules.lignin.helpers import (
     _coordinates,
@@ -86,7 +87,8 @@ def place_spirodienone_beta_1(chain, monomer, chain_C1, monomer_Cb, *, max_itera
     - Align their projected midpoints; separate them along the chain ring normal
       by 1.3 single-C--C bond lengths.
     - Seed chain_Oa midway between chain_Ca and monomer_Ca.
-    - Compare both faces by relaxed UFF energy; retain the winning initial seed.
+    - Compare both complete faces by full UFF or staged screening/refinement.
+    - Retain the winning initial seed for the builder relaxation.
     """
     # get monomer IDs
     monomer_id = monomer.nodes[monomer_Cb]['monomer_id']
@@ -148,7 +150,7 @@ def place_spirodienone_beta_1(chain, monomer, chain_C1, monomer_Cb, *, max_itera
     nodes = list(monomer)
     original = np.array([_coordinates(monomer, node) for node in nodes])
     reflected = original - 2 * ((original - chain_Ca_position) @ normal)[:, None] * normal
-    best_energy, best_positions = float('inf'), None
+    trials = []
     for positions in (original, reflected):
         candidate_chain, candidate_monomer = chain.copy(), monomer.copy()
         for node, candidate_position in zip(nodes, positions):
@@ -163,10 +165,8 @@ def place_spirodienone_beta_1(chain, monomer, chain_C1, monomer_Cb, *, max_itera
         product = nx.compose(candidate_chain, candidate_monomer)
         product.add_edge(chain_C1, monomer_Cb, bond_order=1)
         product.add_edge(chain_Oa, monomer_Ca, bond_order=1)
-        relaxed = globalHelpers.optimize_structure(product, max_iterations=max_iterations)
-        energy = relaxed.graph['uff_optimization']['final_energy']
-        if energy < best_energy:
-            best_energy, best_positions = energy, positions.copy()
+        trials.append((product, positions.copy()))
+    best_positions = select_placement(trials, max_iterations)
 
     for node, position in zip(nodes, best_positions):
         monomer.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))
@@ -392,7 +392,8 @@ def place_spirodienone_1_beta(chain, monomer, chain_Cb, monomer_C1, *, max_itera
     - Align their projected midpoints; separate them along the chain ring normal
       by 1.3 single-C--C bond lengths.
     - Seed monomer_Oa midway between chain_Ca and monomer_Ca.
-    - Compare both faces by relaxed UFF energy; retain the winning initial seed.
+    - Compare both complete faces by full UFF or staged screening/refinement.
+    - Retain the winning initial seed for the builder relaxation.
     """
 
     chain_id = chain.nodes[chain_Cb]['monomer_id']
@@ -439,7 +440,7 @@ def place_spirodienone_1_beta(chain, monomer, chain_Cb, monomer_C1, *, max_itera
     nodes = list(monomer)
     original = np.array([_coordinates(monomer, node) for node in nodes])
     reflected = original - 2 * ((original - chain_midpoint) @ normal)[:, None] * normal
-    best_energy, best_positions = float('inf'), None
+    trials = []
     for positions in (original, reflected):
         candidate_chain, candidate_monomer = chain.copy(), monomer.copy()
         for node, candidate_position in zip(nodes, positions):
@@ -450,10 +451,8 @@ def place_spirodienone_1_beta(chain, monomer, chain_Cb, monomer_C1, *, max_itera
         product = nx.compose(candidate_chain, candidate_monomer)
         product.add_edge(chain_Cb, monomer_C1, bond_order=1)
         product.add_edge(chain_Ca, monomer_Oa, bond_order=1)
-        relaxed = globalHelpers.optimize_structure(product, max_iterations=max_iterations)
-        energy = relaxed.graph['uff_optimization']['final_energy']
-        if energy < best_energy:
-            best_energy, best_positions = energy, positions.copy()
+        trials.append((product, positions.copy()))
+    best_positions = select_placement(trials, max_iterations)
 
     for node, position in zip(nodes, best_positions):
         monomer.nodes[node].update(zip(('x', 'y', 'z'), map(float, position)))

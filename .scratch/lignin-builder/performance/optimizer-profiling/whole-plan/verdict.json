@@ -1,0 +1,27 @@
+{
+  "jobs": 36,
+  "matched_successes": 18,
+  "regressions": [],
+  "rescues": [],
+  "matched_wall_ratio_median": 0.805125953692367,
+  "total_wall_seconds": {
+    "native": 419.56602525003836,
+    "guarded": 414.82146329998795
+  },
+  "attempts_started": {
+    "native": 18,
+    "guarded": 23
+  },
+  "stage_seconds": {
+    "native": {
+      "placement": 112.25618931600184,
+      "growth": 190.35849471497932,
+      "final": 89.51950606099854
+    },
+    "guarded": {
+      "placement": 75.6887673598394,
+      "growth": 92.04757248020906,
+      "final": 216.23144083797524
+    }
+  }
+}

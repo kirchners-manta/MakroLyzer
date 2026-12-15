@@ -14,15 +14,27 @@ class LigninBuilder(Builder):
     Set progress=True to show live stderr status during run(). CLI factories
     enable this automatically; Python callers are quiet by default.
 
+    relaxation='local' enables experimental constrained intermediate UFF for
+    explicit plans/recipes; automatic/archive inputs use their geometry settings.
+    placement='staged' opts explicit plans into screened trial selection and
+    verified relaxed-product reuse. Automatic/archive modes use geometry settings.
+    Defaults remain unrestricted global relaxation and full trial evaluation.
+
     Legacy/native requests return one graph. Automatic and archive inputs return a
     LigninEnsembleResult with independent target-fit and geometry statuses.
     """
     
     def __init__(self, recipe_file, output_handler=None, max_iterations=1500,
-                 *, report_file=None, topology_only=False, output_dir=None, progress=False):
+                 *, report_file=None, topology_only=False, output_dir=None, progress=False, relaxation='global', placement='full'):
         super().__init__(output_handler)
         if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations <= 0:
             raise ValueError("max_iterations must be a positive integer.")
+        if relaxation not in ('global', 'local'):
+            raise ValueError("relaxation must be 'global' or 'local'.")
+        if placement not in ('full', 'staged'):
+            raise ValueError("placement must be 'full' or 'staged'.")
+        self.placement = placement
+        self.relaxation = relaxation
         self.progress = progress
         self.max_iterations = max_iterations
         from MakroLyzer.builder_modules.lignin.input import read_lignin_input
@@ -362,6 +374,9 @@ class LigninBuilder(Builder):
         existing single-graph return and energy-selection behavior.
         """
         import numpy as np
+        from contextlib import nullcontext
+        from MakroLyzer.builder_modules.lignin.relaxation import LocalRegion
+        from MakroLyzer.builder_modules.lignin.placement import placement_evaluation, use_relaxed_placement
         from MakroLyzer.builder_modules.lignin.progress import current_progress, report
         progress = current_progress()
         # Legacy recipes yield steps lazily; retain them before counting units.
@@ -384,20 +399,27 @@ class LigninBuilder(Builder):
                 incoming.append(graph)
                 next_atom = max(graph) + 1
             monomer = incoming[0] if len(incoming) == 1 else tuple(incoming)
-            globalHelpers.optimization_stage('placement', count)
-            chain = self._connect_monomers(chain, step['linker'], monomer,
-                                           chain_monomer_id=step['target_id'])
-            if verify:
-                check.add(step['linker'], tuple(kind for _, kind in step['incoming']),
-                          target_id=step['target_id'], start_branch=step['start_branch'])
-                matching_atoms(check.graph, chain)
-            if rng is not None:
-                from MakroLyzer.builder_modules.lignin.geometry import vary_incoming_torsions
-                vary_incoming_torsions(chain, [identity for identity, _ in step['incoming']], rng)
-            globalHelpers.optimization_stage('relaxation', count)
-            chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
-            if verify:
-                matching_atoms(check.graph, chain)
+            # The scope includes internal connector UFF trials, not only the
+            # post-addition relaxation. Each trial selects its own spatial region.
+            region = (LocalRegion(chain, step['target_id'], [i for i, _ in step['incoming']])
+                      if getattr(self, 'relaxation', 'global') == 'local' else None)
+            scope = globalHelpers.optimization_region(region) if region else nullcontext()
+            with scope, placement_evaluation(getattr(self, 'placement', 'full')):
+                globalHelpers.optimization_stage('placement', count)
+                chain = self._connect_monomers(chain, step['linker'], monomer,
+                                               chain_monomer_id=step['target_id'])
+                chain = use_relaxed_placement(chain)
+                if verify:
+                    check.add(step['linker'], tuple(kind for _, kind in step['incoming']),
+                              target_id=step['target_id'], start_branch=step['start_branch'])
+                    matching_atoms(check.graph, chain)
+                if rng is not None:
+                    from MakroLyzer.builder_modules.lignin.geometry import vary_incoming_torsions
+                    vary_incoming_torsions(chain, [identity for identity, _ in step['incoming']], rng)
+                globalHelpers.optimization_stage('relaxation', count)
+                chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
+                if verify:
+                    matching_atoms(check.graph, chain)
             count += 1
             placed_units += len(step['incoming'])
             if progress is not None:
@@ -420,6 +442,10 @@ class LigninBuilder(Builder):
             matching_atoms(check.graph, relaxed)
         previous = chain.graph['uff_optimization']
         latest = relaxed.graph['uff_optimization']
+        # A constrained intermediate minimum cannot replace an unrestricted
+        # final pass, even if its reported energy is lower or it converged first.
+        if previous.get('scope') == 'local':
+            return relaxed
         if verify and latest['converged'] != previous['converged']:
             return relaxed if latest['converged'] else chain
         return relaxed if latest['final_energy'] < previous['final_energy'] else chain

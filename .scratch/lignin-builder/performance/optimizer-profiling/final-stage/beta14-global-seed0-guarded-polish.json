@@ -1,0 +1,88 @@
+{
+  "case": "beta14-global-seed0-guarded",
+  "method": "polish",
+  "seconds": 9.818919944998925,
+  "details": {
+    "trials": [
+      {
+        "policy": "plain",
+        "seconds": 2.182609091993072,
+        "solver": "lbfgsb",
+        "status": 1,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 1500,
+        "evaluations": 1536,
+        "diagnostic_evaluations": 1537,
+        "energy": 374.1004650925202,
+        "grad_inf": 0.12892148799002348,
+        "options": {
+          "maxiter": 1500,
+          "maxcor": 10,
+          "gtol": 0.0001,
+          "ftol": 1e-12,
+          "maxls": 40,
+          "maxfun": 20000
+        },
+        "accepted_iterates": [],
+        "preparation": null,
+        "preparation_seconds": 0.0,
+        "warm_start_validation": {
+          "valid": true,
+          "reasons": [],
+          "bond_tolerance": 0.25,
+          "clash_scale": 0.6,
+          "max_relative_bond_error": 0.03032703446842988,
+          "severe_clashes": 0
+        },
+        "rejected_by_residual_guard": false
+      }
+    ],
+    "preparation_seconds": 2.188894798993715,
+    "native_seconds": 7.626612718988326,
+    "fallback_to_unpolished_input": false,
+    "validation": {
+      "valid": false,
+      "reasons": [
+        "Final UFF optimization did not converge."
+      ],
+      "bond_tolerance": 0.25,
+      "clash_scale": 0.6,
+      "max_relative_bond_error": 0.03040920227390309,
+      "severe_clashes": 0
+    }
+  },
+  "validation": {
+    "valid": false,
+    "reasons": [
+      "Final UFF optimization did not converge."
+    ],
+    "bond_tolerance": 0.25,
+    "clash_scale": 0.6,
+    "max_relative_bond_error": 0.03040920227390309,
+    "severe_clashes": 0
+  },
+  "optimization": {
+    "converged": false,
+    "status": 1,
+    "initial_energy": 374.62992218766385,
+    "final_energy": 371.37543263557745,
+    "max_iterations": 1500,
+    "minimizations": [
+      {
+        "status": 1,
+        "initial_energy": 374.62992218766385,
+        "final_energy": 371.37543263557745
+      }
+    ],
+    "timings": {
+      "force_field_seconds": 0.003324167992104776,
+      "minimize_seconds": 7.611466447997373
+    }
+  },
+  "energy": 371.3743370274062,
+  "grad_inf": 0.7672520459626502,
+  "grad_rms": 0.11045464690025976,
+  "rg_angstrom": 10.50982347128556,
+  "pre_sha256": "1b4a73baf45f28e81f8e722bad6f04a6096d9748075035ca619666c7155ffe55",
+  "post_sha256": "de1686642e03c0cc4ce6b727ffed87e2d0f4fbd64f01117d684be6ea73427b48"
+}

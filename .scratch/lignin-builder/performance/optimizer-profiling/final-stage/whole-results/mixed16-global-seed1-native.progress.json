@@ -1,0 +1,587 @@
+{
+  "plan": "/home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/optimizer-profiling/final-stage/whole-results/plan-mixed16.json",
+  "plan_sha256": "3d5ea3a2c3dbf16e22b73aa7a97667725775215d1a3a68f2ca599724884eb982",
+  "units": 16,
+  "steps": 14,
+  "method": "native",
+  "relaxation": "global",
+  "placement": "staged",
+  "base_seed": 1,
+  "cap": 500,
+  "final_limit": 1500,
+  "attempt_budget": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "seed": 1,
+      "status": "failed"
+    }
+  ],
+  "status": "running",
+  "provenance": {
+    "python": "3.12.13",
+    "versions": {
+      "rdkit": "2026.9.1",
+      "numpy": "2.4.2",
+      "scipy": "1.17.1",
+      "networkx": "3.6.1"
+    }
+  },
+  "last_stage": "final",
+  "last_step": null,
+  "current_atoms": 394,
+  "current_units": 16,
+  "elapsed_seconds": 33.63920786000381,
+  "completed_optimizer_calls": 61,
+  "backend_calls": [
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "screen",
+      "atoms": 48,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.012631396995857358
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "screen",
+      "atoms": 48,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.007854687006329186
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "screen",
+      "atoms": 48,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.009875222996925004
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "screen",
+      "atoms": 48,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.008283525996375829
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "screen",
+      "atoms": 48,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.006824436990427785
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "screen",
+      "atoms": 48,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.010394020995590836
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "screen",
+      "atoms": 48,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.010868498007766902
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "screen",
+      "atoms": 48,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.007509355011279695
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "refine",
+      "atoms": 48,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.015104607009561732
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "refine",
+      "atoms": 48,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.03136568299669307
+    },
+    {
+      "stage": "placement",
+      "step": 0,
+      "phase": "retry",
+      "atoms": 48,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.013297736004460603
+    },
+    {
+      "stage": "relaxation",
+      "step": 0,
+      "phase": null,
+      "atoms": 48,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.008226177000324242
+    },
+    {
+      "stage": "relaxation",
+      "step": 1,
+      "phase": null,
+      "atoms": 74,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.06863030900422018
+    },
+    {
+      "stage": "relaxation",
+      "step": 2,
+      "phase": null,
+      "atoms": 97,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.11144265800248832
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "screen",
+      "atoms": 120,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.05566044800798409
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "screen",
+      "atoms": 120,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.04184713801078033
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "screen",
+      "atoms": 120,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.056072249994031154
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "screen",
+      "atoms": 120,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.03973229000985157
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "screen",
+      "atoms": 120,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.03860865198657848
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "screen",
+      "atoms": 120,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.057833345999824814
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "screen",
+      "atoms": 120,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.03705381300824229
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "screen",
+      "atoms": 120,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.040850093006156385
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "refine",
+      "atoms": 120,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.18695336898963433
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "retry",
+      "atoms": 120,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.10709352900448721
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "refine",
+      "atoms": 120,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.18885989500267897
+    },
+    {
+      "stage": "placement",
+      "step": 3,
+      "phase": "retry",
+      "atoms": 120,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.14392662400496192
+    },
+    {
+      "stage": "relaxation",
+      "step": 3,
+      "phase": null,
+      "atoms": 120,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.048346121999202296
+    },
+    {
+      "stage": "relaxation",
+      "step": 4,
+      "phase": null,
+      "atoms": 146,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.2828291329933563
+    },
+    {
+      "stage": "relaxation",
+      "step": 5,
+      "phase": null,
+      "atoms": 172,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.41699554699880537
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.1333856970013585
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.14259631899767555
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.1973341450066073
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.16800631200021598
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.108050868002465
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.21418886999890674
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.07974875099898782
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.12993290400481783
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.13117959200462792
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "screen",
+      "atoms": 218,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.16730125600588508
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "refine",
+      "atoms": 218,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.752079058001982
+    },
+    {
+      "stage": "placement",
+      "step": 6,
+      "phase": "refine",
+      "atoms": 218,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.7508029029995669
+    },
+    {
+      "stage": "relaxation",
+      "step": 6,
+      "phase": null,
+      "atoms": 218,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.7301014900003793
+    },
+    {
+      "stage": "relaxation",
+      "step": 7,
+      "phase": null,
+      "atoms": 244,
+      "budget": 500,
+      "trials": [],
+      "seconds": 0.9394632089970401
+    },
+    {
+      "stage": "relaxation",
+      "step": 8,
+      "phase": null,
+      "atoms": 270,
+      "budget": 500,
+      "trials": [],
+      "seconds": 1.2215512239927193
+    },
+    {
+      "stage": "relaxation",
+      "step": 9,
+      "phase": null,
+      "atoms": 296,
+      "budget": 500,
+      "trials": [],
+      "seconds": 1.4846342119999463
+    },
+    {
+      "stage": "relaxation",
+      "step": 10,
+      "phase": null,
+      "atoms": 322,
+      "budget": 500,
+      "trials": [],
+      "seconds": 1.82518154499121
+    },
+    {
+      "stage": "relaxation",
+      "step": 11,
+      "phase": null,
+      "atoms": 345,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.1755068119964562
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "atoms": 368,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.7633308340009535
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "atoms": 368,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.3527572279999731
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "atoms": 368,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.32005871000001207
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "atoms": 368,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.5274999479879625
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "atoms": 368,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.675314427993726
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "atoms": 368,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.3684103029954713
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "atoms": 368,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.4195419430034235
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "atoms": 368,
+      "budget": 100,
+      "trials": [],
+      "seconds": 0.501837402000092
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "refine",
+      "atoms": 368,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.5599312580015976
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "retry",
+      "atoms": 368,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.565887710006791
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "refine",
+      "atoms": 368,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.5606841330009047
+    },
+    {
+      "stage": "placement",
+      "step": 12,
+      "phase": "retry",
+      "atoms": 368,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.7337772629980464
+    },
+    {
+      "stage": "relaxation",
+      "step": 12,
+      "phase": null,
+      "atoms": 368,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.5380658579961164
+    },
+    {
+      "stage": "relaxation",
+      "step": 13,
+      "phase": null,
+      "atoms": 394,
+      "budget": 500,
+      "trials": [],
+      "seconds": 2.856176581000909
+    }
+  ]
+}

@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
 from pathlib import Path
+from time import perf_counter
 
 
 _OPTIMIZATION_OBSERVER = ContextVar('builder_optimization_observer', default=None)
@@ -12,7 +13,11 @@ _OPTIMIZATION_OBSERVER = ContextVar('builder_optimization_observer', default=Non
 
 @contextmanager
 def optimization_observer(callback):
-    """Temporarily notify callback(stage, graph) before UFF without changing it."""
+    """Notify callback(stage, graph, movable_atoms=...) before scoped UFF calls.
+
+    Unrestricted calls retain the original two-argument notification. Staged
+    placement also supplies phase=screen/refine/retry when a trace is active.
+    """
     token = _OPTIMIZATION_OBSERVER.set({'callback': callback, 'stage': 'seed'})
     try:
         yield
@@ -20,11 +25,28 @@ def optimization_observer(callback):
         _OPTIMIZATION_OBSERVER.reset(token)
 
 
+_OPTIMIZATION_REGION = ContextVar('builder_optimization_region', default=None)
+
+
+@contextmanager
+def optimization_region(selector):
+    """Scope a callable selecting movable graph-node IDs for nested UFF calls.
+
+    The selector receives each actual trial graph, so internal connector trials
+    retain their own chemistry, coordinates and atom-to-index mapping.
+    """
+    token = _OPTIMIZATION_REGION.set(selector)
+    try:
+        yield
+    finally:
+        _OPTIMIZATION_REGION.reset(token)
+
+
 _OPTIMIZATION_CONTEXT = ContextVar('builder_optimization_context', default=None)
 
 
 @contextmanager
-def optimization_trace(seed=0, *, intermediate_iterations=None):
+def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, optimizer='native'):
     """Collect every optimizer call, including calls inside placement routines.
 
     The context is local to this replay. A deterministic noise stream provides
@@ -32,14 +54,39 @@ def optimization_trace(seed=0, *, intermediate_iterations=None):
     Yields a record dictionary, retained even if a call raises an exception.
     intermediate_iterations optionally caps placement/growth minimizations;
     seed-only and final relaxation retain the caller's full iteration limit.
+    optimizer selects the experimental lignin guarded intermediate optimizer;
+    native remains the default. timings=True adds wall-clock measurements for profiling; ordinary traces
+    remain deterministic and do not contain elapsed times.
     """
     trace = {'seed': seed, 'stage': 'seed', 'step': None, 'calls': [],
-             'intermediate_iterations': intermediate_iterations}
+             'intermediate_iterations': intermediate_iterations, 'timings': timings}
+    if optimizer not in ('native', 'guarded'):
+        raise ValueError("optimizer must be 'native' or 'guarded'.")
+    if optimizer == 'guarded':
+        from MakroLyzer.builder_modules.lignin.guarded import GuardedOptimizer
+        trace['backend'] = GuardedOptimizer(_optimize_structure)
     token = _OPTIMIZATION_CONTEXT.set(trace)
     try:
         yield trace
     finally:
         _OPTIMIZATION_CONTEXT.reset(token)
+
+
+@contextmanager
+def optimization_phase(phase):
+    """Label calls within one placement pass without resetting its noise stream."""
+    trace = _OPTIMIZATION_CONTEXT.get()
+    previous = trace.get('phase') if trace is not None else None
+    if trace is not None:
+        trace['phase'] = phase
+    try:
+        yield
+    finally:
+        if trace is not None:
+            if previous is None:
+                trace.pop('phase', None)
+            else:
+                trace['phase'] = previous
 
 
 def optimization_stage(stage, step=None):
@@ -136,18 +183,30 @@ def molecule_from_graph(graph):
     return molecule
 
 
-def optimize_structure(graph, max_iterations=1500):
+def optimize_structure(graph, max_iterations=1500, *, movable_nodes=None):
     """Return a UFF-relaxed graph copy, with diagnostics in uff_optimization.
 
     max_iterations bounds each minimization. Energies are in kcal/mol and
     coordinates in angstrom. An active optimization_trace also collects internal
     placement calls, selected results and individual minimization attempts.
-    Ordinary callers retain deterministic seed-zero noise and existing behavior.
+    movable_nodes optionally limits movement to graph-node IDs; all atoms and
+    their interactions remain in UFF. A scoped region selector supplies the set
+    for internal calls. Ordinary callers retain deterministic seed-zero behavior.
     """
     trace = _OPTIMIZATION_CONTEXT.get()
+    selector = _OPTIMIZATION_REGION.get()
+    if movable_nodes is None and selector is not None:
+        movable_nodes = selector(graph)
+    if movable_nodes is not None:
+        movable_nodes = frozenset(movable_nodes)
+        if not movable_nodes or not movable_nodes <= set(graph):
+            raise ValueError('Movable nodes must be a nonempty subset of the graph.')
     observer = _OPTIMIZATION_OBSERVER.get()
     if observer is not None:
-        observer['callback'](observer['stage'], graph)
+        options = {} if movable_nodes is None else {'movable_atoms': len(movable_nodes)}
+        if trace is not None and trace.get('phase') is not None:
+            options['phase'] = trace['phase']
+        observer['callback'](observer['stage'], graph, **options)
     record = None
     noise_seed = 0
     if trace is not None:
@@ -160,25 +219,48 @@ def optimize_structure(graph, max_iterations=1500):
         noise_seed = trace['seed'] + len(trace['calls'])
         record = {'stage': trace['stage'], 'step': trace['step'],
                   'atom_count': len(graph), 'max_iterations': max_iterations}
+        if trace.get('phase') is not None:
+            record['phase'] = trace['phase']
+        if movable_nodes is not None:
+            record.update(scope='local', movable_atoms=len(movable_nodes),
+                          fixed_atoms=len(graph) - len(movable_nodes))
         trace['calls'].append(record)
+    started = perf_counter() if trace is not None and trace['timings'] else None
     try:
-        result = _optimize_structure(graph, max_iterations, noise_seed=noise_seed)
+        # Do not pass a new keyword on the old path: preserve existing callers
+        # and their deterministic all-atom behavior exactly.
+        options = {} if movable_nodes is None else {'movable_nodes': movable_nodes}
+        if started is not None:
+            options['collect_timings'] = True
+        backend = trace.get('backend') if trace is not None else None
+        if backend is None:
+            result = _optimize_structure(graph, max_iterations, noise_seed=noise_seed, **options)
+        else:
+            result = backend(graph, max_iterations, stage=trace['stage'],
+                             diagnostics=record, noise_seed=noise_seed, **options)
     except (ValueError, RuntimeError) as error:
         if record is not None:
             record.update(error=str(error), status='failed')
+            if started is not None:
+                record['elapsed_seconds'] = perf_counter() - started
         raise
     if record is not None:
         record.update(deepcopy(result.graph['uff_optimization']))
+        if started is not None:
+            record['elapsed_seconds'] = perf_counter() - started
     return result
 
 
-def _optimize_structure(graph, max_iterations=1500, *, noise_seed=0):
+def _optimize_structure(graph, max_iterations=1500, *, noise_seed=0, movable_nodes=None,
+                        collect_timings=False):
     """Return a UFF-relaxed graph copy, retaining IDs, attributes and bonds.
 
     Requires RDKit and explicit hydrogens. Small reproducible coordinate noise
     breaks exactly linear initial angles. Store convergence and energies in
     graph.graph['uff_optimization']; energies are in kcal/mol. If the iteration
-    limit is reached, warn and return the latest geometry.
+    limit is reached, warn and return the latest geometry. movable_nodes limits
+    perturbations and movement to graph IDs; collect_timings adds profiling-only
+    wall times without changing the optimization. Fixed atoms stay in the field.
     """
     import warnings
     import numpy as np
@@ -203,7 +285,11 @@ def _optimize_structure(graph, max_iterations=1500, *, noise_seed=0):
     # Add tiny displacements so exactly linear angles can bend. Keep the
     # original coordinates for a retry if this leaves severely strained bonds.
     starting_positions = positions.copy()
-    positions += np.random.default_rng(noise_seed).normal(0, 0.001, positions.shape)
+    # Noise must never displace a frozen atom, even before minimization. Keep
+    # the original random array shape so the unrestricted path is unchanged.
+    moving = np.array([movable_nodes is None or node in movable_nodes for node in nodes])
+    noise = np.random.default_rng(noise_seed).normal(0, 0.001, positions.shape)
+    positions[moving] += noise[moving]
     # A conformer stores one set of 3D coordinates for the molecule's atoms.
     # Constructed geometry is used directly, rather than generating a new one.
     conformer = Chem.Conformer(len(nodes))
@@ -212,15 +298,23 @@ def _optimize_structure(graph, max_iterations=1500, *, noise_seed=0):
         conformer.SetAtomPosition(index, tuple(map(float, position)))
     molecule.AddConformer(conformer)
     # Include interactions between disconnected fragments if any are present.
-    # All atoms remain free to move; no positional constraints are imposed.
+    # Frozen atoms stay present, including their interactions with movable atoms.
+    field_started = perf_counter() if collect_timings else 0
     force_field = AllChem.UFFGetMoleculeForceField(molecule, ignoreInterfragInteractions=False)
     if force_field is None:
         raise ValueError("Could not construct the UFF force field.")
+    if movable_nodes is not None:
+        for index in np.flatnonzero(~moving):
+            force_field.AddFixedPoint(int(index))
+        force_field.Initialize()
+    field_seconds = perf_counter() - field_started if collect_timings else 0
     # Initial energy refers to the slightly perturbed starting coordinates.
     # Minimize updates the conformer in place: 0 means converged, 1 means
     # the iteration limit was reached and more iterations may be required.
     initial_energy = float(force_field.CalcEnergy())
+    minimize_started = perf_counter() if collect_timings else 0
     status = force_field.Minimize(maxIts=max_iterations)
+    minimize_seconds = perf_counter() - minimize_started if collect_timings else 0
     final_energy = float(force_field.CalcEnergy())
     minimizations = [{'status': status, 'initial_energy': initial_energy, 'final_energy': final_energy}]
     optimized = molecule.GetConformer().GetPositions()
@@ -240,15 +334,25 @@ def _optimize_structure(graph, max_iterations=1500, *, noise_seed=0):
             strained = True
             break
     if strained:
-        retry_positions = starting_positions + np.random.default_rng(noise_seed).normal(
-            0, 0.01, starting_positions.shape,
-        )
+        retry_positions = starting_positions.copy()
+        noise = np.random.default_rng(noise_seed).normal(0, 0.01, starting_positions.shape)
+        retry_positions[moving] += noise[moving]
         conformer = molecule.GetConformer()
         for index, position in enumerate(retry_positions):
             conformer.SetAtomPosition(index, tuple(map(float, position)))
+        field_started = perf_counter() if collect_timings else 0
         retry_field = AllChem.UFFGetMoleculeForceField(molecule, ignoreInterfragInteractions=False)
+        if movable_nodes is not None:
+            for index in np.flatnonzero(~moving):
+                retry_field.AddFixedPoint(int(index))
+            retry_field.Initialize()
+        if collect_timings:
+            field_seconds += perf_counter() - field_started
         retry_initial = float(retry_field.CalcEnergy())
+        minimize_started = perf_counter() if collect_timings else 0
         retry_status = retry_field.Minimize(maxIts=max_iterations)
+        if collect_timings:
+            minimize_seconds += perf_counter() - minimize_started
         retry_energy = float(retry_field.CalcEnergy())
         minimizations.append({'status': retry_status,
                               'initial_energy': retry_initial if np.isfinite(retry_initial) else None,
@@ -273,6 +377,12 @@ def _optimize_structure(graph, max_iterations=1500, *, noise_seed=0):
         'max_iterations': max_iterations,
         'minimizations': minimizations,
     }
+    if collect_timings:
+        result.graph['uff_optimization']['timings'] = {
+            'force_field_seconds': field_seconds, 'minimize_seconds': minimize_seconds}
+    if movable_nodes is not None:
+        result.graph['uff_optimization'].update(
+            scope='local', movable_atoms=int(moving.sum()), fixed_atoms=int((~moving).sum()))
     # A finite geometry may still be useful without convergence. Return it with
     # an explicit warning instead of silently treating the step as successful.
     if status != 0:

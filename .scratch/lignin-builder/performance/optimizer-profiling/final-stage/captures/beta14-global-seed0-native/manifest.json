@@ -1,0 +1,14 @@
+{
+  "source_job": "beta14-global-seed0-native.json",
+  "replay_numerics_match": true,
+  "snapshots": [
+    {
+      "file": "captures/beta14-global-seed0-native/pre.pkl",
+      "sha256": "9c76766955de0be67a83595404d0b17e8f82b7c24e4bf94a2bc661deab596bc5"
+    },
+    {
+      "file": "captures/beta14-global-seed0-native/post.pkl",
+      "sha256": "aea74ffa7ca7bdf26f296819d4d0f3c968bb599050d95dde95aad87315d6f1be"
+    }
+  ]
+}

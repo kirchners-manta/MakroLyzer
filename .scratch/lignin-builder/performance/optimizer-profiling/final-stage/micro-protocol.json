@@ -1,0 +1,31 @@
+{
+  "cases": [
+    "beta14-global-seed0-guarded",
+    "beta14-global-seed0-native",
+    "beta14-local-seed0-guarded",
+    "beta14-local-seed0-native",
+    "mixed16-global-seed1-guarded",
+    "mixed16-global-seed1-native",
+    "mixed16-global-seed2-guarded",
+    "mixed16-global-seed2-native",
+    "mixed16-local-seed2-guarded",
+    "mixed16-local-seed2-native"
+  ],
+  "methods": [
+    "native",
+    "continue500",
+    "continue1500",
+    "polish"
+  ],
+  "continuation_extra_budgets": [
+    500,
+    1500
+  ],
+  "polish_budget": 1500,
+  "native_final_budget": 1500,
+  "timeout_seconds": 60,
+  "repeats": 1,
+  "serial": true,
+  "threads": 1,
+  "selection": "all five failed first attempts and matched native controls"
+}

@@ -288,6 +288,32 @@ def format_report(data, images, folder):
               'Geometry reports the outcome of 3D construction and validation. '
               'The seed controls the randomized theoretical search for reproducibility.', '']
     geometry_settings = data['geometry']['settings']
+    if geometry_settings.get('optimizer', 'native') == 'guarded':
+        # Count work across failed as well as successful strand attempts.
+        calls = [call for attempt in data['geometry']['attempts']
+                 for call in attempt.get('optimizations', [])]
+        trials = sum(len(call.get('guarded_trials', [])) for call in calls)
+        fallbacks = sum(bool(call.get('guarded_fallback')) for call in calls)
+        recoveries = sum(bool(call.get('guarded_final_recovery')) for call in calls)
+        lines += ['Intermediate UFF uses the **experimental guarded optimizer**. '
+                  'Native UFF certifies final geometry; speculative trials and '
+                  'native fallbacks are recorded in the archive. Conformations '
+                  'and runtime may differ from native optimization.', '',
+                  f'Guarded work: **{trials}** trials, **{fallbacks}** native '
+                  f'intermediate fallbacks, **{recoveries}** final recoveries.', '']
+    if geometry_settings.get('placement', 'full') == 'staged':
+        lines += ['Placement trials use **experimental staged UFF evaluation** (policy 1): '
+                  '100-iteration screens, refinement of the best two products, '
+                  'and expansion when the shortlist remains unsuitable. The matching '
+                  'relaxed product warm-starts growth after topology verification. '
+                  'Final unrestricted convergence and acceptance are unchanged; '
+                  'candidate choices and conformations may differ.', '']
+    if geometry_settings.get('relaxation', 'global') == 'local':
+        lines += ['Intermediate UFF uses **experimental local relaxation** (policy 1): '
+                  'complete nearby units can move while distant atoms stay fixed. '
+                  'All atoms retain their force-field interactions. The final pass is '
+                  'unrestricted and must pass the usual acceptance checks. '
+                  'Local step recovery and runtime limits are not yet implemented.', '']
     intermediate = geometry_settings.get('intermediate_iterations')
     if intermediate is not None:
         # Report the effective cap, including a lower CLI-wide UFF limit.

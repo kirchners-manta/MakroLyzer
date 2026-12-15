@@ -1,0 +1,24 @@
+{
+  "source": "/home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/scaling-staged/plan-20.json",
+  "source_sha256": "7202f5c68117ae9b94295431e66a2442fb3ac7e19334f2fb54625ca2dbd9b4ee",
+  "python": "3.12.13",
+  "rdkit": "2026.9.1",
+  "scipy": "1.17.1",
+  "git": "8111fa7f9de4c61902dc529a26f9fc63e90985e7",
+  "elapsed_seconds": 15.611971327001811,
+  "snapshots": [
+    {
+      "name": "mixed-local-n15-seed0",
+      "units": 15,
+      "atoms": 368,
+      "stage": "placement",
+      "step": 12,
+      "phase": "screen",
+      "call_index": 45,
+      "max_iterations": 100,
+      "noise_seed": 45,
+      "movable_atoms": 218,
+      "sha256": "d8b821f0f35cc6608e2b4657925451559c7230c1464182d9f13b60da3c6b4703"
+    }
+  ]
+}

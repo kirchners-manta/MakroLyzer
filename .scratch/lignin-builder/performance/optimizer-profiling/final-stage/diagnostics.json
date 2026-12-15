@@ -1,0 +1,512 @@
+[
+  {
+    "case": "beta14-global-seed0-guarded",
+    "stage": "pre",
+    "energy": 379.4299665103841,
+    "grad_inf": 7.415481547216454,
+    "grad_rms": 1.496860006954841,
+    "angles": {
+      "largest_bond_angle_degrees": 130.815116563546,
+      "atom_ids": [
+        0,
+        9,
+        32
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 379.4299665103841,
+      "max_scaled_error": 1.0580697147233339e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "beta14-global-seed0-guarded",
+    "stage": "post",
+    "energy": 371.67211469841266,
+    "grad_inf": 0.15474538720794886,
+    "grad_rms": 0.03325241413990848,
+    "angles": {
+      "largest_bond_angle_degrees": 130.42003735758854,
+      "atom_ids": [
+        0,
+        9,
+        32
+      ]
+    },
+    "rebuilt_energy_difference": -0.0012034077104772223,
+    "rebuilt_gradient_inf_difference": 7.548169609791072e-06,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 371.67331810612313,
+      "max_scaled_error": 2.4428915899182835e-06,
+      "coordinate_checks": 23,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "beta14-global-seed0-native",
+    "stage": "pre",
+    "energy": 329.0288931653721,
+    "grad_inf": 14.491317487010964,
+    "grad_rms": 1.8676906889854912,
+    "angles": {
+      "largest_bond_angle_degrees": 130.25314512895932,
+      "atom_ids": [
+        214,
+        223,
+        248
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 329.0288931653721,
+      "max_scaled_error": 1.5177752150652424e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "beta14-global-seed0-native",
+    "stage": "post",
+    "energy": 320.1724825550102,
+    "grad_inf": 0.0014449821682141518,
+    "grad_rms": 0.0001922631885308625,
+    "angles": {
+      "largest_bond_angle_degrees": 130.9769940272409,
+      "atom_ids": [
+        214,
+        223,
+        248
+      ]
+    },
+    "rebuilt_energy_difference": -6.459681571868714e-07,
+    "rebuilt_gradient_inf_difference": 7.441034988175943e-08,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 320.1724832009784,
+      "max_scaled_error": 1.666772792753232e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "beta14-local-seed0-guarded",
+    "stage": "pre",
+    "energy": 385.9536441418572,
+    "grad_inf": 7.155223374428775,
+    "grad_rms": 1.470561890949144,
+    "angles": {
+      "largest_bond_angle_degrees": 129.69416865335756,
+      "atom_ids": [
+        241,
+        250,
+        275
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 385.9536441418572,
+      "max_scaled_error": 9.85158928989982e-07,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "beta14-local-seed0-guarded",
+    "stage": "post",
+    "energy": 374.891344676795,
+    "grad_inf": 0.18157401799021444,
+    "grad_rms": 0.038287474190159876,
+    "angles": {
+      "largest_bond_angle_degrees": 130.57205249589967,
+      "atom_ids": [
+        0,
+        9,
+        32
+      ]
+    },
+    "rebuilt_energy_difference": -0.001729495232723366,
+    "rebuilt_gradient_inf_difference": 8.46113411969579e-06,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 374.8930741720277,
+      "max_scaled_error": 3.1233094665641947e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "beta14-local-seed0-native",
+    "stage": "pre",
+    "energy": 354.2559378994408,
+    "grad_inf": 8.068838008311312,
+    "grad_rms": 1.526332189925502,
+    "angles": {
+      "largest_bond_angle_degrees": 129.67925597715563,
+      "atom_ids": [
+        106,
+        115,
+        140
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 354.2559378994408,
+      "max_scaled_error": 1.2732080678538815e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "beta14-local-seed0-native",
+    "stage": "post",
+    "energy": 346.34355665110445,
+    "grad_inf": 0.0020634975543743182,
+    "grad_rms": 0.00041842545244793745,
+    "angles": {
+      "largest_bond_angle_degrees": 129.28985412545774,
+      "atom_ids": [
+        160,
+        169,
+        194
+      ]
+    },
+    "rebuilt_energy_difference": -2.069554057015921e-07,
+    "rebuilt_gradient_inf_difference": 2.8101609039765663e-08,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 346.34355685805986,
+      "max_scaled_error": 1.410073230168811e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-global-seed1-guarded",
+    "stage": "pre",
+    "energy": 462.6209167438492,
+    "grad_inf": 10.265384498131825,
+    "grad_rms": 1.5408325030761956,
+    "angles": {
+      "largest_bond_angle_degrees": 131.84504945174464,
+      "atom_ids": [
+        154,
+        163,
+        212
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 462.6209167438492,
+      "max_scaled_error": 1.3669944612560072e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-global-seed1-guarded",
+    "stage": "post",
+    "energy": 458.9540638140932,
+    "grad_inf": 0.1512225533435697,
+    "grad_rms": 0.02596741522927573,
+    "angles": {
+      "largest_bond_angle_degrees": 131.19856122949983,
+      "atom_ids": [
+        154,
+        163,
+        212
+      ]
+    },
+    "rebuilt_energy_difference": -0.00011798085836289829,
+    "rebuilt_gradient_inf_difference": 9.124296168339097e-07,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 458.9541817949516,
+      "max_scaled_error": 2.3348396454830195e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-global-seed1-native",
+    "stage": "pre",
+    "energy": 455.1816746779396,
+    "grad_inf": 6.5307860439015535,
+    "grad_rms": 1.5242979724585772,
+    "angles": {
+      "largest_bond_angle_degrees": 132.0055969737256,
+      "atom_ids": [
+        83,
+        84,
+        85
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 455.1816746779396,
+      "max_scaled_error": 2.4291222673333834e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-global-seed1-native",
+    "stage": "post",
+    "energy": 447.4198131969843,
+    "grad_inf": 0.004294606654902208,
+    "grad_rms": 0.0006147109900388998,
+    "angles": {
+      "largest_bond_angle_degrees": 132.0273247817267,
+      "atom_ids": [
+        83,
+        84,
+        85
+      ]
+    },
+    "rebuilt_energy_difference": -2.1874541289435e-06,
+    "rebuilt_gradient_inf_difference": 1.9157808115594088e-07,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 447.41981538443844,
+      "max_scaled_error": 3.614165893033776e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-global-seed2-guarded",
+    "stage": "pre",
+    "energy": 459.37498906928295,
+    "grad_inf": 7.448846382217425,
+    "grad_rms": 1.4636919253432426,
+    "angles": {
+      "largest_bond_angle_degrees": 131.36161395956552,
+      "atom_ids": [
+        154,
+        163,
+        212
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 459.37498906928295,
+      "max_scaled_error": 2.1776207196344544e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-global-seed2-guarded",
+    "stage": "post",
+    "energy": 445.8398844330459,
+    "grad_inf": 1.0107480037019632,
+    "grad_rms": 0.18159471734205015,
+    "angles": {
+      "largest_bond_angle_degrees": 129.9750938913419,
+      "atom_ids": [
+        154,
+        163,
+        212
+      ]
+    },
+    "rebuilt_energy_difference": -0.0012814642885814465,
+    "rebuilt_gradient_inf_difference": 2.3421544726121013e-05,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 445.84116589733446,
+      "max_scaled_error": 2.7678569613776016e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-global-seed2-native",
+    "stage": "pre",
+    "energy": 469.03676889276346,
+    "grad_inf": 6.428526990149284,
+    "grad_rms": 1.4114446979103306,
+    "angles": {
+      "largest_bond_angle_degrees": 129.71891082811925,
+      "atom_ids": [
+        154,
+        163,
+        212
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 469.03676889276346,
+      "max_scaled_error": 5.217877381835656e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-global-seed2-native",
+    "stage": "post",
+    "energy": 466.82370202817697,
+    "grad_inf": 0.002541758091032388,
+    "grad_rms": 0.00027676317857245144,
+    "angles": {
+      "largest_bond_angle_degrees": 129.88088673135908,
+      "atom_ids": [
+        154,
+        163,
+        212
+      ]
+    },
+    "rebuilt_energy_difference": -1.2649682162191311e-05,
+    "rebuilt_gradient_inf_difference": 3.626586713156854e-07,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 466.82371467785913,
+      "max_scaled_error": 4.923405747427566e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-local-seed2-guarded",
+    "stage": "pre",
+    "energy": 459.5377255846365,
+    "grad_inf": 8.143838894883116,
+    "grad_rms": 1.5110212549785182,
+    "angles": {
+      "largest_bond_angle_degrees": 130.66561929878142,
+      "atom_ids": [
+        154,
+        163,
+        212
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 459.5377255846365,
+      "max_scaled_error": 1.8011164364395427e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-local-seed2-guarded",
+    "stage": "post",
+    "energy": 422.1881825641724,
+    "grad_inf": 0.18917727050551067,
+    "grad_rms": 0.04126007574522241,
+    "angles": {
+      "largest_bond_angle_degrees": 129.21657192230808,
+      "atom_ids": [
+        206,
+        215,
+        238
+      ]
+    },
+    "rebuilt_energy_difference": -0.004328434480612486,
+    "rebuilt_gradient_inf_difference": 0.0004851707058401572,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 422.192510998653,
+      "max_scaled_error": 2.1532058666340337e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-local-seed2-native",
+    "stage": "pre",
+    "energy": 424.7366007813906,
+    "grad_inf": 8.121523497247344,
+    "grad_rms": 1.6072334114352866,
+    "angles": {
+      "largest_bond_angle_degrees": 129.2866689902785,
+      "atom_ids": [
+        127,
+        136,
+        161
+      ]
+    },
+    "derivative_check": {
+      "initial_energy": 424.7366007813906,
+      "max_scaled_error": 1.6313769741482798e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  },
+  {
+    "case": "mixed16-local-seed2-native",
+    "stage": "post",
+    "energy": 417.2109578618835,
+    "grad_inf": 0.0036463023895418403,
+    "grad_rms": 0.0005140914989248653,
+    "angles": {
+      "largest_bond_angle_degrees": 129.13362606805637,
+      "atom_ids": [
+        25,
+        34,
+        57
+      ]
+    },
+    "rebuilt_energy_difference": -1.8284981706528924e-07,
+    "rebuilt_gradient_inf_difference": 1.9223902594789344e-08,
+    "original_field_gradient_inf_difference": 0.0,
+    "derivative_check": {
+      "initial_energy": 417.21095804473333,
+      "max_scaled_error": 3.0081147741524986e-06,
+      "coordinate_checks": 24,
+      "directional_checks": 4,
+      "step_angstrom": 1e-06,
+      "large_energy_small_derivative_stencils": []
+    },
+    "derivatives_pass": true
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "wrapper_sha256": "ee265733910ff00b98200003c0d91027e9bae2da31c3cfcff343981c3de12e35",
+  "parent_analysis_sha256": "ba65747274243285968a30aeabf9ff70c6c7c7bbb2c803753dff7fcc5e471ac3",
+  "manifest_sha256": "46b7a53b2b0c5ad1a651eb175f1a25e5c2e830401f9a53295aae080ce2195a95",
+  "native_control_coordinates_match_previous_bitwise": true,
+  "source_and_plan_hashes_verified": true
+}

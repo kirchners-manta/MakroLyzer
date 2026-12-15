@@ -44,7 +44,7 @@ def vary_incoming_torsions(graph, incoming_ids, rng):
             graph.nodes[node].update(zip(('x', 'y', 'z'), map(float, rotation.apply(point - a) + a)))
 
 
-def validate_geometry(graph):
+def validate_geometry(graph, *, require_final=True):
     """Check convergence, finite coordinates, UFF bond lengths and severe clashes.
 
     Bond errors are relative to UFF equilibrium lengths (25% limit). Nonbonded
@@ -52,6 +52,8 @@ def validate_geometry(graph):
     directly bonded and common-neighbor (1–3) pairs are excluded. Coordinates
     and radii are in angstrom. These are acceptance checks, not a physical
     accuracy guarantee. No minimization runs here, including when loading files.
+    require_final=False inspects finite energies, bonds and clashes for placement
+    ranking only; it does not certify convergence or final acceptance.
     """
     from rdkit.Chem import AllChem
 
@@ -67,7 +69,9 @@ def validate_geometry(graph):
     if not isinstance(optimization, dict):
         result['reasons'].append('UFF diagnostics are malformed.')
         return result
-    if (optimization.get('converged') is not True
+    if require_final and optimization.get('scope', 'global') != 'global':
+        result['reasons'].append('Final geometry requires unrestricted UFF optimization.')
+    if require_final and (optimization.get('converged') is not True
             or type(optimization.get('status')) is not int or optimization['status'] != 0):
         result['reasons'].append('Final UFF optimization did not converge.')
     energies = [optimization.get(name, np.nan) for name in ('initial_energy', 'final_energy')]

@@ -238,3 +238,45 @@ The reporter is scoped to the run and changes no seeds, optimizer budgets,
 acceptance rules or saved archive fields. The implementation is in
 ``lignin/progress.py``; ``globalHelpers.optimization_observer()`` observes internal
 placement optimizations as well as ordinary growth and final passes.
+
+Local intermediate UFF (experimental)
+-------------------------------------
+
+``lignin/relaxation.py`` owns the versioned neighborhood policy. Before each
+addition the builder supplies the actual prefix, target ID and all incoming IDs.
+The selector detects changed participants from topology differences for each
+trial product, includes complete nearby units and closes ring membership.
+``globalHelpers.optimization_region()`` scopes this policy around internal
+placement trials and the following growth minimization. The shared optimizer
+receives graph-node IDs, maps them to RDKit indices, and applies noise and
+movement only to the selected atoms. Fixed atoms retain their full interactions.
+
+``geometry.relaxation="local"`` opts automatic/archive inputs in; absence means
+``"global"``. Local settings and policy version 1 persist in new archives.
+Intermediate traces report local scope and movable/fixed atom counts. Optional
+``optimization_trace(timings=True)`` adds wall times for profiling. Ordinary
+traces omit timings so deterministic comparisons remain possible.
+
+Final relaxation runs outside the region scope. A constrained minimum cannot
+replace the final unrestricted result, and final acceptance rejects local scope.
+Step-level recovery, wider retry regions and runtime limits remain future work.
+No large-strand acceleration or success rate is promised by this first checkpoint.
+
+Staged placement evaluation
+---------------------------
+
+``lignin/placement.py`` centralizes complete trial-product evaluation for resinol,
+spirodienone and dibenzodioxocin in both directions. Default full evaluation
+retains original candidate order, energy scoring and resinol's two passes.
+Optional ``geometry.placement="staged"`` (policy 1) uses 100-iteration screens,
+intermediate bond/clash/energy ranking, refinement of two candidates, and widening
+when the shortlist remains unsuitable. Resinol's repeat pass is conditional.
+``globalHelpers.optimization_phase()`` tags trace calls without resetting seeds.
+
+The winning initial placement is still returned by each connector. The scoped
+policy also retains its relaxed complete product. After topology is committed,
+``use_relaxed_placement()`` verifies an atom mapping and transfers coordinates
+onto a copy before growth relaxation. It never transfers bonds or labels.
+Final unrestricted UFF and final validation remain mandatory. Archive settings
+and policy versions persist; old inputs default to full. Geometry checks with
+``require_final=False`` are for intermediate ranking only, never final acceptance.

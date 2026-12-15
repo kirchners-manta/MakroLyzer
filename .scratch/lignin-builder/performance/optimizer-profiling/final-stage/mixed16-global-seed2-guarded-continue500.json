@@ -1,0 +1,52 @@
+{
+  "case": "mixed16-global-seed2-guarded",
+  "method": "continue500",
+  "seconds": 3.223770187003538,
+  "details": {
+    "budget": 500,
+    "seconds": 3.217940250004176,
+    "initial_energy": 445.84116589733446,
+    "final_energy": 442.72427801255077,
+    "rebuilt_field_energy_difference": 0.0,
+    "validation": {
+      "valid": false,
+      "reasons": [
+        "Final UFF optimization did not converge."
+      ],
+      "bond_tolerance": 0.25,
+      "clash_scale": 0.6,
+      "max_relative_bond_error": 0.03449350836325049,
+      "severe_clashes": 0
+    }
+  },
+  "validation": {
+    "valid": false,
+    "reasons": [
+      "Final UFF optimization did not converge."
+    ],
+    "bond_tolerance": 0.25,
+    "clash_scale": 0.6,
+    "max_relative_bond_error": 0.03449350836325049,
+    "severe_clashes": 0
+  },
+  "optimization": {
+    "converged": false,
+    "status": 1,
+    "initial_energy": 445.84116589733446,
+    "final_energy": 442.72427801255077,
+    "max_iterations": 500,
+    "minimizations": [
+      {
+        "status": 1,
+        "initial_energy": 445.84116589733446,
+        "final_energy": 442.72427801255077
+      }
+    ]
+  },
+  "energy": 442.7227732255378,
+  "grad_inf": 0.5116815928139019,
+  "grad_rms": 0.10704283780570911,
+  "rg_angstrom": 11.088814779315472,
+  "pre_sha256": "ca7f363b0f9e3063e89e238608b1ad7751f775eabf240dae52cb3c8481a22461",
+  "post_sha256": "1e766ea5d174031f0dd4c43028b8e0285f5dfc2ea916d0e27d3b69f091490cf5"
+}

@@ -1,0 +1,37 @@
+{
+  "source": "/home/katrin/phd/plastic/MakroLyzer-Development/MakroLyzer-Manta/.scratch/lignin-builder/performance/scaling-beta-ether/plan-14.json",
+  "source_sha256": "3183b321f27998c2822c9327e2b3fef78b603f88d90a9e06ae9cee88193bfd4a",
+  "python": "3.12.13",
+  "rdkit": "2026.9.1",
+  "scipy": "1.17.1",
+  "git": "8111fa7f9de4c61902dc529a26f9fc63e90985e7",
+  "elapsed_seconds": 11.055715043999953,
+  "snapshots": [
+    {
+      "name": "beta-global-n10-seed0",
+      "units": 10,
+      "atoms": 259,
+      "stage": "relaxation",
+      "step": 8,
+      "phase": null,
+      "call_index": 8,
+      "max_iterations": 500,
+      "noise_seed": 8,
+      "movable_atoms": 259,
+      "sha256": "a1393d7395041231ef2341c60f9c641d241f8b4195254d013f2106c79384fccb"
+    },
+    {
+      "name": "beta-global-n14-seed0",
+      "units": 14,
+      "atoms": 363,
+      "stage": "relaxation",
+      "step": 12,
+      "phase": null,
+      "call_index": 12,
+      "max_iterations": 500,
+      "noise_seed": 12,
+      "movable_atoms": 363,
+      "sha256": "e9bd171c51485ba2ba1e297729f57dd0819b3bebc1d7cd43af511e1b269cc11d"
+    }
+  ]
+}

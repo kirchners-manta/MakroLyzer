@@ -22,7 +22,9 @@ from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 
 
 GEOMETRY_DEFAULTS = {'enabled': True, 'attempts_per_strand': 3, 'max_candidates': 5, 'seed': 0,
-                     'intermediate_iterations': None}
+                     'intermediate_iterations': None, 'relaxation': 'global',
+                     'local_policy_version': None, 'placement': 'full',
+                     'placement_policy_version': None, 'optimizer': 'native'}
 
 
 def _same_json(left, right):
@@ -54,6 +56,28 @@ def _geometry_settings(data):
     _integer(result['seed'], 'geometry seed')
     if result['intermediate_iterations'] is not None:
         _integer(result['intermediate_iterations'], 'intermediate_iterations', 1)
+    if result['optimizer'] not in ('native', 'guarded'):
+        raise ValueError("Geometry optimizer must be 'native' or 'guarded'.")
+    if result['relaxation'] not in ('global', 'local'):
+        raise ValueError("Geometry relaxation must be 'global' or 'local'.")
+    if result['relaxation'] == 'local':
+        from MakroLyzer.builder_modules.lignin.relaxation import LOCAL_POLICY_VERSION
+        version = result['local_policy_version']
+        if version is not None and (type(version) is not int or version != LOCAL_POLICY_VERSION):
+            raise ValueError('Unsupported local relaxation policy version.')
+        result['local_policy_version'] = LOCAL_POLICY_VERSION
+    elif result['local_policy_version'] is not None:
+        raise ValueError('A local policy version requires local relaxation.')
+    if result['placement'] not in ('full', 'staged'):
+        raise ValueError("Geometry placement must be 'full' or 'staged'.")
+    if result['placement'] == 'staged':
+        from MakroLyzer.builder_modules.lignin.placement import PLACEMENT_POLICY_VERSION
+        version = result['placement_policy_version']
+        if version is not None and (type(version) is not int or version != PLACEMENT_POLICY_VERSION):
+            raise ValueError('Unsupported placement policy version.')
+        result['placement_policy_version'] = PLACEMENT_POLICY_VERSION
+    elif result['placement_policy_version'] is not None:
+        raise ValueError('A staged placement policy version requires staged placement.')
     return result
 
 
@@ -190,13 +214,16 @@ def _realize_ensemble(builder, data):
                           'warnings': [], 'optimizations': []}
                 data['geometry']['attempts'].append(record)
                 trace_context = globalHelpers.optimization_trace(
-                    seed, intermediate_iterations=settings.get('intermediate_iterations'))
+                    seed, intermediate_iterations=settings.get('intermediate_iterations'),
+                    optimizer=settings.get('optimizer', 'native'))
                 with trace_context as trace, warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always', RuntimeWarning)
                     try:
                         # A fresh worker prevents a failed attempt from carrying
                         # mutated coordinates or replay state into the next one.
-                        worker = type(builder)(strand.to_dict(), max_iterations=settings['max_iterations'])
+                        worker = type(builder)(strand.to_dict(), max_iterations=settings['max_iterations'],
+                                               relaxation=settings.get('relaxation', 'global'),
+                                               placement=settings.get('placement', 'full'))
                         graph = worker.replay_plan(strand, placement_seed=seed if attempt else None)
                         matching_atoms(strand.graph, graph)
                         report_progress('Checking chemistry and geometry')
@@ -332,9 +359,11 @@ class LigninEnsembleResult:
         geometry = data['geometry']
         _fields(geometry, ('settings', 'status', 'attempts'), 'Geometry record', ('settings', 'status', 'attempts'))
         setting_fields = (*GEOMETRY_DEFAULTS, 'max_iterations')
-        # The intermediate cap is optional in older version-1 archives. Missing
-        # or null retains the original full budget at every growth step.
-        required_settings = tuple(key for key in setting_fields if key != 'intermediate_iterations')
+        # Older archives predate the cap and local policy. Missing fields retain
+        # unrestricted global replay with the original per-step iteration budget.
+        required_settings = tuple(key for key in setting_fields
+                                  if key not in ('intermediate_iterations', 'relaxation', 'local_policy_version',
+                                                  'placement', 'placement_policy_version', 'optimizer'))
         _fields(geometry['settings'], setting_fields, 'Saved geometry settings', required_settings)
         settings = dict(geometry['settings'])
         _integer(settings.pop('max_iterations', None), 'max_iterations', 1)
@@ -392,6 +421,23 @@ class LigninEnsembleResult:
                     raise ValueError('Geometry attempt exceeds its budget.')
                 if not isinstance(record.get('warnings'), list) or not isinstance(record.get('optimizations'), list):
                     raise ValueError('Geometry attempt requires warnings and optimization records.')
+                # Older traces have no scope fields. New local traces must
+                # describe an actual intermediate partition under the local policy.
+                for call in record['optimizations']:
+                    if isinstance(call, dict) and 'phase' in call:
+                        if (settings.get('placement', 'full') != 'staged'
+                                or call['phase'] not in ('screen', 'refine', 'retry')
+                                or call.get('stage') != 'placement'):
+                            raise ValueError('Invalid staged placement phase.')
+                    if isinstance(call, dict) and 'scope' in call:
+                        if (call['scope'] != 'local' or settings.get('relaxation', 'global') != 'local'
+                                or call.get('stage') not in ('placement', 'relaxation')):
+                            raise ValueError('Invalid local optimization scope.')
+                        for name in ('movable_atoms', 'fixed_atoms', 'atom_count'):
+                            _integer(call.get(name), name)
+                        if (call['movable_atoms'] == 0
+                                or call['movable_atoms'] + call['fixed_atoms'] != call['atom_count']):
+                            raise ValueError('Local optimization atom counts are inconsistent.')
                 if record['status'] == 'failed' and not isinstance(record.get('error'), str):
                     raise ValueError('Failed geometry requires a diagnostic error.')
                 if record['status'] == 'succeeded' and (not isinstance(record.get('validation'), dict)
