@@ -48,11 +48,28 @@ A table with all atom types available in MakroLyzer and their corresponding prop
    :alt: Dihedral plot
 
 
-Additionally, the user can decide whether the analysis should be performed with ``--static-topology`` or if the graph is re-evaluated at each frame (default).
-The static topology option is useful for analysis of structures where bonds do not change over time.
+By default, structure and dynamic analysis build the graph once, using the first
+analyzed frame. Later frames update atom coordinates while keeping the same bonds
+and molecule selections. No topology option is needed. Atom count and ordering
+must stay fixed while a graph is reused.
+
+For changing connectivity, use ``--rebuild-topology-every N`` to reconstruct the
+graph and refresh molecule selections every N analyzed frames. ``N`` must be a
+positive integer; ``N=1`` rebuilds at every analyzed frame. The interval counts
+frames after applying ``-startStep``, ``-endStep`` and ``-nth``, starting with the
+first analyzed frame. For example, selecting frames 5, 8, 11, 14 and 17 with an
+interval of 2 rebuilds at frames 5, 11 and 17.
+
+.. code-block:: bash
+
+   MakroLyzer -xyz trajectory.xyz -Rg
+   MakroLyzer -xyz trajectory.xyz -Rg --rebuild-topology-every 10
 
 .. note::
-    The ``--static-topology`` is not possible for the modification functionalities of MakroLyzer! The keyword will be ignored if provided. If structure modification and structure analysis methods are requested by the user and the ``--static-topology`` keyword is given, the structure analysis are performed with static topology while the structure modification are performed with dynamic topology.
+    Structure modification always rebuilds its graph for every processed frame,
+    independently of the analysis topology options. Dynamic analyses such as
+    MSD and RMSD still require the same selected atom identities across frames,
+    including when topology is rebuilt.
 
 If only specific molecules of the structure should be considered during the analysis or modification, the user can select them using the ``-sel`` flag followed by a selection string.
 Molecules can either be selected by exact formula or an element set. An exact composition includes digits (e.g. C2H6, CH4, C1H4), while an element set only contains element symbols without digits (e.g. CHO, CNH).

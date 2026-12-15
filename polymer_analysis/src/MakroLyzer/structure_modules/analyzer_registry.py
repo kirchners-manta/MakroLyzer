@@ -25,6 +25,16 @@ from MakroLyzer.structure_modules.ConvexHullVolume import ConvexHullVolumeAnalyz
 from MakroLyzer.structure_modules.ConvexHullSolvent import ConvexHullSolventAnalyzer
 from MakroLyzer.structure_modules.DistanceFromCOM import DistanceFromCOMAnalyzer
 from MakroLyzer.structure_modules.structureBase import OutputHandler
+from MakroLyzer.structure_modules.DNAAxis import DNAAxisAnalyzer
+
+
+def create_dna_axis(args, **context):
+    """Create the graph-based DNA centerline analyzer with normal output routing."""
+    filename = args.get('dnaAxis')
+    if filename is None:
+        return None
+    output_handler = OutputHandler(output_path(args, filename), mode='streaming')
+    return DNAAxisAnalyzer(output_handler)
 
 
 def create_hbonds(args, **context):
@@ -241,6 +251,7 @@ def create_distance_from_com(args, **context):
 
 
 ANALYZERS_REGISTRATION = {
+    'dnaAxis': create_dna_axis,
     'hbonds': create_hbonds,
     'hbondPositions': create_hbond_positions,
     'hbondsBetween': create_hbonds_between,
