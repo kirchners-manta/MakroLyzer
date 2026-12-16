@@ -54,11 +54,9 @@ def validate_geometry(graph, *, require_final=True, require_convergence=True):
     accuracy guarantee. No minimization runs here, including when loading files.
     require_final=False inspects finite energies, bonds and clashes for placement
     ranking only; it does not certify convergence or final acceptance.
-    require_convergence=False permits native status 1 as a starting structure;
-    unrestricted scope and geometry checks still apply.
+    require_convergence=False permits a native iteration-limit result (status 1)
+    as a starting structure; unrestricted scope and geometry checks still apply.
     """
-    # Warning mode permits only the native iteration-limit status; all other
-    # final scope, energy, bond and contact checks remain mandatory.
     from rdkit.Chem import AllChem
 
     nodes = list(graph)
@@ -86,6 +84,7 @@ def validate_geometry(graph, *, require_final=True, require_convergence=True):
         result['reasons'].append('UFF energies are missing or nonfinite.')
     molecule = molecule_from_graph(graph)
     errors = []
+    worst_bond = None
     for bond in molecule.GetBonds():
         a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
         params = AllChem.GetUFFBondStretchParams(molecule, a, b)
@@ -93,21 +92,41 @@ def validate_geometry(graph, *, require_final=True, require_convergence=True):
             result['reasons'].append('A bond has no UFF reference length.')
             continue
         equilibrium = params[1]
-        errors.append(abs(np.linalg.norm(positions[a] - positions[b]) / equilibrium - 1))
+        distance = float(np.linalg.norm(positions[a] - positions[b]))
+        error = abs(distance / equilibrium - 1)
+        errors.append(error)
+        if worst_bond is None or error > worst_bond['relative_error']:
+            worst_bond = {'atoms': [nodes[a], nodes[b]],
+                          'units': [graph.nodes[nodes[a]].get('monomer_id'),
+                                    graph.nodes[nodes[b]].get('monomer_id')],
+                          'distance_angstrom': distance, 'reference_angstrom': equilibrium,
+                          'relative_error': float(error)}
     result['max_relative_bond_error'] = float(max(errors, default=0))
+    result['worst_bond'] = worst_bond
     if result['max_relative_bond_error'] > BOND_TOLERANCE:
         result['reasons'].append('A bond length exceeds the UFF-relative tolerance.')
     radii_table = dictVdW()
     radii = [radii_table[graph.nodes[node]['element']] for node in nodes]
     clashes = 0
+    worst_clash = None
     # A spatial index avoids an all-pairs distance matrix for long strands.
     for a, b in cKDTree(positions).query_pairs(2 * max(radii) * CLASH_SCALE):
         left, right = nodes[a], nodes[b]
         if graph.has_edge(left, right) or set(graph[left]).intersection(graph[right]):
             continue
-        if np.linalg.norm(positions[a] - positions[b]) < CLASH_SCALE * (radii[a] + radii[b]):
+        distance = float(np.linalg.norm(positions[a] - positions[b]))
+        threshold = CLASH_SCALE * (radii[a] + radii[b])
+        if distance < threshold:
             clashes += 1
+            ratio = distance / threshold
+            if worst_clash is None or ratio < worst_clash['threshold_ratio']:
+                worst_clash = {'atoms': [left, right],
+                               'units': [graph.nodes[left].get('monomer_id'),
+                                         graph.nodes[right].get('monomer_id')],
+                               'distance_angstrom': distance, 'threshold_angstrom': threshold,
+                               'threshold_ratio': float(ratio)}
     result['severe_clashes'] = clashes
+    result['worst_clash'] = worst_clash
     if clashes:
         result['reasons'].append('Severe nonbonded contacts remain.')
     result['valid'] = not result['reasons']

@@ -27,6 +27,8 @@ structures/
     topology-only run or when no complete ensemble passes geometry validation.
 
 structure-vis/
+    strand_X_units.svg shows H/G/S circles and motif-colored connections,
+    with a legend. These show topology only, not a 3D conformation.
     SVG chemical drawings, one per reported strand. Open in a browser or vector
     graphics editor. These are schematic 2D depictions, not projections of the
     final 3D conformation. Atom symbols are black and yellow bonds connect
@@ -99,10 +101,15 @@ def write_run(result, directory, *, xyz_name='lignin.xyz', archive_name='ensembl
     data = result.data
     candidate = _reported_candidate(data)
     images = {}
+    schematics = {}
     drawing_errors = []
     if candidate is not None:
         for plan in candidate['plans']:
             strand = LigninStrand.from_dict(plan)
+            from MakroLyzer.builder_modules.lignin.schematics import draw_unit_schematic
+            schematic = folder/'structure-vis'/f'strand_{strand.strand_id}_units.svg'
+            draw_unit_schematic(strand, schematic)
+            schematics[strand.strand_id] = schematic.relative_to(folder).as_posix()
             # Save the same candidate shown in the report, including failure fallback.
             strand.save(histories/f'strand{strand.strand_id}.json')
             image = folder/'structure-vis'/f'strand_{strand.strand_id}.svg'
@@ -112,7 +119,7 @@ def write_run(result, directory, *, xyz_name='lignin.xyz', archive_name='ensembl
                 drawing_errors.append(f'Strand {strand.strand_id}: {error}')
             else:
                 images[strand.strand_id] = image.relative_to(folder).as_posix()
-    text = format_report(data, images, folder)
+    text = format_report(data, images, folder, schematics=schematics)
     if drawing_errors:
         text += '\n## Unavailable 2D drawings\n\n' + '\n'.join(f'- {error}' for error in drawing_errors) + '\n'
     (folder/'report.md').write_text(text, encoding='utf-8')
@@ -238,7 +245,7 @@ def _formula(formula):
     return ''.join(f'{key}{formula[key] if formula[key] != 1 else ""}' for key in order)
 
 
-def format_report(data, images, folder):
+def format_report(data, images, folder, *, schematics=None):
     """Format target comparison first, then compact chemical strand summaries.
 
     For geometry failure, report the best theoretical candidate with an explicit
@@ -292,7 +299,7 @@ def format_report(data, images, folder):
         files = {item['strand_id']: item['path'] for item in data['outputs']['xyz']}
         for plan in candidate['plans']:
             strand = LigninStrand.from_dict(plan)
-            lines += _strand_lines(strand, records[strand.strand_id], images, files, folder)
+            lines += _strand_lines(strand, records[strand.strand_id], images, files, folder, schematics=schematics)
     lines += ['## Search and geometry diagnostics', '',
               f"Geometry: **{data['geometry']['status']}**. Seed: {data['search']['settings']['seed']}.", '',
               'Geometry reports the outcome of 3D construction and validation. '
@@ -387,7 +394,7 @@ def _composition_lines(record):
     return lines
 
 
-def _strand_lines(strand, record, images, files, folder):
+def _strand_lines(strand, record, images, files, folder, *, schematics=None):
     """Show a structure and one compact property table for a saved strand.
 
     Origins include counts and percentages; only present motifs are listed.
@@ -399,6 +406,8 @@ def _strand_lines(strand, record, images, files, folder):
     if identity in files:
         relative = Path(files[identity]).relative_to(folder).as_posix()
         lines += [f'[3D XYZ coordinates]({quote(relative)})', '']
+    if schematics and identity in schematics:
+        lines += [f'![Strand {identity}: H/G/S unit diagram]({quote(schematics[identity])})', '']
     if identity in images:
         lines += [f'![Strand {identity}: schematic chemical structure]({quote(images[identity])})', '']
     origins = '; '.join(f"{kind}: {count} ({_fraction(record['composition'][kind])})"

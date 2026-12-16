@@ -1,3 +1,12 @@
+Acceptance-policy update (2026-12-16, implemented at user request): automatic
+`[geometry] require_convergence = false` permits native UFF status 1 with valid
+chemistry, finite values and passing geometry checks. Default and older archives
+remain strict. Warning mode exports starting structures with explicit terminal,
+report and XYZ warnings and preserves actual convergence status in archives.
+Guarded recovery is skipped when nonconvergence is the only issue under this
+policy. This supersedes mandatory-convergence wording below only for this opt-in;
+experimental reliability/runtime claims remain unresolved.
+
 # Automatic lignin builder: implementation plan
 
 Status: agreed design; steps 1–6 implemented. Updated 2026-12-14.

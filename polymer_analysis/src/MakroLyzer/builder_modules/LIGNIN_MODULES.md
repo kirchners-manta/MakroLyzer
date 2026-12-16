@@ -44,10 +44,12 @@ builder_modules/
         search.py, sampling.py           # bounded ensemble generation
         ensemble.py, geometry.py         # 3D orchestration and acceptance
         progress.py                      # live terminal stages / elapsed time
+        diagnostics.py                   # durable plans and optimizer events
         relaxation.py                    # experimental local UFF region selection
         placement.py                     # full/staged trial evaluation and warm starts
         guarded.py                       # experimental guarded intermediate UFF
         input.py, output.py              # user inputs and run bundles
+        schematics.py                    # H/G/S unit and motif-colored diagrams
         helpers.py, monomers.py          # lignin atom utilities and H/G/S loader
         connections/                     # chemical operations and placement
         templates/                       # labeled monolignol data
@@ -180,6 +182,15 @@ or Python request dictionaries.
 - `render_output()` writes explicit graphs as XYZ or delegates automatic
   run-folder/coordinate/report output to the structured result. Native graphs retain
   plan/verification metadata.
+
+### [lignin/diagnostics.py](lignin/diagnostics.py) — durable run diagnostics
+
+When an automatic run has an output directory, saves the search data and
+replayable candidate strand plans before geometry. Appends per-attempt UFF
+start/finish events and timing, and saves final optimization coordinates and
+geometry diagnostics even for failed attempts. These snapshots are diagnostic,
+not accepted output or a general checkpoint/resume mechanism. Existing folders
+are preserved; an interruption during search precedes diagnostic creation.
 
 ### [lignin/progress.py](lignin/progress.py) — live terminal status
 
@@ -342,6 +353,21 @@ No XYZ bond inference, stereochemistry inference or UFF is used, and saved 3D
 coordinates stay unchanged. `format_report()` handles readable units, fractions,
 deviations and relative file links. `info.txt` explains each artifact, including
 the JSON archive's role for programmatic loading rather than everyday review.
+
+### [lignin/schematics.py](lignin/schematics.py) — unit-level topology pictures
+
+`unit_graph()` collapses final motif-owned atom bonds into actual unit adjacencies,
+retaining composite cycles and motif categories. `draw_unit_schematic()` draws
+H/G/S circles with bold labels sized to 90% of their diameter and consistently
+colored connections with a legend in SVG;
+seeded compact layout is schematic and never changes 3D coordinates.
+The bounded SVG canvas and bottom legend keep labels readable on larger strands. Automatic run
+folders include `strand_X_units.svg` in `structure-vis`, linked from
+the report alongside the existing chemical drawings. `write_saved_schematics()`
+loads a native plan, selected/reported ensemble or history directory without
+search or UFF. CLI `--lignin-diagrams HISTORY` invokes this path; optional
+`--lignin-output-dir` chooses the destination run. Existing SVG files receive
+numbered suffixes. Invalid inputs are rejected before creating drawings.
 
 ### [lignin/geometry.py](lignin/geometry.py) — retry alternatives and geometry acceptance
 

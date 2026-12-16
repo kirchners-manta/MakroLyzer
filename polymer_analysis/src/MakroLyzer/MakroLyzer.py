@@ -25,6 +25,11 @@ def main():
             path = write_example(args['lignin_example'])
             print(f'Created {path}. Edit it, then run MakroLyzer -buildLignin {path}.')
             return
+        if args.get('lignin_diagrams') is not None:
+            from MakroLyzer.builder_modules.lignin.schematics import write_saved_schematics
+            paths = write_saved_schematics(args['lignin_diagrams'], args.get('lignin_output_dir'))
+            print(f'Created {len(paths)} strand diagrams (SVG) in {paths[0].parent}')
+            return
         if builder:
             results = BuilderMain.main(args)
             for result in results.values():

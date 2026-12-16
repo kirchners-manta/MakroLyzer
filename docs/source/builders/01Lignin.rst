@@ -231,6 +231,45 @@ verified 3D results from theoretical structures. A valid 3D result can still mis
 a target. Failed geometry writes no XYZ; an exhausted search may have no complete
 structures. The CLI saves diagnostics before exiting with an error for these failures.
 
+For automatic builds, a separate ``<run-name>-diagnostics`` folder is created
+as soon as search finishes, before 3D construction. It contains the retained
+search results, replayable candidate strand plans, and ``events.jsonl`` with
+optimizer start and completion times, settings, attempt seeds and failures.
+Files named ``attempt-*-final.json`` contain final optimizer coordinates and
+geometry details for diagnosis, including the worst bond and contact. These
+coordinates can be invalid and are not accepted structures. The final optimizer
+result may differ from the geometry selected by the builder. An interrupted
+call may have a start event without a completion event. Existing diagnostics
+folders get numbered suffixes; the terminal reports the actual folder. If a
+run stops during search, these files have not yet been created.
+
+H/G/S strand diagrams
+---------------------
+
+Each automatic run also saves ``strand_X_units.svg``
+in ``structure-vis``. Circles show H/G/S unit origins; colored connections and a
+legend show the final canonical motif types. Multiple atom bonds between the
+same units in one motif form one line. Composite motifs retain their actual
+unit connections and cycles. A compact layout and bottom legend keep larger
+diagrams readable. The diagram shows topology, not a 3D conformation.
+The report links these diagrams alongside the atom-level chemical drawings.
+
+Generate diagrams from existing construction histories without search or UFF:
+
+.. code-block:: bash
+
+   MakroLyzer --lignin-diagrams my-lignin/construction-histories
+   MakroLyzer --lignin-diagrams my-lignin/construction-histories/strand0.json
+   MakroLyzer --lignin-diagrams my-lignin/construction-histories/ensemble.json
+
+A directory reads its ``strand*.json`` plans. An ensemble draws the candidate
+shown in its report (the selected candidate or best theoretical fallback).
+Images go into the existing run's ``structure-vis`` directory. To select a new
+destination, append ``--lignin-output-dir my-diagrams``; files then go in
+``my-diagrams/structure-vis``. Existing images get numbered suffixes. Input
+histories and previously generated files are preserved. Automatic settings
+TOML files must be built first; this command accepts saved plans and archives.
+
 Export starting structures with a convergence warning
 ----------------------------------------------------
 

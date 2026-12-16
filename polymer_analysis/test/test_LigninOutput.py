@@ -113,7 +113,8 @@ def test_real_cli_example_generation_and_toml_run(tmp_path, monkeypatch, capsys)
     result = LigninEnsembleResult.load(folder/'construction-histories'/'ensemble.json')
     assert result.status == 'complete'
     assert len(list((folder/'structures').glob('*.xyz'))) == 1
-    assert len(list((folder/'structure-vis').glob('*.svg'))) == 1
+    assert len(list((folder/'structure-vis').glob('*.svg'))) == 2
+    assert not list((folder/'structure-vis').glob('*.png'))
     text = (folder/'report.md').read_text()
     assert text.index('| Target |') < text.index('## Strand 0')
     assert '| Origin: G | 100% | 100% | 0 pp | ±5 pp | yes |' in text
@@ -312,3 +313,94 @@ def test_custom_archive_cannot_overwrite_an_individual_plan(tmp_path):
     with pytest.raises(ValueError, match='reserved'):
         result.write_run(tmp_path/'run', archive_name='strand0.json')
     assert not (tmp_path/'run').exists()
+
+
+@pytest.mark.parametrize('linker', list(LINKAGE_OPERATIONS))
+def test_unit_diagram_preserves_real_motif_adjacencies(tmp_path, monkeypatch, linker):
+    """All directional/composite motifs keep actual unit edges without UFF."""
+    from MakroLyzer.builder_modules.lignin.schematics import unit_graph, draw_unit_schematic
+
+    def forbidden(*args, **kwargs):
+        pytest.fail('A topology schematic entered UFF.')
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbidden)
+    strand = LigninStrand('G')
+    if linker == 'spirodienone-beta-1':
+        strand.add('beta-O-4', 'G')
+    incoming = tuple('G' for _ in LINKAGE_OPERATIONS[linker].incoming_roles)
+    strand.add(linker, incoming)
+    before = strand.to_dict()
+    graph = unit_graph(strand)
+    atoms = strand.graph
+    expected = {frozenset((atoms.nodes[a]['monomer_id'], atoms.nodes[b]['monomer_id']))
+                for a, b in atoms.edges if atoms.nodes[a]['monomer_id'] != atoms.nodes[b]['monomer_id']}
+    assert {frozenset(pair) for pair in graph.edges} == expected
+    assert set(graph) == set(strand.monomers)
+    assert all(attrs['motifs'] for _, _, attrs in graph.edges(data=True))
+    svg = draw_unit_schematic(strand, tmp_path/'units.svg')
+    root = ET.fromstring(svg.read_text())
+    groups = {item.attrib.get('id', '') for item in root.iter()}
+    assert len([name for name in groups if name.startswith('unit-')]) == len(strand.monomers)
+    assert not list(tmp_path.glob('*.png'))
+    assert 'Topology schematic' not in svg.read_text()
+    assert f'Strand {strand.strand_id}' not in svg.read_text()
+    assert strand.to_dict() == before
+
+
+@pytest.mark.parametrize('source_kind', ['plan', 'ensemble', 'directory'])
+def test_cli_draws_saved_histories_without_search_or_uff(tmp_path, monkeypatch, capsys, source_kind):
+    """Actual CLI regenerates protected SVGs beside existing run histories."""
+    result = LigninBuilder(request(3, enabled=False), output_dir=tmp_path/'run').run()
+    histories = tmp_path/'run'/'construction-histories'
+    source = {'plan': histories/'strand0.json', 'ensemble': histories/'ensemble.json',
+              'directory': histories}[source_kind]
+    before = {p: p.read_bytes() for p in histories.iterdir()}
+
+    def forbidden(*args, **kwargs):
+        pytest.fail('Drawing saved histories must not search or relax.')
+    monkeypatch.setattr(globalHelpers, 'optimize_structure', forbidden)
+    monkeypatch.setattr('MakroLyzer.builder_modules.lignin.ensemble.search_ensembles', forbidden)
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '--lignin-diagrams', str(source)])
+    main()
+    assert 'Created 1 strand diagrams' in capsys.readouterr().out
+    folder = tmp_path/'run'/'structure-vis'
+    assert (folder/'strand_0_units_1.svg').is_file()
+    assert not list(folder.glob('*.png'))
+    assert {p: p.read_bytes() for p in histories.iterdir()} == before
+    assert result.status == 'topology_only'
+
+
+def test_diagrams_reject_automatic_settings_without_building(tmp_path, monkeypatch):
+    """A settings file is not a saved construction history."""
+    from MakroLyzer.builder_modules.lignin.schematics import write_saved_schematics
+    path = tmp_path/'settings.toml'
+    path.write_text(TOML_INPUT)
+    with pytest.raises(ValueError, match='saved native strand'):
+        write_saved_schematics(path)
+    assert not (tmp_path/'structure-vis').exists()
+
+
+
+def test_diagram_origins_and_destination(tmp_path):
+    """H/G/S origins are visible, and explicit output leaves histories intact."""
+    from MakroLyzer.builder_modules.lignin.schematics import write_saved_schematics
+    strand = LigninStrand('H')
+    strand.add('beta-O-4', 'S')
+    strand.add('beta-O-4', 'G')
+    path = tmp_path/'saved.json'
+    strand.save(path)
+    files = write_saved_schematics(path, tmp_path/'pictures')
+    assert all(p.parent == tmp_path/'pictures'/'structure-vis' for p in files)
+    root = ET.parse(files[0]).getroot()
+    text = [node.text for node in root.iter('{http://www.w3.org/2000/svg}text')]
+    assert {'H', 'G', 'S'} <= set(text)
+    assert LigninStrand.load(path).to_dict() == strand.to_dict()
+
+
+@pytest.mark.parametrize('extra', [['-buildLignin', 'input.toml'], ['--lignin-topology-only'],
+                                  ['--lignin-example'], ['--lignin-report', 'ensemble.json']])
+def test_diagram_cli_rejects_building_options(monkeypatch, extra):
+    """Conflicting modes fail at the CLI boundary before accessing inputs."""
+    monkeypatch.setattr('sys.argv', ['MakroLyzer', '--lignin-diagrams', 'saved.json', *extra])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2

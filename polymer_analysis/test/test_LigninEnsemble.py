@@ -809,8 +809,47 @@ def test_progress_heartbeat_during_optimizer_call(monkeypatch, capsys):
     assert capsys.readouterr().err.count('UFF seed') >= 2
 
 
+def test_live_diagnostics_preserve_plans_and_failed_final(tmp_path, monkeypatch):
+    """An interrupted or rejected build retains replayable plans and UFF evidence."""
+    force_nonconvergence(monkeypatch, lambda context, graph: context['stage'] in ('relaxation', 'final'))
+    request = automatic(2, 1)
+    request['geometry'].update(attempts_per_strand=1, max_candidates=1)
+    builder = LigninBuilder(request, output_dir=tmp_path / 'sample')
+    result = builder.run()
+    assert result.status == 'geometry_failed'
+    folder = tmp_path / 'sample-diagnostics'
+    search = json.loads((folder / 'search.json').read_text())
+    assert search['candidates']
+    plan_path = next(folder.glob('candidate-*-strand-*.json'))
+    LigninStrand.from_dict(json.loads(plan_path.read_text()))
+    events = [json.loads(line) for line in (folder / 'events.jsonl').read_text().splitlines()]
+    assert any(event['event'] == 'optimization_started' and event['stage'] == 'final' for event in events)
+    assert any(event['event'] == 'optimization_finished' and event['stage'] == 'final'
+               and event['converged'] is False and event['elapsed_seconds'] >= 0 for event in events)
+    assert any(event['event'] == 'attempt_finished' and event['status'] == 'failed' for event in events)
+    snapshot = json.loads((folder / 'attempt-0-final.json').read_text())
+    assert snapshot['atoms'] and snapshot['validation']['worst_bond']
+    assert snapshot['optimization']['converged'] is False
 
 
+def test_live_diagnostics_survive_interruption(tmp_path, monkeypatch):
+    """Plans and the start event reach disk before a long UFF call can stop."""
+    original = globalHelpers._optimize_structure
+
+    def interrupted(graph, max_iterations=1500, **kwargs):
+        if globalHelpers._OPTIMIZATION_CONTEXT.get()['stage'] == 'final':
+            raise KeyboardInterrupt()
+        return original(graph, max_iterations, **kwargs)
+
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', interrupted)
+    builder = LigninBuilder(automatic(2, 1), output_dir=tmp_path / 'sample')
+    with pytest.raises(KeyboardInterrupt):
+        builder.run()
+    folder = tmp_path / 'sample-diagnostics'
+    assert (folder / 'search.json').exists()
+    events = [json.loads(line) for line in (folder / 'events.jsonl').read_text().splitlines()]
+    assert events[-1]['event'] == 'optimization_started'
+    assert events[-1]['stage'] == 'final'
 
 
 @pytest.mark.parametrize('optimizer', ['native', 'guarded'])

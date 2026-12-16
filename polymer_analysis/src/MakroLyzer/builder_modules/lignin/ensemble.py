@@ -136,7 +136,18 @@ def build_ensemble(builder, config):
         'provenance': {'MakroLyzer': version('MakroLyzer'), 'python': platform.python_version(),
                        'networkx': version('networkx'), 'rdkit': version('rdkit')},
     }
-    return _realize_ensemble(builder, data)
+    diagnostics = _diagnostics(builder, data)
+    return _realize_ensemble(builder, data, diagnostics=diagnostics)
+
+
+def _diagnostics(builder, data):
+    """Save retained plans before geometry when a run folder is configured."""
+    if builder.output_dir is None:
+        return None
+    from MakroLyzer.builder_modules.lignin.diagnostics import BuildDiagnostics
+    diagnostics = BuildDiagnostics(builder.output_dir)
+    diagnostics.plans(data)
+    return diagnostics
 
 
 def replay_ensemble(builder, saved, *, topology_only=False):
@@ -166,10 +177,11 @@ def replay_ensemble(builder, saved, *, topology_only=False):
                 outputs={'report': None, 'xyz': []})
     data['provenance'] = {'MakroLyzer': version('MakroLyzer'), 'python': platform.python_version(),
                           'networkx': version('networkx'), 'rdkit': version('rdkit')}
-    return _realize_ensemble(builder, data)
+    diagnostics = _diagnostics(builder, data)
+    return _realize_ensemble(builder, data, diagnostics=diagnostics)
 
 
-def _realize_ensemble(builder, data):
+def _realize_ensemble(builder, data, *, diagnostics=None):
     """Realize saved candidate dictionaries using shared bounded geometry checks.
 
     Both fresh search and archive replay use the same strand retries, chemistry
@@ -216,9 +228,15 @@ def _realize_ensemble(builder, data):
                           'attempt': attempt + 1, 'seed': seed, 'status': 'failed',
                           'warnings': [], 'optimizations': []}
                 data['geometry']['attempts'].append(record)
+                if diagnostics is not None:
+                    diagnostics.attempt = {'index': identity, 'candidate_id': candidate['id'],
+                                           'strand_id': strand.strand_id,
+                                           'attempt': attempt + 1, 'seed': seed}
+                    diagnostics.event('attempt_started', attempt=diagnostics.attempt)
                 trace_context = globalHelpers.optimization_trace(
                     seed, intermediate_iterations=settings.get('intermediate_iterations'),
                     optimizer=settings.get('optimizer', 'native'),
+                    event_callback=diagnostics.optimization if diagnostics is not None else None,
                     require_convergence=settings.get('require_convergence', True))
                 with trace_context as trace, warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always', RuntimeWarning)
@@ -250,6 +268,10 @@ def _realize_ensemble(builder, data):
                     finally:
                         record['warnings'] = [str(item.message) for item in caught]
                         record['optimizations'] = deepcopy(trace['calls'])
+                if diagnostics is not None:
+                    diagnostics.event('attempt_finished', attempt=diagnostics.attempt,
+                                      status=record['status'], error=record.get('error'),
+                                      validation=record.get('validation'), warnings=record['warnings'])
                 report_progress('Strand succeeded' if record['status'] == 'succeeded'
                                 else f"Attempt failed: {record.get('error', 'geometry rejected')}")
                 if record['status'] == 'succeeded' and graph.graph['uff_optimization']['converged'] is False:

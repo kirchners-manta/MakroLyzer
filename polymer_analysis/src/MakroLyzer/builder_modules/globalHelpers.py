@@ -46,7 +46,7 @@ _OPTIMIZATION_CONTEXT = ContextVar('builder_optimization_context', default=None)
 
 
 @contextmanager
-def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, optimizer='native',
+def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, optimizer='native', event_callback=None,
                        require_convergence=True):
     """Collect every optimizer call, including calls inside placement routines.
 
@@ -57,12 +57,14 @@ def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, o
     seed-only and final relaxation retain the caller's full iteration limit.
     optimizer selects the experimental lignin guarded intermediate optimizer;
     native remains the default. timings=True adds wall-clock measurements for profiling; ordinary traces
-    remain deterministic and do not contain elapsed times. require_convergence
-    controls whether guarded final recovery is needed for an otherwise valid
-    native result that reached its iteration limit.
+    remain deterministic and do not contain elapsed times. event_callback, when
+    supplied, receives the start, finish or failure record and corresponding graph.
+    require_convergence controls whether guarded final recovery is needed for an
+    otherwise valid native result that reached its iteration limit.
     """
     trace = {'seed': seed, 'stage': 'seed', 'step': None, 'calls': [],
-             'intermediate_iterations': intermediate_iterations, 'timings': timings}
+             'intermediate_iterations': intermediate_iterations, 'timings': timings,
+             'event_callback': event_callback}
     if optimizer not in ('native', 'guarded'):
         raise ValueError("optimizer must be 'native' or 'guarded'.")
     if optimizer == 'guarded':
@@ -228,6 +230,8 @@ def optimize_structure(graph, max_iterations=1500, *, movable_nodes=None):
             record.update(scope='local', movable_atoms=len(movable_nodes),
                           fixed_atoms=len(graph) - len(movable_nodes))
         trace['calls'].append(record)
+        if trace['event_callback'] is not None:
+            trace['event_callback']('started', deepcopy(record), graph)
     started = perf_counter() if trace is not None and trace['timings'] else None
     try:
         # Do not pass a new keyword on the old path: preserve existing callers
@@ -246,11 +250,15 @@ def optimize_structure(graph, max_iterations=1500, *, movable_nodes=None):
             record.update(error=str(error), status='failed')
             if started is not None:
                 record['elapsed_seconds'] = perf_counter() - started
+            if trace['event_callback'] is not None:
+                trace['event_callback']('failed', deepcopy(record), graph)
         raise
     if record is not None:
         record.update(deepcopy(result.graph['uff_optimization']))
         if started is not None:
             record['elapsed_seconds'] = perf_counter() - started
+        if trace['event_callback'] is not None:
+            trace['event_callback']('finished', deepcopy(record), result)
     return result
 
 
