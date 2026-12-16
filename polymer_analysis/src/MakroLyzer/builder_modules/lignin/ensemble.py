@@ -24,7 +24,8 @@ from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 GEOMETRY_DEFAULTS = {'enabled': True, 'attempts_per_strand': 3, 'max_candidates': 5, 'seed': 0,
                      'intermediate_iterations': None, 'relaxation': 'global',
                      'local_policy_version': None, 'placement': 'full',
-                     'placement_policy_version': None, 'optimizer': 'native'}
+                     'placement_policy_version': None, 'optimizer': 'native',
+                     'require_convergence': True}
 
 
 def _same_json(left, right):
@@ -51,6 +52,8 @@ def _geometry_settings(data):
     result = dict(GEOMETRY_DEFAULTS, **data)
     if type(result['enabled']) is not bool:
         raise ValueError('Geometry enabled must be boolean.')
+    if type(result['require_convergence']) is not bool:
+        raise ValueError('Geometry require_convergence must be boolean.')
     for key in ('attempts_per_strand', 'max_candidates'):
         _integer(result[key], key, 1)
     _integer(result['seed'], 'geometry seed')
@@ -215,7 +218,8 @@ def _realize_ensemble(builder, data):
                 data['geometry']['attempts'].append(record)
                 trace_context = globalHelpers.optimization_trace(
                     seed, intermediate_iterations=settings.get('intermediate_iterations'),
-                    optimizer=settings.get('optimizer', 'native'))
+                    optimizer=settings.get('optimizer', 'native'),
+                    require_convergence=settings.get('require_convergence', True))
                 with trace_context as trace, warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always', RuntimeWarning)
                     try:
@@ -224,13 +228,19 @@ def _realize_ensemble(builder, data):
                         worker = type(builder)(strand.to_dict(), max_iterations=settings['max_iterations'],
                                                relaxation=settings.get('relaxation', 'global'),
                                                placement=settings.get('placement', 'full'))
+                        worker.require_convergence = settings.get('require_convergence', True)
                         graph = worker.replay_plan(strand, placement_seed=seed if attempt else None)
                         matching_atoms(strand.graph, graph)
                         report_progress('Checking chemistry and geometry')
-                        validation = validate_geometry(graph)
+                        validation = validate_geometry(
+                            graph, require_convergence=worker.require_convergence)
                         record['validation'] = validation
                         if not validation['valid']:
                             raise ValueError('; '.join(validation['reasons']))
+                        if graph.graph['uff_optimization']['converged'] is False:
+                            warnings.warn('Final UFF reached its iteration limit. Geometry checks passed; '
+                                          'exporting a starting structure that is not fully minimized.',
+                                          RuntimeWarning)
                     except (ValueError, RuntimeError) as error:
                         record['error'] = str(error)
                     else:
@@ -242,6 +252,8 @@ def _realize_ensemble(builder, data):
                         record['optimizations'] = deepcopy(trace['calls'])
                 report_progress('Strand succeeded' if record['status'] == 'succeeded'
                                 else f"Attempt failed: {record.get('error', 'geometry rejected')}")
+                if record['status'] == 'succeeded' and graph.graph['uff_optimization']['converged'] is False:
+                    report_progress('WARNING: UFF did not converge; accepted geometry is not fully minimized.')
                 if progress is not None:
                     progress.label = ''
                 if record['status'] == 'succeeded':
@@ -363,7 +375,8 @@ class LigninEnsembleResult:
         # unrestricted global replay with the original per-step iteration budget.
         required_settings = tuple(key for key in setting_fields
                                   if key not in ('intermediate_iterations', 'relaxation', 'local_policy_version',
-                                                  'placement', 'placement_policy_version', 'optimizer'))
+                                                  'placement', 'placement_policy_version', 'optimizer',
+                                                  'require_convergence'))
         _fields(geometry['settings'], setting_fields, 'Saved geometry settings', required_settings)
         settings = dict(geometry['settings'])
         _integer(settings.pop('max_iterations', None), 'max_iterations', 1)
@@ -483,7 +496,8 @@ class LigninEnsembleResult:
                 graph.graph['uff_optimization'] = entry['optimization']
                 graph.graph['lignin_replay'] = entry['replay']
                 graph.graph['lignin_plan'] = by_id[identity].to_dict()
-                if not _same_json(entry['replay'], {'topology_verified': True}) or not validate_geometry(graph)['valid']:
+                if (not _same_json(entry['replay'], {'topology_verified': True})
+                        or not validate_geometry(graph, require_convergence=settings.get('require_convergence', True))['valid']):
                     raise ValueError('Saved geometry failed validation.')
                 attempts = attempts_by_unit.get((selected, identity), [])
                 if not attempts or attempts[-1]['status'] not in ('succeeded', 'cached'):
@@ -513,8 +527,10 @@ class LigninEnsembleResult:
         if output_handler is not None and self.status == 'complete':
             paths = []
             for identity, graph in sorted(self._graphs.items()):
+                note = ('; WARNING: UFF not converged; not fully minimized'
+                        if graph.graph['uff_optimization']['converged'] is False else '')
                 path = output_handler.write_output(
-                    f'{len(graph)}\nLignin candidate {self._data["selected_candidate_id"]}, strand {identity}',
+                    f'{len(graph)}\nLignin candidate {self._data["selected_candidate_id"]}, strand {identity}{note}',
                     graph, ID=identity)
                 paths.append({'strand_id': identity, 'path': str(path)})
             self._data['outputs']['xyz'] = paths

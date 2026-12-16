@@ -191,7 +191,7 @@ def test_guarded_rejected_trials_fall_back_to_native(monkeypatch):
 
 def test_guarded_failed_finals_record_recovery_without_accepting_geometry(monkeypatch):
     """Both failed native finals and recovery remain visible without an XYZ."""
-    force_nonconvergence(monkeypatch, lambda context, graph: context['stage'] == 'final')
+    force_nonconvergence(monkeypatch, lambda context, graph: context['stage'] in ('relaxation', 'final'))
     request = automatic(2, 1)
     request['search'].update(candidate_limit=1, keep=1)
     request['geometry'].update(optimizer='guarded', intermediate_iterations=100,
@@ -807,3 +807,83 @@ def test_progress_heartbeat_during_optimizer_call(monkeypatch, capsys):
     result = LigninBuilder(automatic(1, 1), progress=True).run()
     assert result.status == 'complete'
     assert capsys.readouterr().err.count('UFF seed') >= 2
+
+
+
+
+
+
+@pytest.mark.parametrize('optimizer', ['native', 'guarded'])
+@pytest.mark.parametrize('relaxation', ['global', 'local'])
+def test_iteration_limit_can_export_with_explicit_warning(tmp_path, monkeypatch, capsys, optimizer, relaxation):
+    """Real replay keeps valid UFF coordinates when only convergence fails."""
+    force_nonconvergence(monkeypatch, lambda context, graph: True)
+    request = automatic(2, 1)
+    request['geometry'].update(require_convergence=False, optimizer=optimizer, relaxation=relaxation)
+    result = LigninBuilder(request, output_dir=tmp_path/'warn', progress=True).run()
+    assert result.status == 'complete'
+    assert 'WARNING: UFF did not converge' in capsys.readouterr().err
+    data = result.data
+    graph = result.graphs[0]
+    assert graph.graph['uff_optimization']['converged'] is False
+    assert not validate_geometry(graph)['valid']
+    assert validate_geometry(graph, require_convergence=False)['valid']
+    record = data['geometry']['attempts'][0]
+    assert record['status'] == 'succeeded'
+    assert any('not fully minimized' in message for message in record['warnings'])
+    final = next(call for call in record['optimizations'] if call['stage'] == 'final')
+    assert not final.get('guarded_final_recovery', False)
+    restored = LigninEnsembleResult.from_dict(data)
+    assert restored.data == data
+    assert 'not fully minimized' in (tmp_path/'warn'/'report.md').read_text()
+    xyz = next((tmp_path/'warn'/'structures').glob('*.xyz'))
+    assert 'WARNING: UFF not converged' in xyz.read_text().splitlines()[1]
+    # The policy survives archive replay, without weakening its stored UFF flag.
+    replay = LigninBuilder(tmp_path/'warn'/'construction-histories'/'ensemble.json').run()
+    assert replay.status == 'complete'
+    assert replay.graphs[0].graph['uff_optimization']['converged'] is False
+    # Removing the explicit opt-in cannot turn a nonconverged archive strict.
+    strict = deepcopy(data)
+    strict['geometry']['settings'].pop('require_convergence')
+    with pytest.raises(ValueError, match='Saved geometry failed validation'):
+        LigninEnsembleResult.from_dict(strict)
+
+
+def test_warning_policy_with_real_one_iteration_native_uff(tmp_path):
+    """Exercise genuine iteration-limit behavior without an injected optimizer."""
+    request = automatic(1, 1)
+    request['geometry']['require_convergence'] = False
+    result = LigninBuilder(request, max_iterations=1, output_dir=tmp_path/'short').run()
+    assert result.status == 'complete'
+    assert result.graphs[0].graph['uff_optimization']['status'] == 1
+    assert validate_geometry(result.graphs[0], require_convergence=False)['valid']
+    LigninEnsembleResult.from_dict(result.data)
+
+
+@pytest.mark.parametrize('optimizer', ['native', 'guarded'])
+def test_warning_policy_still_rejects_bad_geometry(monkeypatch, optimizer):
+    """Iteration-limit permission does not permit a visibly distorted structure."""
+    original = globalHelpers._optimize_structure
+
+    def distorted(graph, max_iterations=1500, **kwargs):
+        result = original(graph, max_iterations, **kwargs)
+        result.nodes[next(iter(result))]['x'] += 100
+        result.graph['uff_optimization'].update(converged=False, status=1)
+        return result
+
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', distorted)
+    request = automatic(1, 1)
+    request['geometry'].update(require_convergence=False, optimizer=optimizer)
+    result = LigninBuilder(request).run()
+    assert result.status == 'geometry_failed'
+    assert not result.graphs
+    LigninEnsembleResult.from_dict(result.data)
+
+
+@pytest.mark.parametrize('value', [0, 1, None, 'false'])
+def test_convergence_policy_requires_boolean(value):
+    """Reject ambiguous TOML/JSON policy values at the request boundary."""
+    request = automatic()
+    request['geometry']['require_convergence'] = value
+    with pytest.raises(ValueError, match='require_convergence must be boolean'):
+        LigninBuilder(request).run()

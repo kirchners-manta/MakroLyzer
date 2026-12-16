@@ -24,6 +24,10 @@ class LigninBuilder(Builder):
     LigninEnsembleResult with independent target-fit and geometry statuses.
     """
     
+    # Automatic requests can override this on their replay worker. Explicit
+    # plans and legacy callers retain strict convergence by default.
+    require_convergence = True
+
     def __init__(self, recipe_file, output_handler=None, max_iterations=1500,
                  *, report_file=None, topology_only=False, output_dir=None, progress=False, relaxation='global', placement='full'):
         super().__init__(output_handler)
@@ -321,14 +325,16 @@ class LigninBuilder(Builder):
 
         placement_seed optionally varies interunit bridge torsions for automatic
         geometry retries. The default retains existing explicit-plan placement.
-        Returns a graph after convergence and chemical-identity checks.
+        Returns a graph after chemical-identity checks and the convergence
+        policy. Automatic workers may permit iteration-limit results; ensemble
+        orchestration still checks their geometry before accepting coordinates.
         """
         steps = [asdict(step) for step in strand.history]
         chain = self._replay_steps(strand.seed, steps, verify=True,
                                    placement_seed=placement_seed)
         theoretical = strand.graph
         mapping = matching_atoms(theoretical, chain)
-        if not chain.graph['uff_optimization']['converged']:
+        if self.require_convergence and not chain.graph['uff_optimization']['converged']:
             raise RuntimeError(
                 'Lignin plan replay did not converge; the saved theoretical plan is unchanged.'
             )
@@ -442,6 +448,10 @@ class LigninBuilder(Builder):
             matching_atoms(check.graph, relaxed)
         previous = chain.graph['uff_optimization']
         latest = relaxed.graph['uff_optimization']
+        if not self.require_convergence:
+            # Use the actual unrestricted final pass, rather than a guarded
+            # intermediate proposal whose status is deliberately nonconverged.
+            return relaxed
         # A constrained intermediate minimum cannot replace an unrestricted
         # final pass, even if its reported energy is lower or it converged first.
         if previous.get('scope') == 'local':

@@ -65,6 +65,9 @@ proposal_limit = 5000
 
 [geometry]
 enabled = true  # false produces theoretical statistics and SVGs without XYZ/3D replay.
+# Optional: export geometry-checked native UFF iteration-limit results with warnings.
+# These are starting structures, not fully minimized geometries. Default: true.
+# require_convergence = false
 attempts_per_strand = 3
 max_candidates = 5
 seed = 0

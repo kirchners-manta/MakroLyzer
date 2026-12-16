@@ -193,7 +193,7 @@ Automatic TOML or JSON requests can opt into guarded intermediate UFF:
 
 The default is ``"native"``. Guarded optimization uses SciPy warm starts with
 the same UFF interactions; rejected proposals fall back to native UFF. The first
-final pass is unrestricted native UFF and must pass the existing convergence and
+final pass is unrestricted native UFF and, by default, must pass convergence and
 geometry checks. Failed finals can trigger a bounded native recovery before the
 normal strand retry. Trial and fallback diagnostics are saved in the ensemble
 archive. ``--builder-max-iterations`` sets the first final ceiling; for example,
@@ -230,6 +230,32 @@ Existing output folders are preserved using numbered suffixes. Without
 verified 3D results from theoretical structures. A valid 3D result can still miss
 a target. Failed geometry writes no XYZ; an exhausted search may have no complete
 structures. The CLI saves diagnostics before exiting with an error for these failures.
+
+Export starting structures with a convergence warning
+----------------------------------------------------
+
+By default, native UFF convergence is required. To keep a starting structure
+when final native UFF reaches its iteration limit, use:
+
+.. code-block:: toml
+
+   [geometry]
+   require_convergence = false
+
+The build still runs unrestricted final native UFF. Chemistry, finite-coordinate
+and energy checks, bond lengths and severe-contact checks must pass. Only native
+status 1 (iteration limit) can be accepted without convergence. Other failures
+still trigger normal recovery/retries. Guarded optimization skips recovery when
+nonconvergence is the only issue and this option permits the result.
+
+The run is completed, with explicit warnings in terminal output, the Markdown
+report and each affected XYZ comment. The archive retains the actual UFF status,
+energies and iteration limits; loading and replay preserve the policy. Such
+structures are **not fully minimized** and may require further relaxation before
+use in a simulation. The 25% bond-length cutoff is a builder heuristic for gross
+distortion, not a UFF stopping tolerance or a physical accuracy guarantee.
+Older archives without this setting retain strict convergence. This option
+applies to automatic requests and saved ensemble replay, not standalone plans.
 
 Save theoretical structures and build 3D later
 ----------------------------------------------
@@ -293,7 +319,7 @@ intermediate and builder-wide ceilings still apply to every minimization.
 Connectors retain their initial-placement protocol. After committing the
 complete chemical product, the builder verifies atom/topology correspondence and
 reuses the selected relaxed coordinates for growth. The final pass remains
-unrestricted with the original convergence and acceptance criteria. Candidate
+unrestricted with the configured convergence policy and geometry checks. Candidate
 selection and conformations may change: this does not establish identical
 sampling or experimental structural accuracy.
 

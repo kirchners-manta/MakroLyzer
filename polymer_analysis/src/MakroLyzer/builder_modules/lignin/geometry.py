@@ -44,7 +44,7 @@ def vary_incoming_torsions(graph, incoming_ids, rng):
             graph.nodes[node].update(zip(('x', 'y', 'z'), map(float, rotation.apply(point - a) + a)))
 
 
-def validate_geometry(graph, *, require_final=True):
+def validate_geometry(graph, *, require_final=True, require_convergence=True):
     """Check convergence, finite coordinates, UFF bond lengths and severe clashes.
 
     Bond errors are relative to UFF equilibrium lengths (25% limit). Nonbonded
@@ -54,7 +54,11 @@ def validate_geometry(graph, *, require_final=True):
     accuracy guarantee. No minimization runs here, including when loading files.
     require_final=False inspects finite energies, bonds and clashes for placement
     ranking only; it does not certify convergence or final acceptance.
+    require_convergence=False permits native status 1 as a starting structure;
+    unrestricted scope and geometry checks still apply.
     """
+    # Warning mode permits only the native iteration-limit status; all other
+    # final scope, energy, bond and contact checks remain mandatory.
     from rdkit.Chem import AllChem
 
     nodes = list(graph)
@@ -71,8 +75,11 @@ def validate_geometry(graph, *, require_final=True):
         return result
     if require_final and optimization.get('scope', 'global') != 'global':
         result['reasons'].append('Final geometry requires unrestricted UFF optimization.')
-    if require_final and (optimization.get('converged') is not True
-            or type(optimization.get('status')) is not int or optimization['status'] != 0):
+    converged = (optimization.get('converged') is True
+                 and type(optimization.get('status')) is int and optimization['status'] == 0)
+    iteration_limit = (optimization.get('converged') is False
+                       and type(optimization.get('status')) is int and optimization['status'] == 1)
+    if require_final and not (converged or (not require_convergence and iteration_limit)):
         result['reasons'].append('Final UFF optimization did not converge.')
     energies = [optimization.get(name, np.nan) for name in ('initial_energy', 'final_energy')]
     if any(type(value) not in (int, float) for value in energies) or not np.isfinite(energies).all():

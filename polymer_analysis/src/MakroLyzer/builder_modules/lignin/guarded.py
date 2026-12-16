@@ -92,9 +92,10 @@ def _trial(graph, positions, moving, budget, prepare):
 class GuardedOptimizer:
     """Provide bounded guarded intermediate proposals for one strand attempt."""
 
-    def __init__(self, native):
-        """Store the native UFF function and start without a recovery graph."""
+    def __init__(self, native, *, require_convergence=True):
+        """Store native UFF and its convergence policy, without a recovery graph."""
         self.native = native
+        self.require_convergence = require_convergence
         self.last_growth = None
 
     def _intermediate(self, graph, budget, diagnostics, options):
@@ -170,7 +171,7 @@ class GuardedOptimizer:
         diagnostics['guarded_native_budgets'] = [budget]
         try:
             result = self.native(graph, budget, **options)
-            quality = validate_geometry(result)
+            quality = validate_geometry(result, require_convergence=self.require_convergence)
         except (RuntimeError, ValueError) as error:
             result = None
             quality = {'valid': False, 'reasons': [str(error)]}
@@ -184,7 +185,8 @@ class GuardedOptimizer:
             recovery = self.native(source, growth_budget, **growth_options)
             diagnostics['guarded_native_budgets'].append(min(1500, budget))
             result = self.native(recovery, min(1500, budget), **options)
-            diagnostics['guarded_recovery_validation'] = validate_geometry(result)
+            diagnostics['guarded_recovery_validation'] = validate_geometry(
+                result, require_convergence=self.require_convergence)
         if result is None:
             raise RuntimeError('; '.join(quality['reasons']))
         return result

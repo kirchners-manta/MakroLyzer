@@ -46,7 +46,8 @@ _OPTIMIZATION_CONTEXT = ContextVar('builder_optimization_context', default=None)
 
 
 @contextmanager
-def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, optimizer='native'):
+def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, optimizer='native',
+                       require_convergence=True):
     """Collect every optimizer call, including calls inside placement routines.
 
     The context is local to this replay. A deterministic noise stream provides
@@ -56,7 +57,9 @@ def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, o
     seed-only and final relaxation retain the caller's full iteration limit.
     optimizer selects the experimental lignin guarded intermediate optimizer;
     native remains the default. timings=True adds wall-clock measurements for profiling; ordinary traces
-    remain deterministic and do not contain elapsed times.
+    remain deterministic and do not contain elapsed times. require_convergence
+    controls whether guarded final recovery is needed for an otherwise valid
+    native result that reached its iteration limit.
     """
     trace = {'seed': seed, 'stage': 'seed', 'step': None, 'calls': [],
              'intermediate_iterations': intermediate_iterations, 'timings': timings}
@@ -64,7 +67,7 @@ def optimization_trace(seed=0, *, intermediate_iterations=None, timings=False, o
         raise ValueError("optimizer must be 'native' or 'guarded'.")
     if optimizer == 'guarded':
         from MakroLyzer.builder_modules.lignin.guarded import GuardedOptimizer
-        trace['backend'] = GuardedOptimizer(_optimize_structure)
+        trace['backend'] = GuardedOptimizer(_optimize_structure, require_convergence=require_convergence)
     token = _OPTIMIZATION_CONTEXT.set(trace)
     try:
         yield trace

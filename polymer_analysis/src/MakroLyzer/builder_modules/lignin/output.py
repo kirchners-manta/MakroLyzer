@@ -54,7 +54,9 @@ construction-histories/strandX.json
     an exhausted search has no individual strand plans.
 
 Geometry success and target fit are separate: a valid 3D ensemble may miss a
-requested statistical target. If 3D construction fails, report.md instead labels
+requested statistical target. With require_convergence=false, a completed run may
+include starting structures that passed geometry checks but did not reach UFF
+convergence; report.md and affected XYZ comments explicitly warn about this. If 3D construction fails, report.md instead labels
 any displayed candidate as THEORETICAL, and no failed coordinates are exported.
 An exhausted search may have no strands or drawings at all.
 
@@ -250,6 +252,14 @@ def format_report(data, images, folder):
     if candidate is None:
         scope = 'No complete ensemble was found; actual values are unavailable.'
     lines = ['# Lignin builder report', '', f"Run status: **{data['status']}**. {scope}.", '']
+    # Derive the warning from the selected coordinates, including when a saved
+    # result is loaded. Completed output must never imply UFF convergence.
+    unfinished = [str(entry['strand_id']) for entry in data['coordinates']
+                  if entry['optimization'].get('converged') is False]
+    if unfinished:
+        lines += ['**WARNING: UFF did not converge for strand(s) ' + ', '.join(unfinished)
+                  + '.** Geometry checks passed, but these starting structures are '
+                  'not fully minimized. See the archive for energies, iteration limits and UFF status.', '']
     if candidate is not None:
         lines += [f"Candidate: {candidate['id']}. Target fit: **{report['status']}**.", '']
     lines += _table(('Target', 'Requested', 'Actual', 'Deviation (actual − target)',
@@ -288,6 +298,9 @@ def format_report(data, images, folder):
               'Geometry reports the outcome of 3D construction and validation. '
               'The seed controls the randomized theoretical search for reproducibility.', '']
     geometry_settings = data['geometry']['settings']
+    lines += [('UFF convergence is required.' if geometry_settings.get('require_convergence', True)
+               else 'UFF iteration-limit results may be exported with a warning when chemistry '
+                    'and geometry checks pass. Other optimizer errors still reject the geometry.'), '']
     if geometry_settings.get('optimizer', 'native') == 'guarded':
         # Count work across failed as well as successful strand attempts.
         calls = [call for attempt in data['geometry']['attempts']
@@ -296,7 +309,7 @@ def format_report(data, images, folder):
         fallbacks = sum(bool(call.get('guarded_fallback')) for call in calls)
         recoveries = sum(bool(call.get('guarded_final_recovery')) for call in calls)
         lines += ['Intermediate UFF uses the **experimental guarded optimizer**. '
-                  'Native UFF certifies final geometry; speculative trials and '
+                  'Native UFF performs final relaxation; speculative trials and '
                   'native fallbacks are recorded in the archive. Conformations '
                   'and runtime may differ from native optimization.', '',
                   f'Guarded work: **{trials}** trials, **{fallbacks}** native '
@@ -306,7 +319,7 @@ def format_report(data, images, folder):
                   '100-iteration screens, refinement of the best two products, '
                   'and expansion when the shortlist remains unsuitable. The matching '
                   'relaxed product warm-starts growth after topology verification. '
-                  'Final unrestricted convergence and acceptance are unchanged; '
+                  'The final unrestricted pass follows the configured convergence policy; '
                   'candidate choices and conformations may differ.', '']
     if geometry_settings.get('relaxation', 'global') == 'local':
         lines += ['Intermediate UFF uses **experimental local relaxation** (policy 1): '
@@ -321,7 +334,7 @@ def format_report(data, images, folder):
         lines += [f'UFF iteration limits per minimization: intermediate **{min(intermediate, final_limit)}**, '
                   f'final **{final_limit}**.', '',
                   'Intermediate passes may reach their iteration limit. Exported structures '
-                  'still require final convergence and geometry validation.', '']
+                  'must pass geometry checks and the configured final convergence policy.', '']
     # Count trial work separately from the additions retained in final structures.
     explanations = {
         'starts': 'Ensemble growth attempts begun, including refinements.',

@@ -174,7 +174,9 @@ or Python request dictionaries.
   Explicit inputs retain their single-graph return. `replay_plan()` is the shared
   native replay entry point, with optional retry torsions before relaxation.
 - Native replay verifies chemistry and transfers coordinates onto saved atom IDs.
-  Final nonconvergence raises without writing XYZ or changing the saved plan.
+  By default final nonconvergence raises without writing XYZ or changing the saved plan.
+  Automatic `require_convergence=false` requests instead permit a checked native
+  iteration-limit result with explicit output warnings.
 - `render_output()` writes explicit graphs as XYZ or delegates automatic
   run-folder/coordinate/report output to the structured result. Native graphs retain
   plan/verification metadata.
@@ -299,7 +301,7 @@ the builder iteration limit controls the first final, and recovery is capped at
 replay trace; seed-only and final relaxation keep the full builder limit. The
 full per-step budget remains the default. Archives persist the cap, and older
 archives without it retain their original behavior. Conformations and retry
-success may change; chemistry, final convergence and acceptance checks do not. Empty or inconsistent
+success may change; chemistry and geometry checks remain; final convergence follows the request policy. Empty or inconsistent
 archives are rejected before construction; source archives remain untouched.
 Saved retry settings are reused, geometry is enabled unless topology-only is
 requested, and the current builder supplies the UFF iteration limit.
@@ -346,7 +348,10 @@ the JSON archive's role for programmatic loading rather than everyday review.
 `vary_incoming_torsions()` rotates new components around interunit bridge bonds,
 preserving bond geometry and intrinsic closures while existing units stay fixed
 before UFF. `validate_geometry()` checks convergence, finite coordinates/energies,
-UFF-relative bond lengths and severe nonbonded clashes. Validation runs no
+UFF-relative bond lengths and severe nonbonded clashes. Automatic
+`geometry.require_convergence=false` allows native status 1 only when all other
+checks pass; reports, XYZ comments and archives preserve nonconvergence warnings.
+The 25% bond cutoff is a heuristic gross-distortion screen. Validation runs no
 optimization; passing it does not establish experimental structural accuracy.
 
 ### [lignin/guarded.py](lignin/guarded.py) — experimental guarded UFF
@@ -358,7 +363,9 @@ preparation after a rejected trial, and falls back to native UFF if needed.
 It preserves fixed atoms, uses reproducible UFF noise and retains the native
 strain retry. Warm starts are not certified final geometries. A failed native
 final can trigger bounded recovery from the last pre-growth graph; every final
-still needs native convergence and normal geometry checks. Trace records retain
+still needs the request's convergence policy and normal geometry checks. When
+convergence is optional, a geometry-valid iteration-limit result does not trigger
+recovery solely for nonconvergence. Trace records retain
 the proposed trials, native fallback and final recovery budgets and validation.
 The user's builder iteration limit controls the first native final; no ceiling
 is raised automatically. Native remains the default. Conformations and runtimes
