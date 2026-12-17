@@ -75,6 +75,10 @@ main and branch heads, path ancestry, motif instances and construction history.
   on private copies and return compatible sites, linkers and incoming types.
 - `add()` commits an eligible addition and updates heads/history; failure leaves
   the previous state intact. `copy()` makes an independent candidate.
+- Optional `ralph_rules` checks the C4–OH group on the C5-side biphenyl ether
+  provider and the Cα/Cβ dibenzodioxocin bridge. Trial products must preserve
+  the OH on both previously protected and newly protected units, in either
+  construction direction. `ralph_rule_violations()` inspects existing topology.
 - `paths`, `motifs`, `history`, `whole_branches` and head properties expose the
   recorded state. Whole branches include nested descendants.
 - `describe()` delegates current strand measurements to `lignin.statistics`.
@@ -96,7 +100,8 @@ extra type combinations. Batches seek the requested number of valid alternatives
 under a local trial cap of eight times that number and the global trial budget.
 Unmet fits alternate fresh attempts with suffix regrowth of a retained strand;
 prefix replay uses the same public additions and counts toward the global budget.
-`refinements`/`improvements` record that effort. Older archives without these
+`refinements`/`improvements` record that effort. Seeds and regrown prefixes
+carry the request's `ralph-rules` policy. Older archives without these
 counters still load.
 Each attempt remembers its best complete trial while exploring smaller
 additions, preserving a valid fallback without favoring early composites.
@@ -145,6 +150,7 @@ ensemble targets, tolerances and priorities. `from_dict()`/`load()` validate
 Validation checks integer compositions, ratio/mass interval consistency,
 one-strand dispersity and conservative composition/stoichiometry mass bounds.
 It does not prove that every accepted request has a realizable chemical fit.
+Optional `ralph-rules` is a boolean hard constraint, defaulting to false.
 
 `evaluate(strands)` calls the shared statistics and reports requested/actual
 values, hard failures, each tolerance result and weighted squared normalized
@@ -158,6 +164,7 @@ Defines native JSON mode `lignin-plan`, schema version 1. Stores the explicit
 graph as well as IDs, paths, heads, motifs, operation history and allocation
 counters. Loading checks their consistency without running UFF, then restores
 the saved graph and additional attributes. Saves protect existing files by default.
+Restricted plans retain `ralph-rules = true` and recheck the policy during load.
 
 `matching_atoms()` verifies formula, unit/site identities, connectivity and bond
 orders, mapping theoretical atom IDs to replayed IDs. The builder uses it to

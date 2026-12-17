@@ -44,6 +44,59 @@ def assert_unchanged(strand, original):
     assert snapshot(strand)[1:] == original[1:]
 
 
+@pytest.mark.parametrize(('linker', 'incoming', 'protected'), [
+    ('biphenyl-ether-5-O-4', 'G', 1),
+    (ARYL, 'G', 0),
+    ('dibenzodioxocin-5-5/4-O-beta', ('G', 'G'), 2),
+    ('dibenzodioxocin-4-O-beta/5-5', ('G', 'G'), 0),
+])
+def test_ralph_rules_preserve_phenol_after_motif_formation(linker, incoming, protected):
+    """Both construction directions protect the same chemical provider role."""
+    plain = LigninStrand('G')
+    plain.add(linker, incoming)
+    options = dict(target_id=protected, start_branch=protected != plain.main_head)
+    plain.add(ETHER, 'G', **options)
+    assert plain.ralph_rule_violations() == (protected,)
+
+    strict = LigninStrand('G', ralph_rules=True)
+    strict.add(linker, incoming)
+    strict = LigninStrand.from_dict(strict.to_dict())
+    assert strict.ralph_rules
+    before = strict.to_dict()
+    assert not strict.eligible_additions(protected, linkers=[ETHER], monomer_types=['G'])
+    with pytest.raises(ValueError, match='ralph-rules'):
+        strict.add(ETHER, 'G', **options)
+    assert strict.to_dict() == before
+
+
+@pytest.mark.parametrize(('linker', 'incoming'), [
+    (ARYL, 'G'),
+    ('dibenzodioxocin-4-O-beta/5-5', ('G', 'G')),
+])
+def test_ralph_rules_reject_motifs_on_previously_etherified_providers(linker, incoming):
+    """Introducing the protected role later must enforce the same rule."""
+    strict = LigninStrand('G', ralph_rules=True)
+    strict.add(ETHER, 'G')
+    options = dict(target_id=0, start_branch=True)
+    before = strict.to_dict()
+    with pytest.raises(ValueError, match='ralph-rules'):
+        strict.add(linker, incoming, **options)
+    assert strict.to_dict() == before
+
+    plain = LigninStrand('G')
+    plain.add(ETHER, 'G')
+    plain.add(linker, incoming, **options)
+    assert plain.ralph_rule_violations() == (0,)
+
+
+def test_ralph_rules_keep_other_sites_available():
+    """The protected C5-side unit may still link through its beta carbon."""
+    strand = LigninStrand('G', ralph_rules=True)
+    strand.add('biphenyl-ether-5-O-4', 'G')
+    strand.add(REVERSE_ETHER, 'G')
+    assert not strand.ralph_rule_violations()
+
+
 def assert_product(strand):
     """Check chemical and path identity consistency without relying on coordinates."""
     graph = strand.graph

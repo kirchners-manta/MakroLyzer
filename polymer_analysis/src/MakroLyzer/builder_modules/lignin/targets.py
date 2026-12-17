@@ -95,14 +95,17 @@ class LigninTargets:
     """
 
     def __init__(self, total_units, strand_count, *, allowed_monomers=LIGNIN_MONOMERS,
-                 allowed_motifs=MOTIFS, targets=None):
+                 allowed_motifs=MOTIFS, targets=None, ralph_rules=False):
         for name, count in (('total_units', total_units), ('strand_count', strand_count)):
             if isinstance(count, bool) or not isinstance(count, int) or count < 1:
                 raise ValueError(f'{name} must be a positive integer.')
         if total_units < strand_count:
             raise ValueError('total_units must be >= strand_count.')
+        if type(ralph_rules) is not bool:
+            raise ValueError('ralph-rules must be a boolean.')
         self.total_units = total_units
         self.strand_count = strand_count
+        self.ralph_rules = ralph_rules
         self.allowed_monomers = _allowed(allowed_monomers, 'allowed_monomers', _monomer)
         self.allowed_motifs = _allowed(allowed_motifs, 'allowed_motifs', _motif)
         if not self.allowed_motifs and total_units != strand_count:
@@ -129,7 +132,7 @@ class LigninTargets:
     def from_dict(cls, data):
         """Validate a complete lignin-targets/version 1 request dictionary."""
         _mapping(data, 'request', ('mode', 'schema_version', 'total_units', 'strand_count',
-                                   'allowed_monomers', 'allowed_motifs', 'targets'))
+                                   'allowed_monomers', 'allowed_motifs', 'targets', 'ralph-rules'))
         if (data.get('mode') != 'lignin-targets'
                 or type(data.get('schema_version')) is not int or data['schema_version'] != 1):
             raise ValueError('Expected mode lignin-targets and schema_version 1.')
@@ -138,7 +141,8 @@ class LigninTargets:
         if 'targets' in data and data['targets'] is None:
             raise ValueError('targets must be an object; omit it for no targets.')
         return cls(**{key: value for key, value in data.items()
-                      if key not in ('mode', 'schema_version')})
+                      if key not in ('mode', 'schema_version', 'ralph-rules')},
+                   ralph_rules=data.get('ralph-rules', False))
 
     @classmethod
     def load(cls, filename):
@@ -155,11 +159,15 @@ class LigninTargets:
 
     def to_dict(self):
         """Return an independent normalized request suitable for JSON storage."""
-        return {'mode': 'lignin-targets', 'schema_version': 1,
+        data = {'mode': 'lignin-targets', 'schema_version': 1,
                 'total_units': self.total_units, 'strand_count': self.strand_count,
                 'allowed_monomers': list(self.allowed_monomers),
                 'allowed_motifs': list(self.allowed_motifs),
                 'targets': deepcopy(self._targets)}
+        # Keep the canonical default request compatible with old fit reports.
+        if self.ralph_rules:
+            data['ralph-rules'] = True
+        return data
 
     def _validate_intervals(self):
         """Reject demonstrable contradictions without claiming search feasibility."""
@@ -277,6 +285,7 @@ class LigninTargets:
         an undefined requested observable makes the score null and fit unmet.
         No search or geometry takes place and no strand is modified.
         """
+        strands = tuple(strands)
         actual = describe_ensemble(strands)
         hard = []
         for name in ('total_units', 'strand_count'):
@@ -287,6 +296,11 @@ class LigninTargets:
             forbidden = [key for key, count in actual[name].items() if count and key not in allowed]
             if forbidden:
                 hard.append(f'{name}: forbidden categories {forbidden}.')
+        if self.ralph_rules:
+            for strand in strands:
+                invalid = strand.ralph_rule_violations()
+                if invalid:
+                    hard.append(f'ralph-rules: strand {strand.strand_id} requires free C4–OH on units {invalid}.')
         checks, errors = [], []
         for name, specs in self._targets.items():
             entries = specs.items() if name in ('composition', 'motif_ratios') else ((None, specs),)

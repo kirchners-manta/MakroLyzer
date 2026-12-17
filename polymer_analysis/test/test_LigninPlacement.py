@@ -18,6 +18,12 @@ from MakroLyzer.builder_modules.lignin.targets import LigninTargets
 EXPENSIVE_LINKERS = tuple(name for name, operation in LINKAGE_OPERATIONS.items()
                           if operation.relaxes_placement)
 
+# Screening trials may reach their short budget and still be ranked for
+# refinement. These tests use a separate, longer budget for final UFF.
+ignore_screen_iteration_warning = pytest.mark.filterwarnings(
+    rf'ignore:^UFF did not converge within {SCREEN_ITERATIONS} iterations; returning latest geometry\.$:RuntimeWarning'
+)
+
 
 def motif_plan(linker):
     """Use actual chemical prerequisites and all incoming units of an operation."""
@@ -40,6 +46,7 @@ def request(placement='staged', relaxation='global'):
 
 @pytest.mark.parametrize('relaxation', ['global', 'local'])
 @pytest.mark.parametrize('linker', EXPENSIVE_LINKERS)
+@ignore_screen_iteration_warning
 def test_staged_products_preserve_chemistry_and_final_acceptance(linker, relaxation):
     strand = motif_plan(linker)
     with globalHelpers.optimization_trace() as trace:
@@ -55,6 +62,7 @@ def test_staged_products_preserve_chemistry_and_final_acceptance(linker, relaxat
     assert graph.graph['uff_optimization'].get('scope', 'global') == 'global'
 
 
+@ignore_screen_iteration_warning
 def test_staging_reduces_full_budget_resinol_trials():
     strand = motif_plan('resinol-beta-beta')
     with globalHelpers.optimization_trace() as full:
@@ -95,6 +103,7 @@ def test_guarded_full_reuses_checked_placement_after_growth_solver_failure(monke
     assert validate_geometry(graph)['valid']
 
 
+@ignore_screen_iteration_warning
 def test_failed_shortlist_expands_to_other_real_products(monkeypatch):
     original = globalHelpers._optimize_structure
     failed_refinements = []

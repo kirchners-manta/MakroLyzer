@@ -16,6 +16,37 @@ from MakroLyzer.builder_modules.lignin.helpers import _find_attachment_atom
 from MakroLyzer.builder_modules.lignin.monomers import LIGNIN_MONOMERS, load_lignin_monomer
 
 
+# Ralph et al. Figure 2c,d identifies the free phenol on these specific
+# providers. The other O4 atoms can participate in the motif's ether bonds.
+_RALPH_PHENOL_ROLES = {
+    'biphenyl-ether-5-O-4': 'aryl',
+    'dibenzodioxocin-5-5/4-O-beta': 'beta_bridge',
+}
+
+
+def _ralph_phenol_units(motif, participants):
+    """Return IDs of providers that must keep their C4–OH for this motif."""
+    required = _RALPH_PHENOL_ROLES.get(motif)
+    if required is None:
+        return set()
+    return {unit for role, unit in participants if role.split('_', 1)[1] == required}
+
+
+def _missing_phenols(graph, required):
+    """Return required unit IDs lacking single-bonded C4–O4–H in the product."""
+    free = set()
+    for oxygen, data in graph.nodes(data=True):
+        unit = data['monomer_id']
+        if unit not in required or data['template_label'] != 'O_4':
+            continue
+        neighbors = {graph.nodes[node]['template_label'] for node in graph[oxygen]
+                     if graph.nodes[node]['monomer_id'] == unit
+                     and graph.edges[oxygen, node]['bond_order'] == 1}
+        if neighbors == {'C_4', 'H_O4'} and len(graph[oxygen]) == 2:
+            free.add(unit)
+    return tuple(sorted(required - free))
+
+
 @dataclass(frozen=True)
 class Addition:
     """One chemically eligible choice: existing target, linker and new unit types."""
@@ -107,12 +138,15 @@ class LigninStrand:
     snapshots and immutable records prevent callers from bypassing the chemistry.
     """
 
-    def __init__(self, monomer_type, *, strand_id=0, monomer_id=0):
+    def __init__(self, monomer_type, *, strand_id=0, monomer_id=0, ralph_rules=False):
         _nonnegative_integer(strand_id, 'strand_id')
         _nonnegative_integer(monomer_id, 'monomer_id')
+        if type(ralph_rules) is not bool:
+            raise ValueError('ralph-rules must be a boolean.')
         graph = load_lignin_monomer(monomer_type, monomer_id, coordinates=False)
         molecule_from_graph(graph)
         self._strand_id = strand_id
+        self._ralph_rules = ralph_rules
         self._seed = (monomer_id, monomer_type)
         self._graph = graph
         self._paths = {0: GrowthPath(0, None, None, 0, (monomer_id,))}
@@ -131,6 +165,21 @@ class LigninStrand:
     def seed(self):
         """Return the initial (monomer ID, type), retained for plan replay."""
         return self._seed
+
+    @property
+    def ralph_rules(self):
+        """Return whether this strand enforces the optional phenolic OH rules."""
+        return self._ralph_rules
+
+    def _required_phenols(self):
+        """Derive protected units from existing motif roles, without cached state."""
+        return {unit for motif in self._motifs
+                for unit in _ralph_phenol_units(motif.name, motif.participants)}
+
+    def ralph_rule_violations(self):
+        """Return unit IDs violating the phenolic rules in the current topology."""
+        required = self._required_phenols()
+        return _missing_phenols(self._graph, required) if required else ()
 
     @property
     def graph(self):
@@ -239,7 +288,7 @@ class LigninStrand:
         if not start_branch and parent.head != target_id:
             raise ValueError('An internal monomer requires start_branch=True; select a head to extend it.')
         operation, kinds = _addition_input(linker, incoming_types)
-        candidate, incoming_ids, next_atom = self._trial(linker, kinds, target_id)
+        candidate, incoming_ids, next_atom, participants = self._trial(linker, kinds, target_id)
 
         # All potentially failing chemistry and metadata preparation happens
         # before committing the graph, counters, paths, motifs or history.
@@ -253,11 +302,6 @@ class LigninStrand:
         paths[path_id] = path
         unit_paths = dict(self._unit_paths)
         unit_paths.update((identity, path_id) for identity in incoming_ids)
-        participants = (
-            (f'chain_{operation.chain_role}', target_id),
-            *((f'incoming_{role}', identity)
-              for role, identity in zip(operation.incoming_roles, incoming_ids)),
-        )
         bonds = set(_interunit_bonds(candidate)) - set(_interunit_bonds(self._graph))
         absorbed = ()
         if linker == 'spirodienone-beta-1':
@@ -360,7 +404,8 @@ class LigninStrand:
         return self._paths[self._unit_paths[monomer_id]]
 
     def _trial(self, linker, kinds, target_id):
-        """Build a complete private product and proposed fresh identity counters."""
+        """Build and check a private product, returning its IDs and providers."""
+        operation = LINKAGE_OPERATIONS[linker]
         incoming = []
         next_atom = self._next_atom_id
         incoming_ids = tuple(range(self._next_monomer_id, self._next_monomer_id + len(kinds)))
@@ -370,10 +415,22 @@ class LigninStrand:
             next_atom = max(graph) + 1
         candidate = apply_linkage(self._graph, linker, incoming,
                                   chain_monomer_id=target_id, place=False)
+        participants = (
+            (f'chain_{operation.chain_role}', target_id),
+            *((f'incoming_{role}', identity)
+              for role, identity in zip(operation.incoming_roles, incoming_ids)),
+        )
+        if self._ralph_rules:
+            # Check both newly protected units and those from earlier motifs.
+            # This catches etherification in either order before committing.
+            required = self._required_phenols() | _ralph_phenol_units(operation.motif, participants)
+            invalid = _missing_phenols(candidate, required) if required else ()
+            if invalid:
+                raise ValueError(f'ralph-rules requires free C4–OH on units {invalid}.')
         # Reserve template IDs even when tail atoms were removed. New hydroxyl
         # atoms can extend allocation beyond all incoming templates.
         next_atom = max(next_atom, max(candidate) + 1)
-        return candidate, incoming_ids, next_atom
+        return candidate, incoming_ids, next_atom, participants
 
 
 def search_ensembles(targets, **settings):

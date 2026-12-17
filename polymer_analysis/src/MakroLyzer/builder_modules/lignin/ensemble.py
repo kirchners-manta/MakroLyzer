@@ -413,6 +413,8 @@ class LigninEnsembleResult:
             if entry['id'] in candidates or not isinstance(entry['plans'], list):
                 raise ValueError('Duplicate candidate ID or malformed strand plans.')
             strands = tuple(LigninStrand.from_dict(plan) for plan in entry['plans'])
+            if target.ralph_rules and any(not strand.ralph_rules for strand in strands):
+                raise ValueError('Saved strand plans must retain ralph-rules from the request.')
             report = target.evaluate(strands)
             if not report['hard_constraints_met'] or not _same_json(report, entry['report']):
                 raise ValueError('Saved candidate fit report or hard constraints are inconsistent.')

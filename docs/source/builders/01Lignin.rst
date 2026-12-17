@@ -166,6 +166,23 @@ controls the seed and search budgets; larger ensembles or tighter targets may
 need larger budgets. ``--builder-max-iterations`` sets the UFF iteration limit
 per minimization (default 1500).
 
+To enforce the free-phenolic forms in `Ralph et al. (2019), Figure 2c,d
+<https://doi.org/10.1016/j.copbio.2019.02.019>`_, add this line to the existing
+``[request]`` section:
+
+.. code-block:: toml
+
+   [request]
+   ralph-rules = true
+
+The default is ``false``. When enabled, the C5-side unit of a 5–O–4 biphenyl
+ether and the Cα/Cβ bridge unit of a 5–5/4–O–β dibenzodioxocin must each retain
+a free C4–OH group. This applies in both construction directions and blocks
+later reactions that consume the protected OH. The setting is saved in
+ensemble archives and strand plans. It models these two phenolic restrictions.
+The oligomer–oligomer coupling history discussed in Figure 2f is outside this
+setting's scope.
+
 For larger ensembles, optionally shorten intermediate placement and growth
 relaxations by adding this key to the existing ``[geometry]`` section:
 

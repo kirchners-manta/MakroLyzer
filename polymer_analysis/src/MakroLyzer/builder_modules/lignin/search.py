@@ -262,7 +262,7 @@ class _Search:
             weights = [self.guide.origin_weights(counts, (kind,)) for kind in self.kinds]
             kind = self.rng.choices(self.kinds, weights=weights if any(weights) else None)[0]
             counts[kind] += 1
-            result.append(LigninStrand(kind, strand_id=identity))
+            result.append(LigninStrand(kind, strand_id=identity, ralph_rules=self.targets.ralph_rules))
         self.stats['largest_partial_units'] = max(self.stats['largest_partial_units'], len(result))
         return tuple(result)
 
@@ -281,7 +281,8 @@ class _Search:
         index = self.rng.choice(choices)
         old = strands[index]
         cut = self.rng.randrange(len(old.history))
-        prefix = LigninStrand(old.seed[1], strand_id=old.strand_id, monomer_id=old.seed[0])
+        prefix = LigninStrand(old.seed[1], strand_id=old.strand_id, monomer_id=old.seed[0],
+                              ralph_rules=old.ralph_rules)
         for step in old.history[:cut]:
             if self.stats['proposals'] >= self.settings['proposal_limit']:
                 return None

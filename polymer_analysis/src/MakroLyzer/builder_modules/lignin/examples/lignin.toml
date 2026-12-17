@@ -9,6 +9,9 @@
 total_units = 12
 strand_count = 3
 allowed_monomers = ["H", "G", "S"]
+# Optional free C4-OH restrictions from Ralph et al. (2019), Figure 2c,d.
+# Applies to the C5-side unit of 5-O-4 and the C-alpha/C-beta dibenzodioxocin bridge.
+# ralph-rules = true
 # Hard restrictions: remove any motif you want to forbid completely.
 allowed_motifs = [
   "beta-O-4",

@@ -195,6 +195,20 @@ def test_hard_restrictions_remain_independent_of_soft_tolerances():
     assert len(report['hard_failures']) == 2
 
 
+def test_ralph_rules_are_hard_constraints_on_existing_topology():
+    """Evaluate the bonds, even when the strand was grown without the policy."""
+    strand = LigninStrand('G')
+    strand.add('biphenyl-ether-5-O-4', 'G')
+    strand.add('beta-O-4', 'G')
+
+    plain = LigninTargets(3, 1)
+    strict = LigninTargets.from_dict({**plain.to_dict(), 'ralph-rules': True})
+    assert plain.evaluate([strand])['hard_constraints_met']
+    report = strict.evaluate(iter([strand]))
+    assert report['status'] == 'hard_constraints_failed'
+    assert 'free C4–OH on units (1,)' in report['hard_failures'][0]
+
+
 def test_absorbed_precursor_is_not_forbidden_final_motif():
     strand = LigninStrand('G')
     strand.add(ETHER, 'S')

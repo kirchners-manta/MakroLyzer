@@ -563,6 +563,13 @@ achieved distribution, which is not uniquely determined by its moments.
 Allow separate lists of permitted monomer types and motifs. These are hard
 restrictions, unlike percentage targets. Unspecified target descriptors impose no
 fit objective; unspecified allowed lists permit all chemically supported choices.
+
+Implemented optional `[request] ralph-rules = true` for the two free-phenolic
+forms in [Ralph et al. (2019), Figure 2c,d](https://doi.org/10.1016/j.copbio.2019.02.019).
+Growth and suffix regrowth preserve C4–OH on the C5-side biphenyl ether provider
+and the dibenzodioxocin Cα/Cβ bridge. The request, stored plans and final hard
+constraint checks carry the policy. Figure 2f's oligomer–oligomer reaction
+history is outside this option's scope.
 Percentages for a subset of motif categories are partial constraints, not an
 instruction to renormalize that subset to 100%.
 

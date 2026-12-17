@@ -25,6 +25,7 @@ def strand_to_dict(strand):
     return _json_data({
         'mode': PLAN_MODE,
         'schema_version': PLAN_VERSION,
+        **({'ralph-rules': True} if strand.ralph_rules else {}),
         'strand_id': strand.strand_id,
         'seed': {'monomer_id': strand.seed[0], 'monomer_type': strand.seed[1]},
         'steps': [asdict(step) for step in strand.history],
@@ -55,6 +56,8 @@ def strand_from_dict(data):
     data = _json_data(data)
     fields = {'mode', 'schema_version', 'strand_id', 'seed', 'steps', 'topology',
               'paths', 'motifs', 'heads', 'allocation'}
+    if isinstance(data, dict) and 'ralph-rules' in data:
+        fields.add('ralph-rules')
     _fields(data, fields, 'Lignin plan')
     if data['mode'] != PLAN_MODE:
         raise ValueError(f"Unsupported lignin recipe mode: {data['mode']!r}.")
@@ -62,7 +65,7 @@ def strand_from_dict(data):
         raise ValueError(f"Unsupported lignin plan schema_version: {data['schema_version']!r}.")
     _fields(data['seed'], {'monomer_id', 'monomer_type'}, 'Plan seed')
     strand = LigninStrand(data['seed']['monomer_type'], strand_id=data['strand_id'],
-                          monomer_id=data['seed']['monomer_id'])
+                          monomer_id=data['seed']['monomer_id'], ralph_rules=data.get('ralph-rules', False))
     if not isinstance(data['steps'], list):
         raise ValueError('Plan steps must be a list.')
     for index, record in enumerate(data['steps']):

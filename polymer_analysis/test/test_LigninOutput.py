@@ -96,6 +96,27 @@ def test_toml_and_equivalent_json_use_identical_validated_parameters(tmp_path):
     assert toml._automatic == json._automatic
 
 
+def test_toml_ralph_rules_apply_to_search_and_saved_plans(tmp_path):
+    """The request policy reaches search and survives loading its archive."""
+    path = tmp_path / 'ralph.toml'
+    path.write_text(TOML_INPUT.replace('[request]\n', '[request]\nralph-rules = true\n')
+                    .replace('["beta-O-4"]', '["dibenzodioxocin-5-5/4-O-beta"]'))
+    result = LigninBuilder(path, topology_only=True).run()
+    assert result.status == 'topology_only'
+    restored = LigninEnsembleResult.from_dict(result.data).data
+    assert restored['request']['ralph-rules'] is True
+    plan = LigninStrand.from_dict(restored['candidates'][0]['plans'][0])
+    assert plan.ralph_rules and not plan.ralph_rule_violations()
+    assert plan.motifs[0].name == 'dibenzodioxocin-5-5/4-O-beta'
+    del restored['candidates'][0]['plans'][0]['ralph-rules']
+    with pytest.raises(ValueError, match='retain ralph-rules'):
+        LigninEnsembleResult.from_dict(restored)
+
+    path.write_text(path.read_text().replace('ralph-rules = true', 'ralph-rules = 1'))
+    with pytest.raises(ValueError, match='ralph-rules must be a boolean'):
+        LigninBuilder(path).validate_recipe()
+
+
 def test_real_cli_example_generation_and_toml_run(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr('sys.argv',['MakroLyzer','--lignin-example'])
