@@ -180,6 +180,14 @@ the original full budget at every step. This changes the optimization path and
 can change conformations or retry success; increase the intermediate cap if needed.
 The setting is saved in the ensemble archive and reused during replay.
 
+Automatic ensemble builds and archive replay check the relaxed geometry after
+each addition. If placement or relaxation fails, the builder retries that
+addition once from the last checked structure in memory. An invalid result
+never feeds the next addition. If the retry also fails, the configured strand
+attempt budget determines whether to start the strand again. If final UFF
+returns an invalid geometry or raises an error, the builder retries it once
+from the checked complete strand. The final acceptance policy still applies.
+
 Experimental guarded optimization
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -192,7 +200,10 @@ Automatic TOML or JSON requests can opt into guarded intermediate UFF:
    intermediate_iterations = 500
 
 The default is ``"native"``. Guarded optimization uses SciPy warm starts with
-the same UFF interactions; rejected proposals fall back to native UFF. The first
+the same UFF interactions. With global relaxation and full placement, a failed
+growth relaxation can reuse the winning relaxed placement after chemistry and
+geometry checks. If there is no usable placement to reuse, the optimizer falls
+back to native UFF. The first
 final pass is unrestricted native UFF and, by default, must pass convergence and
 geometry checks. Failed finals can trigger a bounded native recovery before the
 normal strand retry. Trial and fallback diagnostics are saved in the ensemble

@@ -1,4 +1,4 @@
-"""Staged placement through real connector products, replay and archive inputs."""
+"""Placement through real connector products, replay and archive inputs."""
 
 from copy import deepcopy
 
@@ -64,6 +64,34 @@ def test_staging_reduces_full_budget_resinol_trials():
     old = [c for c in full['calls'] if c['stage'] == 'placement']
     expensive = [c for c in staged['calls'] if c.get('phase') in ('refine', 'retry')]
     assert len(expensive) < len(old)
+    assert validate_geometry(graph)['valid']
+
+
+def test_guarded_full_reuses_checked_placement_after_growth_solver_failure(monkeypatch):
+    """Keep the relaxed dibenzodioxocin when the separate growth solve fails."""
+    from MakroLyzer.builder_modules.lignin import guarded
+
+    original = guarded._trial
+
+    def fail_growth(graph, positions, moving, budget, prepare):
+        context = globalHelpers._OPTIMIZATION_CONTEXT.get()
+        if context['stage'] == 'relaxation':
+            raise RuntimeError('Injected solver failure after successful placement.')
+        return original(graph, positions, moving, budget, prepare)
+
+    monkeypatch.setattr(guarded, '_trial', fail_growth)
+    strand = motif_plan('dibenzodioxocin-5-5/4-O-beta')
+    with globalHelpers.optimization_trace(optimizer='guarded') as trace:
+        graph = LigninBuilder(strand.to_dict(), placement='full').run()
+
+    placements = [call for call in trace['calls'] if call['stage'] == 'placement']
+    winner = min(placements, key=lambda call: call['final_energy'])
+    growth = next(call for call in trace['calls'] if call['stage'] == 'relaxation')
+    assert growth['guarded_placement_validation']['valid']
+    assert not growth.get('guarded_fallback')
+    assert growth['final_energy'] == winner['final_energy']
+    assert trace['calls'][-1]['stage'] == 'final'
+    assert matching_atoms(strand.graph, graph)
     assert validate_geometry(graph)['valid']
 
 

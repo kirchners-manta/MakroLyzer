@@ -320,18 +320,20 @@ class LigninBuilder(Builder):
             return self.replay_plan(LigninStrand.from_dict(self.recipe))
         return self._replay_steps((0, self.recipe['monomer'][0]), self._linear_steps())
 
-    def replay_plan(self, strand, *, placement_seed=None):
+    def replay_plan(self, strand, *, placement_seed=None, recover_geometry=False):
         """Replay a validated strand, preserving its original atom IDs and plan.
 
         placement_seed optionally varies interunit bridge torsions for automatic
         geometry retries. The default retains existing explicit-plan placement.
+        recover_geometry checks each automatic growth result and retries a
+        failed addition from the preceding geometry.
         Returns a graph after chemical-identity checks and the convergence
         policy. Automatic workers may permit iteration-limit results; ensemble
         orchestration still checks their geometry before accepting coordinates.
         """
         steps = [asdict(step) for step in strand.history]
         chain = self._replay_steps(strand.seed, steps, verify=True,
-                                   placement_seed=placement_seed)
+                                   placement_seed=placement_seed, recover_geometry=recover_geometry)
         theoretical = strand.graph
         mapping = matching_atoms(theoretical, chain)
         if self.require_convergence and not chain.graph['uff_optimization']['converged']:
@@ -372,7 +374,7 @@ class LigninBuilder(Builder):
             next_id += len(kinds)
             index += consumed
 
-    def _replay_steps(self, seed, steps, *, verify=False, placement_seed=None):
+    def _replay_steps(self, seed, steps, *, verify=False, placement_seed=None, recover_geometry=False):
         """Build normalized operations using existing placement and UFF logic.
 
         Native replay additionally checks each complete product before UFF and
@@ -380,9 +382,7 @@ class LigninBuilder(Builder):
         existing single-graph return and energy-selection behavior.
         """
         import numpy as np
-        from contextlib import nullcontext
-        from MakroLyzer.builder_modules.lignin.relaxation import LocalRegion
-        from MakroLyzer.builder_modules.lignin.placement import placement_evaluation, use_relaxed_placement
+        from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
         from MakroLyzer.builder_modules.lignin.progress import current_progress, report
         progress = current_progress()
         # Legacy recipes yield steps lazily; retain them before counting units.
@@ -395,43 +395,23 @@ class LigninBuilder(Builder):
         globalHelpers.optimization_stage('seed')
         chain = self.load_monomer(seed[1], monomer_id=seed[0])
         check = LigninStrand(seed[1], monomer_id=seed[0]) if verify else None
-        count = 0
-        for step in steps:
+        for count, step in enumerate(steps):
             if progress is not None:
                 progress.growth_step(count + 1, len(steps), placed_units, len(step['incoming']))
-            incoming, next_atom = [], max(chain) + 1
-            for identity, kind in step['incoming']:
-                graph = self.load_monomer(kind, monomer_id=identity, start_index=next_atom)
-                incoming.append(graph)
-                next_atom = max(graph) + 1
-            monomer = incoming[0] if len(incoming) == 1 else tuple(incoming)
-            # The scope includes internal connector UFF trials, not only the
-            # post-addition relaxation. Each trial selects its own spatial region.
-            region = (LocalRegion(chain, step['target_id'], [i for i, _ in step['incoming']])
-                      if getattr(self, 'relaxation', 'global') == 'local' else None)
-            scope = globalHelpers.optimization_region(region) if region else nullcontext()
-            with scope, placement_evaluation(getattr(self, 'placement', 'full')):
-                globalHelpers.optimization_stage('placement', count)
-                chain = self._connect_monomers(chain, step['linker'], monomer,
-                                               chain_monomer_id=step['target_id'])
-                chain = use_relaxed_placement(chain)
-                if verify:
-                    check.add(step['linker'], tuple(kind for _, kind in step['incoming']),
-                              target_id=step['target_id'], start_branch=step['start_branch'])
-                    matching_atoms(check.graph, chain)
-                if rng is not None:
-                    from MakroLyzer.builder_modules.lignin.geometry import vary_incoming_torsions
-                    vary_incoming_torsions(chain, [identity for identity, _ in step['incoming']], rng)
-                globalHelpers.optimization_stage('relaxation', count)
-                chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
-                if verify:
-                    matching_atoms(check.graph, chain)
-            count += 1
+            if check is not None:
+                # The operation is the same on retry. Only its coordinates
+                # change, so advance the theoretical plan exactly once.
+                check.add(step['linker'], tuple(kind for _, kind in step['incoming']),
+                          target_id=step['target_id'], start_branch=step['start_branch'])
+            if recover_geometry:
+                chain = self._checked_addition(chain, step, count, check, rng)
+            else:
+                chain = self._replay_addition(chain, step, count, check, rng)
             placed_units += len(step['incoming'])
             if progress is not None:
                 progress.end_step(placed_units)
 
-        if count == 0:
+        if not steps:
             chain = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
             if verify:
                 matching_atoms(check.graph, chain)
@@ -443,7 +423,21 @@ class LigninBuilder(Builder):
         if progress is not None:
             progress.activity = 'Final relaxation'
         globalHelpers.optimization_stage('final')
-        relaxed = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
+        if recover_geometry:
+            try:
+                relaxed = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
+                quality = validate_geometry(relaxed, require_final=False)
+                if not quality['valid']:
+                    raise ValueError('; '.join(quality['reasons']))
+            except (RuntimeError, ValueError) as error:
+                # The complete pre-final graph passed the final growth check.
+                # A new UFF call uses the next noise seed in the attempt trace.
+                report(f'Final geometry rejected ({error}). Retrying from the checked full strand')
+                relaxed = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
+                matching_atoms(check.graph, relaxed)
+                return relaxed
+        else:
+            relaxed = globalHelpers.optimize_structure(chain, max_iterations=self.max_iterations)
         if verify:
             matching_atoms(check.graph, relaxed)
         previous = chain.graph['uff_optimization']
@@ -459,6 +453,62 @@ class LigninBuilder(Builder):
         if verify and latest['converged'] != previous['converged']:
             return relaxed if latest['converged'] else chain
         return relaxed if latest['final_energy'] < previous['final_energy'] else chain
+
+    def _checked_addition(self, chain, step, count, check, rng):
+        """Return a checked growth result or stop after one retry from chain."""
+        import numpy as np
+        from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
+        from MakroLyzer.builder_modules.lignin.progress import report
+
+        # Connectors and UFF return new graphs. Keep the last accepted prefix
+        # until an entire product passes; neither failed trial can replace it.
+        for attempt in range(2):
+            try:
+                grown = self._replay_addition(chain, step, count, check, rng)
+                quality = validate_geometry(grown, require_final=False)
+                if quality['valid']:
+                    return grown
+                raise ValueError('; '.join(quality['reasons']))
+            except (RuntimeError, ValueError) as error:
+                reason = f'Growth step {count + 1} ({step["linker"]}, target unit {step["target_id"]}): {error}'
+                if attempt:
+                    raise RuntimeError(f'{reason} Retry from checked prefix failed.') from error
+                report(f'{reason} Retrying from the checked prefix')
+                # Try the other torsion policy. Cyclic placements keep their
+                # bonds intact and still get new UFF noise on each rerun.
+                rng = np.random.default_rng(count) if rng is None else None
+
+    def _replay_addition(self, chain, step, count, check, rng):
+        """Place one operation on a prefix and return its UFF-relaxed product."""
+        from contextlib import nullcontext
+        from MakroLyzer.builder_modules.lignin.geometry import vary_incoming_torsions
+        from MakroLyzer.builder_modules.lignin.placement import placement_evaluation, use_relaxed_placement
+        from MakroLyzer.builder_modules.lignin.relaxation import LocalRegion
+
+        incoming, next_atom = [], max(chain) + 1
+        for identity, kind in step['incoming']:
+            graph = self.load_monomer(kind, monomer_id=identity, start_index=next_atom)
+            incoming.append(graph)
+            next_atom = max(graph) + 1
+        incoming_ids = [identity for identity, _ in step['incoming']]
+        monomer = incoming[0] if len(incoming) == 1 else tuple(incoming)
+        # Placement trials and growth each select their actual local region.
+        scope = (globalHelpers.optimization_region(LocalRegion(chain, step['target_id'], incoming_ids))
+                 if getattr(self, 'relaxation', 'global') == 'local' else nullcontext())
+        with scope, placement_evaluation(getattr(self, 'placement', 'full')):
+            globalHelpers.optimization_stage('placement', count)
+            grown = self._connect_monomers(chain, step['linker'], monomer,
+                                           chain_monomer_id=step['target_id'])
+            grown = use_relaxed_placement(grown)
+            if check is not None:
+                matching_atoms(check.graph, grown)
+            if rng is not None:
+                vary_incoming_torsions(grown, incoming_ids, rng)
+            globalHelpers.optimization_stage('relaxation', count)
+            grown = globalHelpers.optimize_structure(grown, max_iterations=self.max_iterations)
+            if check is not None:
+                matching_atoms(check.graph, grown)
+        return grown
 
     def render_output(self, data):
         """Write the built lignin graph as XYZ and return the output path."""

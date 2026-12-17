@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+from copy import deepcopy
 
 from MakroLyzer.builder_modules import globalHelpers
 from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
@@ -63,9 +64,13 @@ def select_placement(trials, max_iterations=1500, *, second_pass=False):
             energy = relaxed.graph['uff_optimization']['final_energy']
             if second_pass:
                 retried = globalHelpers.optimize_structure(relaxed, max_iterations=max_iterations)
-                energy = min(energy, retried.graph['uff_optimization']['final_energy'])
+                retried_energy = retried.graph['uff_optimization']['final_energy']
+                if retried_energy < energy:
+                    relaxed, energy = retried, retried_energy
             if energy < best_energy:
                 best_energy, best_payload = energy, payload
+                if state is not None:
+                    state['winner'] = relaxed
         return best_payload
 
     screened = []
@@ -106,16 +111,17 @@ def select_placement(trials, max_iterations=1500, *, second_pass=False):
     return winner[2]
 
 
-def use_relaxed_placement(graph):
-    """Return a coordinate copy warm-started from the matching staged product.
+def use_relaxed_placement(graph, *, mode='staged'):
+    """Return a coordinate copy from the matching winning product for this mode.
 
     Connectors still follow their initial-coordinate placement protocol. Only
     after the complete chemistry is committed does the builder reuse every
     relaxed coordinate, including any moved old atoms, through a verified atom
-    mapping. Topology and all non-coordinate attributes stay unchanged.
+    mapping. Guarded recovery in full mode also copies the winner's UFF record
+    because the coordinates already come from a completed relaxation.
     """
     state = _MODE.get()
-    if state is None or state['winner'] is None:
+    if state is None or state['mode'] != mode or state['winner'] is None:
         return graph
     from MakroLyzer.builder_modules.lignin.plan import matching_atoms
     winner = state['winner']
@@ -123,4 +129,6 @@ def use_relaxed_placement(graph):
     result = graph.copy()
     for node, source in mapping.items():
         result.nodes[node].update((key, winner.nodes[source][key]) for key in ('x', 'y', 'z'))
+    if mode == 'full':
+        result.graph['uff_optimization'] = deepcopy(winner.graph['uff_optimization'])
     return result

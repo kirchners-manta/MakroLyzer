@@ -689,6 +689,19 @@ ranking; limits terminate unreachable fits without falsely claiming success.
 
 ## 8. Branched replay and 3D fallback
 
+Guarded growth recovery (2026-12-17, implemented): when the ordinary guarded
+post-addition relaxation fails with global relaxation and full placement,
+verify and reuse the already-relaxed placement winner if its geometry passes.
+If reuse is unavailable or invalid, use the existing native fallback. Final
+unrestricted native minimization and acceptance remain required.
+
+Automatic growth checking (2026-12-17, implemented): keep the latest checked
+prefix in memory and validate each relaxed addition before advancing. On a
+failed addition, retry once from that prefix with a new optimization seed and
+the other incoming bridge-torsion policy. Exhaustion enters the existing strand
+retry. Invalid final geometry or an optimizer error retries from the checked
+complete strand once. Standalone replay keeps its existing behavior by default.
+
 Replay an explicit plan from fresh template copies using selected target IDs,
 ordered participants and existing placement functions. Do not assume the previous
 recipe entry or globally latest unit is the next target. Use actual chemical

@@ -179,6 +179,11 @@ or Python request dictionaries.
   By default final nonconvergence raises without writing XYZ or changing the saved plan.
   Automatic `require_convergence=false` requests instead permit a checked native
   iteration-limit result with explicit output warnings.
+- Automatic replay checks each relaxed addition before committing it. A failure
+  retries the same operation once from the previous checked coordinates in
+  memory. Exhaustion returns to the ensemble's strand-attempt budget. A final
+  optimizer error or invalid final geometry retries once from the checked
+  complete strand when growth has completed.
 - `render_output()` writes explicit graphs as XYZ or delegates automatic
   run-folder/coordinate/report output to the structured result. Native graphs retain
   plan/verification metadata.
@@ -187,8 +192,10 @@ or Python request dictionaries.
 
 When an automatic run has an output directory, saves the search data and
 replayable candidate strand plans before geometry. Appends per-attempt UFF
-start/finish events and timing, and saves final optimization coordinates and
-geometry diagnostics even for failed attempts. These snapshots are diagnostic,
+start/finish events, timing and geometry checks on the returned growth and
+final results. Saves both final passes if final UFF is retried and, once per attempt, the input
+topology and pre/post-relaxation coordinates of the first invalid growth
+result. These snapshots are diagnostic,
 not accepted output or a general checkpoint/resume mechanism. Existing folders
 are preserved; an interruption during search precedes diagnostic creation.
 
@@ -274,8 +281,8 @@ maximum. Trace phases are screen/refine/retry, without resetting the noise strea
 
 Connectors retain the winning initial placement protocol. After complete topology
 is committed, `use_relaxed_placement()` verifies and maps the winning relaxed
-whole product onto a coordinate copy for growth. No labels/bonds are transferred.
-Scope cleanup covers errors; default full mode has no warm-start substitution.
+whole product onto a coordinate copy for staged growth or guarded full-placement
+recovery. Atom labels and bonds come from the committed topology.
 Native Python accepts placement="staged"; automatic/archive inputs persist mode
 and policy version with old archives defaulting to full. Live status/report output
 identify staged work. `validate_geometry(require_final=False)` supplies intermediate
@@ -304,7 +311,10 @@ Only that candidate enters the new result, with original search effort and fresh
 geometry/output records. `_realize_ensemble()` shares bounded retries and geometry
 validation between search results and archive replay. `geometry.optimizer =
 "guarded"` opts into guarded intermediate UFF proposals; native remains the
-default. Attempt traces record trials, native fallbacks and final recovery.
+default. With global relaxation and full placement, a rejected growth proposal
+can reuse the already-relaxed winning placement if it passes chemistry and geometry
+checks. Attempt traces record trials, placement recovery, native fallbacks and
+final recovery.
 Native unrestricted UFF and the existing geometry validator certify results;
 the builder iteration limit controls the first final, and recovery is capped at
 500 intermediate and 1500 final iterations. Optional

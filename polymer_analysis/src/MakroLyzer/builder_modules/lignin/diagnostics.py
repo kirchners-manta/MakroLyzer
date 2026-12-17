@@ -29,6 +29,8 @@ class BuildDiagnostics:
         self.folder = folder
         self.attempt = None
         self.optimization_started = None
+        self.growth_input = None
+        self.invalid_growth_attempt = None
         report(f'Live diagnostics: {folder}')
 
     def event(self, kind, **details):
@@ -48,25 +50,61 @@ class BuildDiagnostics:
         self.event('search_saved', candidates=len(data['candidates']))
 
     def optimization(self, state, record, graph):
-        """Record each UFF call; preserve final coordinates even when rejected."""
+        """Log UFF calls and preserve coordinates at the first invalid growth pass."""
+        stage = record['stage']
+        attempt = self.attempt['index']
+        quality = None
         if state == 'started':
             self.optimization_started = monotonic()
+            if stage == 'relaxation' and self.invalid_growth_attempt != attempt:
+                # UFF returns a graph copy. Keep its input long enough to show
+                # whether the bad coordinates preceded this relaxation.
+                self.growth_input = graph
         elif self.optimization_started is not None:
             record['elapsed_seconds'] = monotonic() - self.optimization_started
-        self.event('optimization_' + state, attempt=self.attempt, **record)
-        if state == 'finished' and record['stage'] == 'final':
-            # Atom IDs and unit identities associate these unvalidated positions
-            # with the saved plan; never present this file as an accepted XYZ.
-            atoms = [{'id': node, 'element': attrs.get('element'),
-                      'monomer_id': attrs.get('monomer_id'),
-                      'position': [attrs.get(axis) for axis in ('x', 'y', 'z')]}
-                     for node, attrs in graph.nodes(data=True)]
-            path = self.folder / f"attempt-{self.attempt['index']}-final.json"
+        if state == 'finished' and stage in ('relaxation', 'final'):
+            # A passing guarded proposal is the returned graph. After a
+            # fallback, check the native result that will actually be used.
             from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
-            try:
-                quality = validate_geometry(graph, require_final=False)
-            except (ValueError, RuntimeError) as error:
-                quality = {'error': str(error)}
-            path.write_text(json.dumps({'attempt': self.attempt, 'optimization': record,
-                                        'validation': quality, 'atoms': atoms}, default=str),
-                            encoding='utf-8')
+            quality = record.get('guarded_placement_validation') or record.get('guarded_validation')
+            if stage == 'final' or not quality or record.get('guarded_fallback'):
+                try:
+                    quality = validate_geometry(graph, require_final=False)
+                except (ValueError, RuntimeError) as error:
+                    quality = {'valid': False, 'error': str(error)}
+            record['result_validation'] = quality
+        self.event('optimization_' + state, attempt=self.attempt, **record)
+        if stage == 'final' and quality is not None:
+            # Keep the first pass for comparison when the builder retries
+            # final UFF from the checked full strand.
+            name = f'attempt-{attempt}-final.json'
+            if (self.folder / name).exists():
+                name = f'attempt-{attempt}-final-retry.json'
+            self._snapshot(name, graph, record, quality)
+        if stage == 'relaxation' and state != 'started':
+            if quality is not None and not quality['valid'] and self.growth_input is not None:
+                self._snapshot(f'attempt-{attempt}-first-invalid-growth.json', graph, record,
+                               quality, source=self.growth_input)
+                self.invalid_growth_attempt = attempt
+            self.growth_input = None
+
+    def _snapshot(self, name, graph, record, quality, *, source=None):
+        """Write diagnostic coordinates in angstrom, with input bonds for growth."""
+        atoms = [{'id': node, 'element': attrs.get('element'),
+                  'monomer_id': attrs.get('monomer_id'),
+                  'position': [attrs.get(axis) for axis in ('x', 'y', 'z')]}
+                 for node, attrs in graph.nodes(data=True)]
+        snapshot = {'attempt': self.attempt, 'optimization': record,
+                    'validation': quality, 'atoms': atoms}
+        if source is not None:
+            # The full strand plan can modify or remove these atoms in later
+            # steps. Save the chemistry of this intermediate for UFF replay.
+            for atom in atoms:
+                attrs = source.nodes[atom['id']]
+                atom['input_position'] = [attrs[axis] for axis in ('x', 'y', 'z')]
+                atom['atom_label'] = attrs.get('atom_label')
+                atom['formal_charge'] = attrs.get('formal_charge', 0)
+            snapshot['bonds'] = [{'atoms': [left, right], 'bond_order': data['bond_order']}
+                                 for left, right, data in source.edges(data=True)]
+        path = self.folder / name
+        path.write_text(json.dumps(snapshot, default=str), encoding='utf-8')

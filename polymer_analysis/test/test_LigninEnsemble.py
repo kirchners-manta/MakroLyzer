@@ -189,6 +189,88 @@ def test_guarded_rejected_trials_fall_back_to_native(monkeypatch):
     assert_result(result)
 
 
+@pytest.mark.parametrize('persistent', [False, True])
+def test_invalid_growth_retries_from_last_checked_prefix(monkeypatch, persistent):
+    """A stretched bond at the UFF boundary must never reach the next addition."""
+    native = globalHelpers._optimize_structure
+    connect = LigninBuilder._connect_monomers
+    prefixes = []
+    growth_steps = []
+
+    def observe_prefix(self, chain, *args, **kwargs):
+        prefixes.append(tuple((node, attrs['x'], attrs['y'], attrs['z'])
+                              for node, attrs in chain.nodes(data=True)))
+        return connect(self, chain, *args, **kwargs)
+
+    def stretch_bond(graph, max_iterations=1500, **kwargs):
+        result = native(graph, max_iterations, **kwargs)
+        context = globalHelpers._OPTIMIZATION_CONTEXT.get()
+        if context['stage'] == 'relaxation':
+            step = context['step']
+            growth_steps.append(step)
+            if step == 1 and (persistent or growth_steps.count(step) == 1):
+                # Model a finite UFF output with a stretched C–H bond, as
+                # observed in the rejected softwood conformer.
+                for node, attrs in result.nodes(data=True):
+                    if attrs['element'] == 'H' and result.nodes[next(iter(result[node]))]['element'] == 'C':
+                        attrs['x'] += 3.0
+                        break
+        return result
+
+    monkeypatch.setattr(LigninBuilder, '_connect_monomers', observe_prefix)
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', stretch_bond)
+    request = automatic(4, 1)
+    request['geometry'].update(attempts_per_strand=1, max_candidates=1)
+    result = LigninBuilder(request).run()
+    assert growth_steps == ([0, 1, 1] if persistent else [0, 1, 1, 2])
+    assert prefixes[1] == prefixes[2]
+    attempt = result.data['geometry']['attempts'][0]
+    if persistent:
+        assert result.status == 'geometry_failed'
+        assert 'Growth step 2' in attempt['error']
+        assert 'bond length' in attempt['error']
+        assert all(call['stage'] != 'final' for call in attempt['optimizations'])
+    else:
+        assert result.status == 'complete'
+    assert_result(result)
+
+
+def test_invalid_final_retries_from_checked_full_strand(monkeypatch, tmp_path):
+    """A bad final geometry may be retried without rebuilding the strand."""
+    native = globalHelpers._optimize_structure
+    final_inputs = []
+    growth_steps = []
+
+    def damage_first_final(graph, max_iterations=1500, **kwargs):
+        result = native(graph, max_iterations, **kwargs)
+        context = globalHelpers._OPTIMIZATION_CONTEXT.get()
+        if context['stage'] == 'relaxation':
+            growth_steps.append(context['step'])
+        if context['stage'] == 'final':
+            final_inputs.append(tuple((node, attrs['x'], attrs['y'], attrs['z'])
+                                      for node, attrs in graph.nodes(data=True)))
+            if len(final_inputs) == 1:
+                # Leave the topology and optimizer status intact when
+                # simulating a distorted final geometry.
+                hydrogen = next(node for node, attrs in result.nodes(data=True) if attrs['element'] == 'H')
+                result.nodes[hydrogen]['x'] += 3.0
+        return result
+
+    monkeypatch.setattr(globalHelpers, '_optimize_structure', damage_first_final)
+    request = automatic(3, 1)
+    request['geometry'].update(attempts_per_strand=1, max_candidates=1)
+    result = LigninBuilder(request, output_dir=tmp_path / 'retry').run()
+    assert growth_steps == [0, 1]
+    assert len(final_inputs) == 2 and final_inputs[0] == final_inputs[1]
+    assert result.status == 'complete'
+    diagnostics = tmp_path / 'retry-diagnostics'
+    rejected = json.loads((diagnostics / 'attempt-0-final.json').read_text())
+    recovered = json.loads((diagnostics / 'attempt-0-final-retry.json').read_text())
+    assert not rejected['validation']['valid']
+    assert recovered['validation']['valid']
+    assert_result(result)
+
+
 def test_guarded_failed_finals_record_recovery_without_accepting_geometry(monkeypatch):
     """Both failed native finals and recovery remain visible without an XYZ."""
     force_nonconvergence(monkeypatch, lambda context, graph: context['stage'] in ('relaxation', 'final'))
@@ -823,6 +905,11 @@ def test_live_diagnostics_preserve_plans_and_failed_final(tmp_path, monkeypatch)
     plan_path = next(folder.glob('candidate-*-strand-*.json'))
     LigninStrand.from_dict(json.loads(plan_path.read_text()))
     events = [json.loads(line) for line in (folder / 'events.jsonl').read_text().splitlines()]
+    growth = next(event for event in events
+                  if event['event'] == 'optimization_finished' and event['stage'] == 'relaxation')
+    assert growth['result_validation']['valid']
+    assert growth['result_validation']['worst_bond']
+    assert not (folder / 'attempt-0-first-invalid-growth.json').exists()
     assert any(event['event'] == 'optimization_started' and event['stage'] == 'final' for event in events)
     assert any(event['event'] == 'optimization_finished' and event['stage'] == 'final'
                and event['converged'] is False and event['elapsed_seconds'] >= 0 for event in events)

@@ -247,7 +247,8 @@ def _realize_ensemble(builder, data, *, diagnostics=None):
                                                relaxation=settings.get('relaxation', 'global'),
                                                placement=settings.get('placement', 'full'))
                         worker.require_convergence = settings.get('require_convergence', True)
-                        graph = worker.replay_plan(strand, placement_seed=seed if attempt else None)
+                        graph = worker.replay_plan(strand, placement_seed=seed if attempt else None,
+                                                   recover_geometry=True)
                         matching_atoms(strand.graph, graph)
                         report_progress('Checking chemistry and geometry')
                         validation = validate_geometry(

@@ -14,6 +14,7 @@ from scipy.optimize import minimize
 
 from MakroLyzer.builder_modules import globalHelpers
 from MakroLyzer.builder_modules.lignin.geometry import validate_geometry
+from MakroLyzer.builder_modules.lignin.placement import use_relaxed_placement
 
 
 def _coordinates(graph):
@@ -98,8 +99,8 @@ class GuardedOptimizer:
         self.require_convergence = require_convergence
         self.last_growth = None
 
-    def _intermediate(self, graph, budget, diagnostics, options):
-        """Try guarded proposals and fall back to native UFF on the input graph."""
+    def _intermediate(self, graph, budget, stage, diagnostics, options):
+        """Try guarded proposals, placement recovery, then native UFF."""
         positions = _coordinates(graph)
         if not len(graph) or not np.isfinite(positions).all():
             raise ValueError('Optimization requires a nonempty graph with finite coordinates.')
@@ -154,6 +155,20 @@ class GuardedOptimizer:
             diagnostics['guarded_validation'] = quality
             if quality['valid']:
                 return result
+        if stage == 'relaxation' and movable is None:
+            # Full placement ranks candidates after UFF but commits the initial
+            # coordinates. Recover the checked placement before sending that
+            # same initial geometry to native UFF. Local replay keeps its scope.
+            try:
+                recovery = use_relaxed_placement(graph, mode='full')
+            except ValueError as error:
+                diagnostics['guarded_placement_validation'] = {'valid': False, 'reasons': [str(error)]}
+                recovery = graph
+            if recovery is not graph:
+                quality = validate_geometry(recovery, require_final=False)
+                diagnostics['guarded_placement_validation'] = quality
+                if quality['valid']:
+                    return recovery
         diagnostics['guarded_fallback'] = True
         diagnostics['guarded_fallback_budget'] = budget
         result = self.native(graph, budget, **options)
@@ -163,9 +178,13 @@ class GuardedOptimizer:
     def __call__(self, graph, budget, *, stage, diagnostics, **options):
         """Return an optimized graph and append guarded work to its trace record."""
         if stage in ('placement', 'relaxation'):
+            result = self._intermediate(graph, budget, stage, diagnostics, options)
             if stage == 'relaxation':
-                self.last_growth = (deepcopy(graph), budget, deepcopy(options))
-            return self._intermediate(graph, budget, diagnostics, options)
+                # If growth needed placement recovery, start any final retry
+                # from those recovered coordinates instead of the failed input.
+                recovered = diagnostics.get('guarded_placement_validation', {}).get('valid')
+                self.last_growth = (deepcopy(result if recovered else graph), budget, deepcopy(options))
+            return result
         if stage != 'final':
             return self.native(graph, budget, **options)
         diagnostics['guarded_native_budgets'] = [budget]
