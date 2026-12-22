@@ -978,7 +978,13 @@ class GraphManager(nx.Graph):
         
     def functionalizePE(self, mode, func_type, percentage=None, neighbor_exclusion=None,
                         distance=None, surface_atoms=None, *, requests=None):
-        """Modify PE in place and return counts relative to the original carbon pool."""
+        """Modify PE in place and report counts relative to original carbons.
+
+        Random placement repairs shortfalls on linear chains by choosing a
+        layout with the largest feasible count for each group in request order.
+        Mixed requests try several layouts because an earlier group can leave
+        different amounts of room for later groups.
+        """
         operations = {
             'CO': self.add_CO_to_PE,
             'COH': self.add_OH_to_PE,
@@ -1023,37 +1029,83 @@ class GraphManager(nx.Graph):
             if not isinstance(hops, Integral) or hops < 0:
                 raise ValueError("neighbor_exclusion must be a nonnegative integer.")
             report['neighbor_exclusion'] = hops
-            available = eligible.copy()
             maxima = {}
+            targets = []
             for group, value in requests:
                 width = 2 if group in ('ester', 'amide') else 1
                 candidates = eligible if width == 1 else pair_sites
                 # Convert the carbon budget to whole groups. Decimal keeps inputs
                 # such as 58% of 100 carbons from rounding down to 57.
                 target = int(Decimal(str(value)) * carbon_count / (100 * width))
+                targets.append(target)
                 # Compute each maximum before accounting for other groups' reservations.
                 if width not in maxima:
                     maxima[width] = _maximum_random_groups(backbone, candidates, width, hops)
-                selected = []
-                remaining = available & candidates
-                while remaining and len(selected) < target:
-                    node = np.random.choice(list(remaining))
-                    footprint = (node,)
-                    if width == 2:
-                        partner = next((neighbor for neighbor in backbone[node]
-                                        if neighbor in remaining), None)
-                        if partner is None:
-                            remaining.remove(node)
-                            continue
-                        footprint = node, partner
-                    selected.append(footprint)
-                    for site in footprint:
-                        # Use full-backbone distances, including between surface sites.
-                        # Carry the exclusions forward to every later group in input order.
-                        blocked = nx.single_source_shortest_path_length(backbone, site, cutoff=hops)
-                        available.difference_update(blocked)
-                        remaining.difference_update(blocked)
-                placements.append((group, selected))
+
+            best_score = None
+            # Try new layouts only when the first one misses a target. A path
+            # planner repairs locally unlucky picks; retries can also move an
+            # earlier group to make room for a later group type.
+            trials = 32 if len(requests) > 1 else 1
+            for trial in range(trials):
+                available = eligible.copy()
+                trial_placements = []
+                for (group, _), target in zip(requests, targets):
+                    width = 2 if group in ('ester', 'amide') else 1
+                    candidates = eligible if width == 1 else pair_sites
+                    before = available.copy()
+                    selected = []
+                    remaining = available & candidates
+                    order = None if trial == 0 else iter(np.random.permutation(list(remaining)))
+                    while remaining and len(selected) < target:
+                        # The first trial retains the usual random draw. Later
+                        # trials scan one fresh ordering for each group type.
+                        if order is None:
+                            node = np.random.choice(list(remaining))
+                        else:
+                            node = next((site for site in order if site in remaining), None)
+                            if node is None:
+                                break
+                        footprint = (node,)
+                        if width == 2:
+                            partner = next((neighbor for neighbor in backbone[node]
+                                            if neighbor in remaining), None)
+                            if partner is None:
+                                remaining.remove(node)
+                                continue
+                            footprint = node, partner
+                        selected.append(footprint)
+                        for site in footprint:
+                            # Distances use the full backbone, even for sparse
+                            # surface sites and later group types.
+                            blocked = nx.single_source_shortest_path_length(backbone, site, cutoff=hops)
+                            available.difference_update(blocked)
+                            remaining.difference_update(blocked)
+
+                    if len(selected) < target:
+                        repaired = _plan_random_groups_on_chains(
+                            backbone, before & candidates, width, hops, target
+                        )
+                        if repaired is not None and len(repaired) > len(selected):
+                            selected = repaired
+                            available = before
+                            for footprint in selected:
+                                for site in footprint:
+                                    blocked = nx.single_source_shortest_path_length(backbone, site, cutoff=hops)
+                                    available.difference_update(blocked)
+                    trial_placements.append((group, selected))
+
+                # The input order is the priority when the combined requests
+                # cannot all fit; prefer the most groups of each type in turn.
+                score = tuple(len(selected) for _, selected in trial_placements)
+                if best_score is None or score > best_score:
+                    best_score = score
+                    placements = trial_placements
+                if all(actual >= target for actual, target in zip(score, targets)):
+                    break
+
+            for (group, value), target, (_, selected) in zip(requests, targets, placements):
+                width = 2 if group in ('ester', 'amide') else 1
                 report['groups'].append(_functionalization_counts(
                     group, width, carbon_count, selected, maxima[width], value, target
                 ))
@@ -1563,6 +1615,58 @@ def _functionalization_counts(group, width, carbon_count, selected, maximum,
         'maximum_groups': maximum,
         'maximum_percentage': 100 * width * maximum / carbon_count if carbon_count else 0.0,
     }
+
+
+def _plan_random_groups_on_chains(backbone, candidates, width, hops, target):
+    """Place up to ``target`` groups optimally on linear carbon chains.
+
+    ``candidates`` are the still available carbon nodes. A width-two group
+    uses neighboring carbons, and groups must have more than ``hops`` C-C
+    bonds between any of their sites. Return None for a branched or cyclic
+    backbone, where the linear capacity calculation does not apply.
+    """
+    paths = []
+    for nodes in nx.connected_components(backbone):
+        component = backbone.subgraph(nodes)
+        if any(degree > 2 for _, degree in component.degree):
+            return None
+        ends = [node for node, degree in component.degree if degree <= 1]
+        if not ends:
+            return None
+        path = list(nx.dfs_preorder_nodes(component, ends[0]))
+        # Capacity at each site is the maximum number of groups that can fit
+        # from this carbon to the end of its chain.
+        capacity = [0] * (len(path) + 1)
+        for index in range(len(path) - 1, -1, -1):
+            can_place = (index + width <= len(path)
+                         and all(node in candidates for node in path[index:index + width]))
+            capacity[index] = max(
+                capacity[index + 1],
+                1 + capacity[min(len(path), index + width + hops)] if can_place else 0,
+            )
+        paths.append((path, capacity))
+
+    # Reserve enough capacity in later chains before deciding whether a
+    # current site can be skipped. Random ties retain varied arrangements.
+    later_capacity = sum(capacity[0] for _, capacity in paths)
+    needed = min(target, later_capacity)
+    selected = []
+    for path, capacity in paths:
+        later_capacity -= capacity[0]
+        index = 0
+        while index < len(path) and needed:
+            can_place = (index + width <= len(path)
+                         and all(node in candidates for node in path[index:index + width]))
+            can_skip = capacity[index + 1] + later_capacity >= needed
+            can_take = (can_place and 1 + capacity[min(len(path), index + width + hops)]
+                        + later_capacity >= needed)
+            if can_take and (not can_skip or np.random.randint(2)):
+                selected.append(tuple(path[index:index + width]))
+                needed -= 1
+                index += width + hops
+            else:
+                index += 1
+    return selected
 
 
 def _maximum_random_groups(backbone, candidates, width, hops):

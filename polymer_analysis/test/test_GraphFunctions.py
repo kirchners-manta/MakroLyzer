@@ -669,6 +669,58 @@ def test_functionalize_pe_surface_counts_original_surface_carbons(tmp_path, monk
     assert "Original surface carbon atoms: 5" in report
 
 
+def test_functionalize_pe_random_reaches_feasible_target(monkeypatch):
+    graph = _build_linear_pe_chain(7)
+    # Picking carbon 2 first blocks the only three-site solution (1, 3, 5).
+    monkeypatch.setattr(np.random, "choice", lambda nodes: 2 if 2 in nodes else min(nodes))
+
+    report = graph.functionalizePE("random", "CO", percentage=43, neighbor_exclusion=1)
+
+    group, = report["groups"]
+    assert (group["target_groups"], group["actual_groups"], group["maximum_groups"]) == (3, 3, 3)
+
+
+def test_functionalize_pe_surface_random_reaches_feasible_target(monkeypatch):
+    from MakroLyzer.modify_modules.FunctionalizePEsurface import FunctionalizePEsurfaceModifier
+
+    graph = _build_linear_pe_chain(7)
+    modifier = FunctionalizePEsurfaceModifier(67, "CO", neighbor_exclusion=2)
+    monkeypatch.setattr(modifier, "_find_surface_atoms", lambda graph: [1, 3, 5])
+    # The middle surface carbon blocks both outer carbons at two C-C hops.
+    monkeypatch.setattr(np.random, "choice", lambda nodes: 3 if 3 in nodes else min(nodes))
+
+    modifier.compute(graph)
+
+    group, = modifier.report["groups"]
+    assert (group["target_groups"], group["actual_groups"], group["maximum_groups"]) == (2, 2, 2)
+
+
+def test_functionalize_pe_random_replans_two_carbon_groups(monkeypatch):
+    graph = _build_linear_pe_chain(9)
+    # A central ester prevents both otherwise compatible end placements.
+    monkeypatch.setattr(np.random, "choice", lambda nodes: 4 if 4 in nodes else min(nodes))
+
+    report = graph.functionalizePE("random", "ester", percentage=45, neighbor_exclusion=1)
+
+    group, = report["groups"]
+    assert (group["target_groups"], group["actual_groups"], group["maximum_groups"]) == (2, 2, 2)
+
+
+def test_functionalize_pe_random_retries_mixed_groups(monkeypatch):
+    graph = _build_linear_pe_chain(12)
+    # The first CO layout leaves room for one ester; another layout fits two.
+    monkeypatch.setattr(np.random, "choice", lambda nodes: 4 if 4 in nodes else min(nodes))
+    monkeypatch.setattr(np.random, "permutation", sorted)
+
+    report = graph.functionalizePE(
+        "random", "CO", neighbor_exclusion=1,
+        requests=[("CO", 17), ("ester", 34)],
+    )
+
+    assert [(group["target_groups"], group["actual_groups"])
+            for group in report["groups"]] == [(2, 2), (2, 2)]
+
+
 def test_functionalize_pe_touching_replacements_preserve_backbone(monkeypatch):
     graph = _build_linear_pe_chain(8)
     # Reserve (2, 3) and (5, 4), replacing adjacent carbons 3 and 4.
